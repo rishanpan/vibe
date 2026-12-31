@@ -25,7 +25,7 @@ var log_accum := 0.0
 var events: Array[String] = []
 var capture_dir := ""
 var next_shot := 0
-var shot_times := [2.2, 3.4, 5.4, 7.4, 7.9, 8.4, 9.0, 11.4, 14.6, 16.2]
+var shot_times := [2.2, 3.4, 5.4, 7.4, 7.7, 7.9, 8.4, 9.0, 11.2, 11.6, 12.2, 12.8, 14.6, 15.2, 16.2]
 
 static func terrain_height(x: float, z: float) -> float:
 	# Rolling ground with a few bumps and a shallow dip; flat road strip for the car at x > 9.
