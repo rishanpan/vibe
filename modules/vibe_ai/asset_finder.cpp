@@ -1,0 +1,659 @@
+/**************************************************************************/
+/*  asset_finder.cpp                                                      */
+/**************************************************************************/
+
+#include "asset_finder.h"
+
+#include "core/crypto/crypto.h"
+#include "core/io/dir_access.h"
+#include "core/io/file_access.h"
+#include "core/io/http_client.h"
+#include "core/io/json.h"
+#include "core/object/class_db.h"
+#include "core/os/os.h"
+
+static bool _af_certs_loaded = false;
+
+static String _af_slugify(const String &p_in) {
+	String s = p_in.to_lower().strip_edges();
+	String out;
+	bool last_us = false;
+	for (int i = 0; i < s.length(); i++) {
+		char32_t c = s[i];
+		if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
+			out += c;
+			last_us = false;
+		} else if (!last_us && out.length() > 0) {
+			out += '_';
+			last_us = true;
+		}
+		if (out.length() >= 48) {
+			break;
+		}
+	}
+	if (out.ends_with("_")) {
+		out = out.substr(0, out.length() - 1);
+	}
+	return out.is_empty() ? String("asset") : out;
+}
+
+VibeAssetFinder::HttpResponse VibeAssetFinder::_https_get(const String &p_url, const Vector<String> &p_extra_headers, int p_timeout_ms) {
+	HttpResponse resp;
+	if (!_af_certs_loaded) {
+		Crypto::load_default_certificates("");
+		_af_certs_loaded = true;
+	}
+
+	String url = p_url;
+	for (int redirects = 0; redirects < 4; redirects++) {
+		bool use_tls = url.begins_with("https://");
+		String rest = use_tls ? url.substr(8) : (url.begins_with("http://") ? url.substr(7) : url);
+		int slash = rest.find("/");
+		String host_port = slash >= 0 ? rest.substr(0, slash) : rest;
+		String path = slash >= 0 ? rest.substr(slash) : "/";
+		int port = use_tls ? 443 : 80;
+		String host = host_port;
+		int colon = host_port.find(":");
+		if (colon >= 0) {
+			host = host_port.substr(0, colon);
+			port = host_port.substr(colon + 1).to_int();
+		}
+
+		Ref<HTTPClient> http = HTTPClient::create();
+		Error err = http->connect_to_host(host, port, use_tls ? TLSOptions::client() : Ref<TLSOptions>());
+		if (err != OK) {
+			resp.error = "connect_failed";
+			return resp;
+		}
+
+		uint64_t deadline = OS::get_singleton()->get_ticks_msec() + (uint64_t)p_timeout_ms;
+		while (http->get_status() == HTTPClient::STATUS_CONNECTING || http->get_status() == HTTPClient::STATUS_RESOLVING) {
+			http->poll();
+			OS::get_singleton()->delay_usec(10000);
+			if (OS::get_singleton()->get_ticks_msec() > deadline) {
+				resp.error = "connect_timeout";
+				return resp;
+			}
+		}
+
+		if (http->get_status() != HTTPClient::STATUS_CONNECTED) {
+			resp.error = "not_connected";
+			return resp;
+		}
+
+		Vector<String> headers;
+		headers.push_back("User-Agent: VibeEngine/0.1.2 (https://github.com/rishanpan/vibe)");
+		headers.push_back("Accept: */*");
+		for (const String &h : p_extra_headers) {
+			headers.push_back(h);
+		}
+
+		err = http->request(HTTPClient::METHOD_GET, path, headers, nullptr, 0);
+		if (err != OK) {
+			resp.error = "request_failed";
+			return resp;
+		}
+
+		while (http->get_status() == HTTPClient::STATUS_REQUESTING) {
+			http->poll();
+			OS::get_singleton()->delay_usec(10000);
+			if (OS::get_singleton()->get_ticks_msec() > deadline) {
+				resp.error = "request_timeout";
+				return resp;
+			}
+		}
+
+		resp.status = http->get_response_code();
+		if (resp.status == 301 || resp.status == 302 || resp.status == 303 || resp.status == 307 || resp.status == 308) {
+			List<String> rh_list;
+			http->get_response_headers(&rh_list);
+			String loc;
+			for (const String &h : rh_list) {
+				if (h.to_lower().begins_with("location:")) {
+					loc = h.substr(9).strip_edges();
+					break;
+				}
+			}
+			if (!loc.is_empty()) {
+				url = loc;
+				continue;
+			}
+		}
+
+		resp.body.clear();
+		while (http->get_status() == HTTPClient::STATUS_BODY) {
+			http->poll();
+			PackedByteArray chunk = http->read_response_body_chunk();
+			if (chunk.size() > 0) {
+				resp.body.append_array(chunk);
+			} else {
+				OS::get_singleton()->delay_usec(5000);
+			}
+			if (OS::get_singleton()->get_ticks_msec() > deadline) {
+				break;
+			}
+		}
+		return resp;
+	}
+	resp.error = "too_many_redirects";
+	return resp;
+}
+
+Array VibeAssetFinder::_search_polyhaven(const String &p_query, const String &p_type, int p_limit) {
+	Array out;
+	String ph_type = "textures";
+	if (p_type == "hdri" || p_type == "sky") {
+		ph_type = "hdris";
+	} else if (p_type == "model" || p_type == "3d") {
+		ph_type = "models";
+	} else if (p_type == "all") {
+		ph_type = "all";
+	}
+
+	String url = "https://api.polyhaven.com/assets";
+	if (ph_type != "all") {
+		url += "?t=" + ph_type;
+	}
+
+	HttpResponse r = _https_get(url);
+	if (r.status != 200 || r.body.is_empty()) {
+		return out;
+	}
+
+	Ref<JSON> json;
+	json.instantiate();
+	if (json->parse(String::utf8((const char *)r.body.ptr(), r.body.size())) != OK) {
+		return out;
+	}
+	if (json->get_data().get_type() != Variant::DICTIONARY) {
+		return out;
+	}
+
+	Dictionary assets = json->get_data();
+	Vector<String> terms = p_query.to_lower().split(" ", false);
+
+	for (const Variant &k : assets.keys()) {
+		if (out.size() >= p_limit) {
+			break;
+		}
+		String id = k;
+		Dictionary info = assets[k];
+		int type_num = info.get("type", 1);
+		String kind = (type_num == 0) ? "hdri" : (type_num == 2 ? "model" : "texture");
+		if (p_type != "all" && p_type != kind && !(p_type == "sky" && kind == "hdri")) {
+			continue;
+		}
+
+		String name = info.get("name", id);
+		String hay = (id + " " + name).to_lower();
+		if (info.has("tags") && info["tags"].get_type() == Variant::ARRAY) {
+			Array tags = info["tags"];
+			for (int i = 0; i < tags.size(); i++) {
+				hay += " " + String(tags[i]).to_lower();
+			}
+		}
+		if (info.has("categories") && info["categories"].get_type() == Variant::ARRAY) {
+			Array cats = info["categories"];
+			for (int i = 0; i < cats.size(); i++) {
+				hay += " " + String(cats[i]).to_lower();
+			}
+		}
+
+		bool match = terms.is_empty();
+		if (!match) {
+			int hits = 0;
+			for (const String &t : terms) {
+				if (hay.contains(t)) {
+					hits++;
+				}
+			}
+			match = hits > 0;
+		}
+		if (!match) {
+			continue;
+		}
+
+		Dictionary item;
+		item["id"] = id;
+		item["source"] = "polyhaven";
+		item["title"] = name;
+		item["type"] = kind;
+		item["license"] = "CC0";
+		item["author"] = "Poly Haven Contributors";
+		item["source_url"] = "https://polyhaven.com/a/" + id;
+		item["download_url"] = "";
+		out.push_back(item);
+	}
+	return out;
+}
+
+String VibeAssetFinder::_resolve_polyhaven_download_url(const String &p_id, const String &p_type) {
+	HttpResponse r = _https_get("https://api.polyhaven.com/files/" + p_id);
+	if (r.status != 200 || r.body.is_empty()) {
+		return String();
+	}
+	Ref<JSON> json;
+	json.instantiate();
+	if (json->parse(String::utf8((const char *)r.body.ptr(), r.body.size())) != OK) {
+		return String();
+	}
+	if (json->get_data().get_type() != Variant::DICTIONARY) {
+		return String();
+	}
+	Dictionary data = json->get_data();
+
+	if (p_type == "hdri" || p_type == "sky") {
+		if (data.has("hdri")) {
+			Dictionary hdri = data["hdri"];
+			for (const String &res : Vector<String>({ "1k", "2k" })) {
+				if (hdri.has(res)) {
+					Dictionary rd = hdri[res];
+					if (rd.has("hdr")) {
+						Dictionary fmt = rd["hdr"];
+						return fmt.get("url", "");
+					}
+				}
+			}
+		}
+	} else if (p_type == "model") {
+		if (data.has("gltf")) {
+			Dictionary gltf = data["gltf"];
+			if (gltf.has("1k")) {
+				Dictionary rd = gltf["1k"];
+				if (rd.has("gltf")) {
+					Dictionary fmt = rd["gltf"];
+					return fmt.get("url", "");
+				}
+			}
+		}
+	} else {
+		for (const String &map_key : Vector<String>({ "Diffuse", "col", "albedo", "BaseColor" })) {
+			if (data.has(map_key)) {
+				Dictionary md = data[map_key];
+				for (const String &res : Vector<String>({ "1k", "2k" })) {
+					if (md.has(res)) {
+						Dictionary rd = md[res];
+						for (const String &ext : Vector<String>({ "jpg", "png" })) {
+							if (rd.has(ext)) {
+								Dictionary fmt = rd[ext];
+								return fmt.get("url", "");
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	return String();
+}
+
+Array VibeAssetFinder::_search_ambientcg(const String &p_query, int p_limit) {
+	Array out;
+	String q = p_query.uri_encode();
+	String url = "https://ambientcg.com/api/v2/full_json?q=" + q + "&type=Material&limit=" + itos(p_limit);
+	HttpResponse r = _https_get(url);
+	if (r.status != 200 || r.body.is_empty()) {
+		return out;
+	}
+
+	Ref<JSON> json;
+	json.instantiate();
+	if (json->parse(String::utf8((const char *)r.body.ptr(), r.body.size())) != OK) {
+		return out;
+	}
+	if (json->get_data().get_type() != Variant::DICTIONARY) {
+		return out;
+	}
+	Dictionary root = json->get_data();
+	if (!root.has("foundAssets") || root["foundAssets"].get_type() != Variant::ARRAY) {
+		return out;
+	}
+	Array found = root["foundAssets"];
+	for (int i = 0; i < found.size() && out.size() < p_limit; i++) {
+		Dictionary a = found[i];
+		String id = a.get("assetId", "");
+		if (id.is_empty()) {
+			continue;
+		}
+		String preview_url;
+		if (a.has("previewImage") && a["previewImage"].get_type() == Variant::DICTIONARY) {
+			Dictionary pi = a["previewImage"];
+			if (pi.has("512-JPG-FFFFFF")) {
+				preview_url = pi["512-JPG-FFFFFF"];
+			} else if (pi.has("256-JPG-FFFFFF")) {
+				preview_url = pi["256-JPG-FFFFFF"];
+			}
+		}
+		Dictionary item;
+		item["id"] = id;
+		item["source"] = "ambientcg";
+		item["title"] = a.get("displayName", id);
+		item["type"] = "texture";
+		item["license"] = "CC0";
+		item["author"] = "ambientCG (Lennart Demes)";
+		item["source_url"] = a.get("shortLink", "https://ambientcg.com/view?id=" + id);
+		item["download_url"] = preview_url;
+		out.push_back(item);
+	}
+	return out;
+}
+
+Array VibeAssetFinder::_search_kenney_catalog(const String &p_query, const String &p_type, int p_limit) {
+	Array out;
+	struct KenneyPack {
+		const char *id;
+		const char *title;
+		const char *type;
+		const char *tags;
+		const char *url;
+	};
+	static const KenneyPack PACKS[] = {
+		{ "nature-kit", "Kenney Nature Kit (Trees, Rocks, Foliage)", "model", "nature tree palm rock grass forest", "https://kenney.nl/assets/nature-kit" },
+		{ "car-kit", "Kenney Car Kit (Vehicles)", "model", "car vehicle roadster sedan truck", "https://kenney.nl/assets/car-kit" },
+		{ "city-kit-suburban", "Kenney City Kit Suburban", "model", "city building house street urban", "https://kenney.nl/assets/city-kit-suburban" },
+		{ "graveyard-kit", "Kenney Graveyard & Horror Kit", "model", "horror dark graveyard spooky crypt fog", "https://kenney.nl/assets/graveyard-kit" },
+		{ "prototype-textures", "Kenney Prototype Textures", "texture", "grid dark concrete floor wall", "https://kenney.nl/assets/prototype-textures" },
+		{ "impact-sounds", "Kenney Impact & Footstep Sounds", "audio", "audio sound footstep impact horror", "https://kenney.nl/assets/impact-sounds" },
+	};
+
+	Vector<String> terms = p_query.to_lower().split(" ", false);
+	for (const KenneyPack &pk : PACKS) {
+		if (out.size() >= p_limit) {
+			break;
+		}
+		if (p_type != "all" && p_type != pk.type) {
+			continue;
+		}
+		String hay = String(pk.title).to_lower() + " " + pk.tags;
+		bool match = terms.is_empty();
+		for (const String &t : terms) {
+			if (hay.contains(t)) {
+				match = true;
+				break;
+			}
+		}
+		if (!match) {
+			continue;
+		}
+		Dictionary item;
+		item["id"] = pk.id;
+		item["source"] = "kenney";
+		item["title"] = pk.title;
+		item["type"] = pk.type;
+		item["license"] = "CC0";
+		item["author"] = "Kenney (kenney.nl)";
+		item["source_url"] = pk.url;
+		item["download_url"] = "";
+		out.push_back(item);
+	}
+	return out;
+}
+
+Array VibeAssetFinder::_search_sketchfab(const String &p_query, int p_limit) {
+	Array out;
+	String url = "https://api.sketchfab.com/v3/search?type=models&downloadable=true&q=" + p_query.uri_encode() + "&count=" + itos(p_limit);
+	HttpResponse r = _https_get(url);
+	if (r.status != 200 || r.body.is_empty()) {
+		return out;
+	}
+	Ref<JSON> json;
+	json.instantiate();
+	if (json->parse(String::utf8((const char *)r.body.ptr(), r.body.size())) != OK) {
+		return out;
+	}
+	if (json->get_data().get_type() != Variant::DICTIONARY) {
+		return out;
+	}
+	Dictionary root = json->get_data();
+	if (!root.has("results") || root["results"].get_type() != Variant::ARRAY) {
+		return out;
+	}
+	Array results = root["results"];
+	for (int i = 0; i < results.size() && out.size() < p_limit; i++) {
+		Dictionary m = results[i];
+		String lic = "CC-BY";
+		if (m.has("license") && m["license"].get_type() == Variant::DICTIONARY) {
+			Dictionary ld = m["license"];
+			lic = ld.get("label", "CC-BY");
+		}
+		String author = "Sketchfab Creator";
+		if (m.has("user") && m["user"].get_type() == Variant::DICTIONARY) {
+			Dictionary ud = m["user"];
+			author = ud.get("displayName", author);
+		}
+		Dictionary item;
+		item["id"] = m.get("uid", "");
+		item["source"] = "sketchfab";
+		item["title"] = m.get("name", "Sketchfab Model");
+		item["type"] = "model";
+		item["license"] = lic;
+		item["author"] = author;
+		item["source_url"] = m.get("viewerUrl", "");
+		item["download_url"] = "";
+		out.push_back(item);
+	}
+	return out;
+}
+
+Dictionary VibeAssetFinder::search(
+		const String &p_query,
+		const String &p_type,
+		const String &p_license_filter,
+		int p_limit) {
+	Dictionary result;
+	Array items;
+
+	int per_source = MAX(3, p_limit / 2);
+	Array ph = _search_polyhaven(p_query, p_type, per_source);
+	for (int i = 0; i < ph.size(); i++) {
+		items.push_back(ph[i]);
+	}
+
+	if (p_type == "all" || p_type == "texture") {
+		Array acg = _search_ambientcg(p_query, per_source);
+		for (int i = 0; i < acg.size(); i++) {
+			items.push_back(acg[i]);
+		}
+	}
+
+	Array kn = _search_kenney_catalog(p_query, p_type, 3);
+	for (int i = 0; i < kn.size(); i++) {
+		items.push_back(kn[i]);
+	}
+
+	if ((p_type == "model" || p_type == "all") && p_license_filter != "cc0") {
+		Array sf = _search_sketchfab(p_query, 3);
+		for (int i = 0; i < sf.size(); i++) {
+			items.push_back(sf[i]);
+		}
+	}
+
+	Array filtered;
+	for (int i = 0; i < items.size() && filtered.size() < p_limit; i++) {
+		Dictionary it = items[i];
+		String lic = String(it.get("license", "")).to_lower();
+		if (p_license_filter.to_lower() == "cc0" && !lic.contains("cc0")) {
+			continue;
+		}
+		filtered.push_back(it);
+	}
+
+	result["ok"] = true;
+	result["count"] = filtered.size();
+	result["results"] = filtered;
+	return result;
+}
+
+void VibeAssetFinder::_append_credit(
+		const String &p_project_dir,
+		const String &p_title,
+		const String &p_source,
+		const String &p_author,
+		const String &p_license,
+		const String &p_url,
+		const String &p_local_path) {
+	String credits_path = p_project_dir.path_join("CREDITS.md");
+	String existing;
+	if (FileAccess::exists(credits_path)) {
+		existing = FileAccess::get_file_as_string(credits_path);
+	} else {
+		existing = "# Asset Credits & Licenses\n\nGenerated automatically by Vibe Asset Finder.\n\n| Asset | Source | Author | License | Local Path | URL |\n|---|---|---|---|---|---|\n";
+	}
+
+	if (existing.contains(p_local_path)) {
+		return;
+	}
+
+	String row = "| " + p_title + " | " + p_source + " | " + p_author + " | " + p_license + " | " + p_local_path + " | " + p_url + " |\n";
+	Ref<FileAccess> fa = FileAccess::open(credits_path, FileAccess::WRITE);
+	if (fa.is_valid()) {
+		fa->store_string(existing + row);
+	}
+}
+
+Dictionary VibeAssetFinder::download_asset(
+		const String &p_source,
+		const String &p_id,
+		const String &p_download_url,
+		const String &p_title,
+		const String &p_type,
+		const String &p_license,
+		const String &p_author,
+		const String &p_source_url,
+		const String &p_project_dir) {
+	Dictionary out;
+	out["ok"] = false;
+
+	String dl_url = p_download_url;
+	if (dl_url.is_empty() && p_source == "polyhaven") {
+		dl_url = _resolve_polyhaven_download_url(p_id, p_type);
+	}
+
+	if (dl_url.is_empty()) {
+		out["error"] = "No direct download URL available for " + p_source + "/" + p_id + " (some sources like Sketchfab/Freesound require an API token or manual pack download).";
+		return out;
+	}
+
+	HttpResponse r = _https_get(dl_url, Vector<String>(), 35000);
+	if (r.status != 200 || r.body.is_empty()) {
+		out["error"] = "Download failed (HTTP " + itos(r.status) + "): " + r.error;
+		return out;
+	}
+
+	String slug = _af_slugify(p_id.is_empty() ? p_title : p_id);
+	String ext = dl_url.get_extension().to_lower();
+	int qpos = ext.find("?");
+	if (qpos >= 0) {
+		ext = ext.substr(0, qpos);
+	}
+	if (ext.is_empty() || ext.length() > 5) {
+		ext = (p_type == "hdri" || p_type == "sky") ? "hdr" : "jpg";
+	}
+
+	String rel_dir = String("assets/online/") + _af_slugify(p_source) + "/" + slug;
+	String abs_dir = p_project_dir.path_join(rel_dir);
+	DirAccess::make_dir_recursive_absolute(abs_dir);
+
+	String file_name = slug + "." + ext;
+	String abs_file = abs_dir.path_join(file_name);
+	String res_file = "res://" + rel_dir + "/" + file_name;
+
+	Ref<FileAccess> fa = FileAccess::open(abs_file, FileAccess::WRITE);
+	if (fa.is_null()) {
+		out["error"] = "Could not write " + abs_file;
+		return out;
+	}
+	fa->store_buffer(r.body);
+	fa.unref();
+
+	_append_credit(p_project_dir, p_title.is_empty() ? slug : p_title, p_source, p_author, p_license, p_source_url, res_file);
+
+	out["ok"] = true;
+	out["res_path"] = res_file;
+	out["bytes"] = r.body.size();
+	out["license"] = p_license;
+	out["credits_path"] = "res://CREDITS.md";
+	return out;
+}
+
+Dictionary VibeAssetFinder::modify_asset(
+		const String &p_res_path,
+		const String &p_project_dir,
+		const Dictionary &p_mods) {
+	Dictionary out;
+	out["ok"] = false;
+
+	if (!p_res_path.begins_with("res://")) {
+		out["error"] = "res_path must start with res://";
+		return out;
+	}
+
+	String mod_dir = p_project_dir.path_join("assets/modified");
+	DirAccess::make_dir_recursive_absolute(mod_dir);
+	String slug = _af_slugify(p_res_path.get_file().get_basename()) + "_mod";
+
+	Vector3 scale_v(1, 1, 1);
+	if (p_mods.has("scale") && p_mods["scale"].get_type() == Variant::ARRAY) {
+		Array sa = p_mods["scale"];
+		if (sa.size() == 3) {
+			scale_v = Vector3(float(sa[0]), float(sa[1]), float(sa[2]));
+		}
+	}
+
+	String recolor = p_mods.get("recolor", "");
+	float roughness = float(p_mods.get("roughness", 0.65));
+	float metallic = float(p_mods.get("metallic", 0.0));
+
+	if (p_res_path.ends_with(".glb") || p_res_path.ends_with(".tscn")) {
+		String glb_target = p_res_path;
+		String out_tscn_abs = mod_dir.path_join(slug + ".tscn");
+		String out_tscn_res = "res://assets/modified/" + slug + ".tscn";
+		Color col = recolor.is_empty() ? Color(1, 1, 1, 1) : Color::html(recolor);
+
+		String tscn =
+				"[gd_scene load_steps=2 format=3]\n\n"
+				"[ext_resource type=\"Script\" path=\"res://assets/generated/vibe_glb_loader.gd\" id=\"1\"]\n\n"
+				"[node name=\"" + slug.capitalize().replace(" ", "") + "\" type=\"Node3D\"]\n"
+				"transform = Transform3D(" + rtos(scale_v.x) + ", 0, 0, 0, " + rtos(scale_v.y) + ", 0, 0, 0, " + rtos(scale_v.z) + ", 0, 0, 0)\n"
+				"script = ExtResource(\"1\")\n"
+				"glb_path = \"" + glb_target + "\"\n"
+				"use_tint = " + String(recolor.is_empty() ? "false" : "true") + "\n"
+				"tint_color = Color(" + rtos(col.r) + ", " + rtos(col.g) + ", " + rtos(col.b) + ", 1)\n"
+				"mesh_roughness = " + rtos(roughness) + "\n"
+				"mesh_metallic = " + rtos(metallic) + "\n";
+
+		Ref<FileAccess> fa = FileAccess::open(out_tscn_abs, FileAccess::WRITE);
+		if (fa.is_valid()) {
+			fa->store_string(tscn);
+			out["ok"] = true;
+			out["modified_path"] = out_tscn_res;
+			return out;
+		}
+	} else {
+		String out_mat_abs = mod_dir.path_join(slug + ".tres");
+		String out_mat_res = "res://assets/modified/" + slug + ".tres";
+		Color col = recolor.is_empty() ? Color(1, 1, 1, 1) : Color::html(recolor);
+		String tres =
+				"[gd_resource type=\"StandardMaterial3D\" format=3]\n\n"
+				"[resource]\n"
+				"albedo_color = Color(" + rtos(col.r) + ", " + rtos(col.g) + ", " + rtos(col.b) + ", 1)\n"
+				"roughness = " + rtos(roughness) + "\n"
+				"metallic = " + rtos(metallic) + "\n";
+		Ref<FileAccess> fa = FileAccess::open(out_mat_abs, FileAccess::WRITE);
+		if (fa.is_valid()) {
+			fa->store_string(tres);
+			out["ok"] = true;
+			out["modified_path"] = out_mat_res;
+			return out;
+		}
+	}
+
+	out["error"] = "Failed to write modified asset";
+	return out;
+}
+
+void VibeAssetFinder::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("search", "query", "type", "license_filter", "limit"), &VibeAssetFinder::search, DEFVAL("all"), DEFVAL("cc0"), DEFVAL(10));
+	ClassDB::bind_method(D_METHOD("download_asset", "source", "id", "download_url", "title", "type", "license", "author", "source_url", "project_dir"), &VibeAssetFinder::download_asset);
+	ClassDB::bind_method(D_METHOD("modify_asset", "res_path", "project_dir", "mods"), &VibeAssetFinder::modify_asset);
+}

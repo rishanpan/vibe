@@ -125,6 +125,10 @@ Dictionary VibeAgentOrchestrator::run_pipeline(const String &p_prompt, const Pac
 		return final_out;
 	}
 	String plan_text = String(plan_res["content"]);
+	{
+		MutexLock lock(state_mutex);
+		last_plan_text = plan_text;
+	}
 	_write_run_file("plan.json", plan_text);
 	_append_log("[Planner] Plan complete.");
 
@@ -141,7 +145,7 @@ Dictionary VibeAgentOrchestrator::run_pipeline(const String &p_prompt, const Pac
 			"You are the Vibe Game Designer for Godot 4.8. Given the plan, output a concise technical spec (JSON) with: "
 			"main_scene (res://main.tscn), node_tree (brief hierarchy), lighting_and_camera (camera position looking at gameplay), "
 			"gameplay_logic (exact GDScript behaviors, physics, win/goal condition, HUD). "
-			"Use procedural MeshInstance3D (BoxMesh, PlaneMesh, SphereMesh) with StandardMaterial3D so zero external asset files are missing. Output ONLY JSON."));
+			"You can plan for Forgen-generated 3D GLB assets (generate_3d_asset) and CC0 online textures/HDRIs (search_online_assets + download_online_asset), plus procedural MeshInstance3D geometry for level blocks. Output ONLY JSON."));
 	design_msgs.push_back(_msg("user", "Idea: " + p_prompt + "\n\nPlan:\n" + plan_text));
 
 	Dictionary design_res = client->chat_complete(design_msgs, Array(), String(), true, 0.2, 1400);
@@ -151,6 +155,10 @@ Dictionary VibeAgentOrchestrator::run_pipeline(const String &p_prompt, const Pac
 		return final_out;
 	}
 	String design_text = String(design_res["content"]);
+	{
+		MutexLock lock(state_mutex);
+		last_design_text = design_text;
+	}
 	_write_run_file("design.json", design_text);
 	_append_log("[Designer] Technical design complete.");
 
@@ -184,7 +192,9 @@ Dictionary VibeAgentOrchestrator::run_pipeline(const String &p_prompt, const Pac
 				"1. Build a self-contained res://main.tscn (format=3) or attach a res://main.gd script to the root Node3D that programmatically creates the floor PlaneMesh/BoxMesh, StaticBody3D collision, CharacterBody3D/Node3D player mesh with bright StandardMaterial3D, glowing goal mesh + Area3D/distance check, DirectionalLight3D, WorldEnvironment with ProceduralSkyMaterial, Camera3D angled cleanly at the scene, and CanvasLayer HUD Label.\n"
 				"2. Programmatic setup in _ready() inside res://main.gd attached to a clean [gd_scene format=3] res://main.tscn is strongly preferred because it guarantees zero broken sub_resource IDs!\n"
 				"3. Handle WASD and Arrow keys directly via Input.is_key_pressed(KEY_W/A/S/D/UP/DOWN/LEFT/RIGHT) AND InputMap actions so controls always work.\n"
-				"4. Always call set_main_scene(\"res://main.tscn\") and validate_scripts() before finishing. Fix any script errors immediately."));
+				"4. Use generate_3d_asset(prompt, category, detail) to create hero 3D models (creature, palm tree, car, props) — load the returned glb_path at runtime with GLTFDocument.new().append_from_file(ProjectSettings.globalize_path(glb_path), state) + doc.generate_scene(state) so it never requires editor reimport!\n"
+				"5. Use search_online_assets + download_online_asset to fetch CC0 textures (.jpg/.png) or HDRIs (.hdr) from Poly Haven / ambientCG (auto-logged to CREDITS.md) — load downloaded images at runtime with Image.load_from_file(ProjectSettings.globalize_path(res_path)) -> ImageTexture.create_from_image(img) and assign to StandardMaterial3D.albedo_texture or PanoramaSkyMaterial.panorama!\n"
+				"6. Always call set_main_scene(\"res://main.tscn\") and validate_scripts() before finishing. Fix any script errors immediately."));
 
 		String builder_user = "Idea: " + p_prompt + "\n\nDesign:\n" + design_text;
 		if (!repair_feedback.is_empty()) {
@@ -233,7 +243,7 @@ Dictionary VibeAgentOrchestrator::run_pipeline(const String &p_prompt, const Pac
 
 			if (tcs.is_empty()) {
 				// If main scene not yet written, nudge Builder once to actually write files via tools
-				if (!FileAccess::exists(root.path_join("main.tscn")) && turn < 4) {
+				if (!FileAccess::exists(root.path_join("main.tscn")) && turn < 10) {
 					builder_msgs.push_back(_msg("user", "You have not created res://main.tscn and res://main.gd yet. Call write_file now to create res://main.gd and res://main.tscn, then call set_main_scene(\"res://main.tscn\") and validate_scripts()."));
 					continue;
 				}
@@ -246,11 +256,17 @@ Dictionary VibeAgentOrchestrator::run_pipeline(const String &p_prompt, const Pac
 				String raw_args = String(tc["arguments"]);
 				Dictionary parsed_args;
 				JSON j;
-				if (j.parse(raw_args) == OK && j.get_data().get_type() == Variant::DICTIONARY) {
-					parsed_args = j.get_data();
+				Dictionary tool_out;
+				if (!raw_args.strip_edges().is_empty() && j.parse(raw_args) != OK) {
+					tool_out["ok"] = false;
+					tool_out["error"] = "Invalid/truncated JSON arguments for " + tname + ". Keep GDScript concise (under 130 lines) and call " + tname + " again with valid JSON.";
+				} else {
+					if (j.get_data().get_type() == Variant::DICTIONARY) {
+						parsed_args = j.get_data();
+					}
+					_append_log("[Builder] tool: " + tname);
+					tool_out = bridge->execute_tool(tname, parsed_args);
 				}
-				_append_log("[Builder] tool: " + tname);
-				Dictionary tool_out = bridge->execute_tool(tname, parsed_args);
 				String out_str = JSON::stringify(tool_out);
 				trace_log += JSON::stringify(Dictionary()) + tname + ": " + out_str.left(300) + "\n";
 
@@ -367,4 +383,14 @@ void VibeAgentOrchestrator::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("cancel"), &VibeAgentOrchestrator::cancel);
 	ClassDB::bind_method(D_METHOD("get_status_snapshot"), &VibeAgentOrchestrator::get_status_snapshot);
 	ClassDB::bind_method(D_METHOD("run_pipeline", "prompt", "reference_images"), &VibeAgentOrchestrator::run_pipeline, DEFVAL(PackedStringArray()));
+}
+
+String VibeAgentOrchestrator::get_last_plan_text() const {
+	MutexLock lock(state_mutex);
+	return last_plan_text;
+}
+
+String VibeAgentOrchestrator::get_last_design_text() const {
+	MutexLock lock(state_mutex);
+	return last_design_text;
 }

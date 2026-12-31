@@ -3,6 +3,8 @@
 #include "core/object/ref_counted.h"
 #include "core/templates/vector.h"
 #include "core/variant/array.h"
+#include "asset_finder.h"
+#include "forgen_client.h"
 #include "core/variant/dictionary.h"
 
 class VibeEditorToolBridge : public RefCounted {
@@ -18,6 +20,8 @@ private:
 
 	String project_root;
 	Vector<UndoEntry> undo_stack;
+	Ref<VibeForgenClient> forgen;
+	Ref<VibeAssetFinder> asset_finder;
 
 	String _resolve_safe_path(const String &p_res_path, String &r_error) const;
 	void _push_undo(const String &p_abs_path, const String &p_description);
@@ -49,6 +53,12 @@ public:
 	Dictionary add_input_action(const String &p_action_name, const PackedStringArray &p_keys);
 	Dictionary validate_scripts() const;
 	Dictionary run_playtest(double p_duration_sec = 2.5, const Array &p_inputs = Array(), const String &p_shot_dir = "", const String &p_rendering_driver = "opengl3");
+	Dictionary generate_3d_asset(const String &p_prompt, const String &p_category = "prop", const String &p_detail = "standard");
+	Dictionary search_online_assets(const String &p_query, const String &p_type = "all", const String &p_license_filter = "cc0", int p_limit = 8);
+	Dictionary download_online_asset(const String &p_source, const String &p_id, const String &p_download_url, const String &p_title, const String &p_type, const String &p_license, const String &p_author, const String &p_source_url);
+	Dictionary modify_asset(const String &p_res_path, const Dictionary &p_mods);
+	Ref<VibeForgenClient> get_forgen_client() const { return forgen; }
+	Ref<VibeAssetFinder> get_asset_finder() const { return asset_finder; }
 	Dictionary undo_last_action();
 	int get_undo_stack_size() const { return undo_stack.size(); }
 

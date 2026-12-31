@@ -1,0 +1,7 @@
+{
+  "name": "vibe-forgen-sidecar",
+  "sidecarVersion": "0.1.2-dev",
+  "forgenEngineVersion": "0.2.0-e3",
+  "engineEntry": "./engine/engine.js",
+  "replaceableViaEnv": "VIBE_FORGEN_ENGINE_PATH"
+}

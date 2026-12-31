@@ -37,6 +37,8 @@ private:
 	double progress_pct = 0.0;
 	String status_message;
 	String latest_shot_path;
+	String last_plan_text;
+	String last_design_text;
 	String run_dir;
 	PackedStringArray log_lines;
 	Dictionary last_verdict;
@@ -66,6 +68,9 @@ public:
 
 	// Full 6-stage loop: Idea -> Planner -> Designer -> Builder -> Tester -> Checker (loops until pass or max_iterations)
 	Dictionary run_pipeline(const String &p_prompt, const PackedStringArray &p_reference_images = PackedStringArray());
+
+	String get_last_plan_text() const;
+	String get_last_design_text() const;
 
 	VibeAgentOrchestrator();
 };

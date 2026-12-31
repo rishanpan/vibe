@@ -9,6 +9,8 @@ env_vibe = env_modules.Clone()
 sources = [
     "register_types.cpp",
     "openrouter_client.cpp",
+    "forgen_client.cpp",
+    "asset_finder.cpp",
     "editor_tool_bridge.cpp",
     "agent_orchestrator.cpp",
 ]

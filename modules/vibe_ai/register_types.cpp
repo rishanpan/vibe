@@ -1,7 +1,9 @@
 #include "register_types.h"
 
 #include "agent_orchestrator.h"
+#include "asset_finder.h"
 #include "editor_tool_bridge.h"
+#include "forgen_client.h"
 #include "openrouter_client.h"
 
 #ifdef TOOLS_ENABLED
@@ -14,11 +16,14 @@
 void initialize_vibe_ai_module(ModuleInitializationLevel p_level) {
 	if (p_level == MODULE_INITIALIZATION_LEVEL_SCENE) {
 		GDREGISTER_CLASS(VibeOpenRouterClient);
+		GDREGISTER_CLASS(VibeForgenClient);
+		GDREGISTER_CLASS(VibeAssetFinder);
 		GDREGISTER_CLASS(VibeEditorToolBridge);
 		GDREGISTER_CLASS(VibeAgentOrchestrator);
 	}
 #ifdef TOOLS_ENABLED
 	if (p_level == MODULE_INITIALIZATION_LEVEL_EDITOR) {
+		GDREGISTER_INTERNAL_CLASS(VibeStepperControl);
 		GDREGISTER_VIRTUAL_CLASS(VibeAIPlugin);
 		EditorPlugins::add_by_type<VibeAIPlugin>();
 	}

@@ -13,6 +13,8 @@
 #endif
 
 VibeEditorToolBridge::VibeEditorToolBridge() {
+	forgen.instantiate();
+	asset_finder.instantiate();
 	if (ProjectSettings::get_singleton()) {
 		project_root = ProjectSettings::get_singleton()->globalize_path("res://").simplify_path();
 	}
@@ -551,6 +553,40 @@ Dictionary VibeEditorToolBridge::run_playtest(double p_duration_sec, const Array
 	return out;
 }
 
+Dictionary VibeEditorToolBridge::generate_3d_asset(const String &p_prompt, const String &p_category, const String &p_detail) {
+	if (forgen.is_null()) {
+		forgen.instantiate();
+	}
+	Dictionary res = forgen->generate_asset(p_prompt, p_category, p_detail, project_root);
+	_refresh_editor_fs();
+	return res;
+}
+
+Dictionary VibeEditorToolBridge::search_online_assets(const String &p_query, const String &p_type, const String &p_license_filter, int p_limit) {
+	if (asset_finder.is_null()) {
+		asset_finder.instantiate();
+	}
+	return asset_finder->search(p_query, p_type, p_license_filter, p_limit);
+}
+
+Dictionary VibeEditorToolBridge::download_online_asset(const String &p_source, const String &p_id, const String &p_download_url, const String &p_title, const String &p_type, const String &p_license, const String &p_author, const String &p_source_url) {
+	if (asset_finder.is_null()) {
+		asset_finder.instantiate();
+	}
+	Dictionary res = asset_finder->download_asset(p_source, p_id, p_download_url, p_title, p_type, p_license, p_author, p_source_url, project_root);
+	_refresh_editor_fs();
+	return res;
+}
+
+Dictionary VibeEditorToolBridge::modify_asset(const String &p_res_path, const Dictionary &p_mods) {
+	if (asset_finder.is_null()) {
+		asset_finder.instantiate();
+	}
+	Dictionary res = asset_finder->modify_asset(p_res_path, project_root, p_mods);
+	_refresh_editor_fs();
+	return res;
+}
+
 Dictionary VibeEditorToolBridge::undo_last_action() {
 	Dictionary out;
 	if (undo_stack.is_empty()) {
@@ -666,6 +702,44 @@ Array VibeEditorToolBridge::get_tool_schemas() const {
 		Dictionary p;
 		tools.push_back(_make_tool_schema("validate_scripts", "Syntax-check all .gd scripts in res:// using Godot --check-only", p, {}));
 	}
+	{
+		Dictionary p;
+		p["prompt"] = _prop_str("3D model description (e.g. 'tropical palm tree', 'unknown horror entity creature', 'red sports car')");
+		p["category"] = _prop_str("Category: prop, nature, vehicle, architecture, character");
+		p["detail"] = _prop_str("Detail preset: draft, standard, high");
+		tools.push_back(_make_tool_schema("generate_3d_asset", "Generate a procedural 3D GLB + LOD model locally using Forgen into res://assets/generated/<slug>/ and return glb_path and scene_path (.tscn)", p, { "prompt" }));
+	}
+	{
+		Dictionary p;
+		p["query"] = _prop_str("Search keywords (e.g. 'dark concrete', 'night forest', 'sand beach')");
+		p["type"] = _prop_str("Asset type: all, texture, hdri, model, audio");
+		p["license_filter"] = _prop_str("License filter: cc0 (default) or all");
+		tools.push_back(_make_tool_schema("search_online_assets", "Search free CC0/CC asset libraries (Poly Haven, ambientCG, Kenney, Sketchfab)", p, { "query" }));
+	}
+	{
+		Dictionary p;
+		p["source"] = _prop_str("Source name from search_online_assets (e.g. polyhaven, ambientcg)");
+		p["id"] = _prop_str("Asset id from search_online_assets");
+		p["download_url"] = _prop_str("Optional direct download_url from search results (empty ok for polyhaven)");
+		p["title"] = _prop_str("Asset title");
+		p["type"] = _prop_str("Asset type: texture, hdri, model");
+		p["license"] = _prop_str("License string (e.g. CC0)");
+		p["author"] = _prop_str("Author name");
+		p["source_url"] = _prop_str("Source page URL");
+		tools.push_back(_make_tool_schema("download_online_asset", "Download a free online asset into res://assets/online/ and automatically record its license in res://CREDITS.md", p, { "source", "id", "type" }));
+	}
+	{
+		Dictionary p;
+		p["res_path"] = _prop_str("Path to existing asset inside res:// (e.g. .glb, .tscn, .jpg)");
+		Dictionary scale_s;
+		scale_s["type"] = "array";
+		scale_s["items"] = _prop_str("Number");
+		p["scale"] = scale_s;
+		p["recolor"] = _prop_str("Hex color tint like #223344");
+		p["roughness"] = _prop_str("Roughness 0.0-1.0");
+		p["metallic"] = _prop_str("Metallic 0.0-1.0");
+		tools.push_back(_make_tool_schema("modify_asset", "Create a scaled/recolored/re-materialed variant of a generated or downloaded asset in res://assets/modified/", p, { "res_path" }));
+	}
 	return tools;
 }
 
@@ -675,7 +749,8 @@ Dictionary VibeEditorToolBridge::execute_tool(const String &p_tool_name, const D
 	} else if (p_tool_name == "read_file") {
 		return read_file(String(p_args.get("path", "")));
 	} else if (p_tool_name == "write_file") {
-		return write_file(String(p_args.get("path", "")), String(p_args.get("content", "")));
+		String wp = p_args.has("path") ? String(p_args["path"]) : (p_args.has("res_path") ? String(p_args["res_path"]) : String(p_args.get("file_path", "")));
+		return write_file(wp, String(p_args.get("content", "")));
 	} else if (p_tool_name == "delete_file") {
 		return delete_file(String(p_args.get("path", "")));
 	} else if (p_tool_name == "create_scene") {
@@ -697,6 +772,22 @@ Dictionary VibeEditorToolBridge::execute_tool(const String &p_tool_name, const D
 		return add_input_action(String(p_args.get("action_name", "")), keys);
 	} else if (p_tool_name == "validate_scripts") {
 		return validate_scripts();
+	} else if (p_tool_name == "generate_3d_asset") {
+		return generate_3d_asset(String(p_args.get("prompt", "")), String(p_args.get("category", "prop")), String(p_args.get("detail", "standard")));
+	} else if (p_tool_name == "search_online_assets") {
+		return search_online_assets(String(p_args.get("query", "")), String(p_args.get("type", "all")), String(p_args.get("license_filter", "cc0")), int(p_args.get("limit", 8)));
+	} else if (p_tool_name == "download_online_asset") {
+		return download_online_asset(
+				String(p_args.get("source", "")),
+				String(p_args.get("id", "")),
+				String(p_args.get("download_url", "")),
+				String(p_args.get("title", "")),
+				String(p_args.get("type", "texture")),
+				String(p_args.get("license", "CC0")),
+				String(p_args.get("author", "Unknown")),
+				String(p_args.get("source_url", "")));
+	} else if (p_tool_name == "modify_asset") {
+		return modify_asset(String(p_args.get("res_path", "")), p_args);
 	} else if (p_tool_name == "undo_last_action") {
 		return undo_last_action();
 	}
@@ -723,6 +814,10 @@ void VibeEditorToolBridge::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("add_input_action", "action_name", "keys"), &VibeEditorToolBridge::add_input_action);
 	ClassDB::bind_method(D_METHOD("validate_scripts"), &VibeEditorToolBridge::validate_scripts);
 	ClassDB::bind_method(D_METHOD("run_playtest", "duration_sec", "inputs", "shot_dir", "rendering_driver"), &VibeEditorToolBridge::run_playtest, DEFVAL(2.5), DEFVAL(Array()), DEFVAL(""), DEFVAL("opengl3"));
+	ClassDB::bind_method(D_METHOD("generate_3d_asset", "prompt", "category", "detail"), &VibeEditorToolBridge::generate_3d_asset, DEFVAL("prop"), DEFVAL("standard"));
+	ClassDB::bind_method(D_METHOD("search_online_assets", "query", "type", "license_filter", "limit"), &VibeEditorToolBridge::search_online_assets, DEFVAL("all"), DEFVAL("cc0"), DEFVAL(8));
+	ClassDB::bind_method(D_METHOD("download_online_asset", "source", "id", "download_url", "title", "type", "license", "author", "source_url"), &VibeEditorToolBridge::download_online_asset);
+	ClassDB::bind_method(D_METHOD("modify_asset", "res_path", "mods"), &VibeEditorToolBridge::modify_asset);
 	ClassDB::bind_method(D_METHOD("undo_last_action"), &VibeEditorToolBridge::undo_last_action);
 	ClassDB::bind_method(D_METHOD("get_undo_stack_size"), &VibeEditorToolBridge::get_undo_stack_size);
 }
