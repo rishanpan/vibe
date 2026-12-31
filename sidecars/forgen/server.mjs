@@ -88,9 +88,14 @@ function recolorGlb(glbUint8, opts) {
   return Buffer.concat([header, jsonBuf, rest]);
 }
 
+function hasKeyword(text, kw) {
+  const words = text.toLowerCase();
+  const re = new RegExp("\\b" + kw.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&") + "\\b", "i");
+  return re.test(words);
+}
+
 function matchLibraryPreset(prompt) {
   const p = String(prompt || "").toLowerCase();
-  // Explicit vehicle / architecture / prop matches in the 78-item Forgen library
   const directMap = [
     [["sports car", "roadster", "convertible", "supercar", "racing car", "race car"], "amber-roadster"],
     [["midship", "ferrari", "coupe"], "scarlet-midship"],
@@ -109,7 +114,7 @@ function matchLibraryPreset(prompt) {
     [["canal bridge", "stone bridge"], "canal-crossing"],
   ];
   for (const [keys, id] of directMap) {
-    if (keys.some((k) => new RegExp("\\b" + k.replace(/[.*+?^$()|[\]\\]/g, "\\if (keys.some((k) => p.includes(k))) {") + "\\b", "i").test(p))) {
+    if (keys.some((k) => hasKeyword(p, k))) {
       const hit = libraryItems.find((it) => it.id === id);
       if (hit) return hit;
     }
@@ -119,8 +124,8 @@ function matchLibraryPreset(prompt) {
 
 function matchRealTemplate(prompt, category) {
   const p = String(prompt || "").toLowerCase();
-  // Priority explicit matches for our 50 real E5/v2 templates
   const explicit = [
+    [["street lamp", "lamp post", "streetlight", "lamppost"], "street_lamp"],
     [["palm", "coconut"], "palm_tree"],
     [["pine", "spruce", "fir", "conifer", "evergreen"], "pine_tree"],
     [["oak", "maple", "broadleaf", "birch", "deciduous", "forest tree", "tree"], "broadleaf_tree"],
@@ -140,7 +145,6 @@ function matchRealTemplate(prompt, category) {
     [["bridge"], "bridge"],
     [["barrel", "drum"], "barrel"],
     [["crate", "box"], "crate"],
-    [["street lamp", "lamp post", "streetlight", "lamppost"], "street_lamp"],
     [["bench", "park bench"], "bench"],
     [["hydrant"], "fire_hydrant"],
     [["fence"], "fence_segment"],
@@ -151,8 +155,7 @@ function matchRealTemplate(prompt, category) {
     [["fighter jet", "jet"], "fighter_jet"],
   ];
   for (const [keys, id] of explicit) {
-    if (keys.some((k) => new RegExp("\\b" + k.replace(/[.*+?^$()|[\]\\]/g, "\\if (keys.some((k) => p.includes(k))) {
-      const hit = T.templates.find((t) => t.id === id);") + "\\b", "i").test(p))) {
+    if (keys.some((k) => hasKeyword(p, k))) {
       const hit = T.templates.find((t) => t.id === id);
       if (hit) return hit;
     }
@@ -216,7 +219,19 @@ async function runJob(job) {
           params.height = 2.15;
         }
         const raw = tmpl.generate(params);
-        glbBuf = Buffer.from(raw);
+        if (typeof raw === "string") {
+          const sess = await engine.createSession();
+          const evalRes = await engine.evalScript(sess, raw);
+          if (!evalRes || !evalRes.ok) throw new Error(evalRes?.error || ("Template eval failed: " + tmpl.id));
+          glbBuf = Buffer.from(await engine.exportScene(sess, "glb"));
+        } else if (raw && typeof raw.script === "string") {
+          const sess = await engine.createSession();
+          const evalRes = await engine.evalScript(sess, raw.script);
+          if (!evalRes || !evalRes.ok) throw new Error(evalRes?.error || ("Template eval failed: " + tmpl.id));
+          glbBuf = Buffer.from(await engine.exportScene(sess, "glb"));
+        } else {
+          glbBuf = Buffer.from(raw);
+        }
         if (tmpl.id === "humanoid_base" && (pLow.includes("horror") || pLow.includes("entity") || pLow.includes("stalker") || pLow.includes("creature"))) {
           // Pale ash-charred stalker skin (dark desaturated, menacing, zero robot!)
           glbBuf = recolorGlb(glbBuf, { baseColorFactor: [0.16, 0.17, 0.19, 1.0], roughnessFactor: 0.82, metallicFactor: 0.04 });
