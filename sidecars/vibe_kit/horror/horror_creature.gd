@@ -282,7 +282,7 @@ func apply_presence_style() -> void:
 			_skin_shader_mat.set_shader_parameter("sss_strength", 0.08)
 			_skin_shader_mat.set_shader_parameter("rim_strength", 0.05)
 		if _eye_shader_mat:
-			_eye_shader_mat.set_shader_parameter("glint_color", Color(0.96, 0.92, 0.68, 1.0))
+			_eye_shader_mat.set_shader_parameter("glint_color", Color(0.80, 0.89, 0.98, 1.0))
 			_eye_shader_mat.set_shader_parameter("tapetum_glow", 0.12)
 	else:
 		if model_root:

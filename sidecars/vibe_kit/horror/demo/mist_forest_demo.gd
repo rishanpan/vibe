@@ -75,14 +75,14 @@ func _build_atmosphere() -> void:
 		"fog_color": Color(0.54, 0.62, 0.70),
 		"height_fog_density": 0.42,
 		"rolling_mist_enabled": true,
-		"moonlight_energy": 0.28,
+		"moonlight_energy": 0.40,
 		"flashlight_volumetric_scatter": 2.2,
 		"area_size": 74.0,
 	})
 	if fog_atmo and fog_atmo.env:
 		fog_atmo.env.volumetric_fog_anisotropy = 0.72
 		fog_atmo.env.volumetric_fog_ambient_inject = 0.20
-		fog_atmo.env.volumetric_fog_emission = Color(0.008, 0.012, 0.018)
+		fog_atmo.env.volumetric_fog_emission = Color(0.016, 0.022, 0.030)
 		fog_atmo.env.fog_density = 0.048
 		if fog_atmo.ground_mist and fog_atmo.ground_mist.material is ShaderMaterial:
 			(fog_atmo.ground_mist.material as ShaderMaterial).set_shader_parameter("density_scale", 0.22)
@@ -431,10 +431,10 @@ func _build_forest_props_and_trees() -> void:
 	var back_haze := OmniLight3D.new()
 	back_haze.name = "DistantMistGlow"
 	back_haze.light_color = Color(0.56, 0.70, 0.86)
-	back_haze.light_energy = 0.65
-	back_haze.omni_range = 22.0
-	back_haze.light_volumetric_fog_energy = 1.15
-	back_haze.position = Vector3(0.0, 6.2, -19.5)
+	back_haze.light_energy = 0.9
+	back_haze.omni_range = 20.0
+	back_haze.light_volumetric_fog_energy = 2.1
+	back_haze.position = Vector3(-0.2, 3.2, -18.4)
 	env_root.add_child(back_haze)
 
 
@@ -566,14 +566,14 @@ func _setup_shot(idx: int) -> void:
 			# misty gap between the left trunk (x=-2.6) and center-right trunk (x=0.95) at ~10.4m,
 			# backlit by cold moonlit mist so it reads as an eerie shadow, never fully lit.
 			player.global_position = Vector3(-0.1, 0.0, -2.0)
-			var cpos := Vector3(-1.10, _ground_y(-1.10, -10.8), -10.8)
+			var cpos := Vector3(-0.80, _ground_y(-0.80, -9.6), -9.6)
 			creature.global_position = cpos
-			creature.set_peek_side(1.0)
-			creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_PEEK_TREE)
+			creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_LURK)
 			creature.face_toward(camera.global_position, 100.0, 1.0)
-			creature.force_eye_glint = 4.2
-			camera.look_at(Vector3(-0.45, 1.65, -11.2), Vector3.UP)
-			flashlight.light_energy = 7.2
+			creature.force_eye_glint = 1.4
+			camera.look_at(Vector3(-0.60, 1.50, -9.6), Vector3.UP)
+			flashlight.light_energy = 3.4
+			flashlight_spill.light_energy = 0.6
 			director.presence_fx.base_flashlight_energy = 6.8
 			director.presence_fx.dread_level = 0.54
 
@@ -593,12 +593,12 @@ func _setup_shot(idx: int) -> void:
 			# creature cleanly between the trail edge and right tree (x=1.55, z=-9.6) as it hunches
 			# and retreats into the thick fog on the right, glancing back over its shoulder.
 			player.global_position = Vector3(-0.4, 0.0, -1.2)
-			var cpos := Vector3(1.45, _ground_y(1.45, -9.0), -9.0)
+			var cpos := Vector3(1.25, _ground_y(1.25, -8.6), -8.6)
 			creature.global_position = cpos
 			creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_RETREAT)
 			creature.rotation_degrees = Vector3(0.0, 66.0, 0.0)
 			creature.force_eye_glint = 4.5
-			camera.look_at(Vector3(1.35, 1.65, -9.6), Vector3.UP)
+			camera.look_at(Vector3(1.15, 1.60, -8.8), Vector3.UP)
 			flashlight.light_energy = 10.5
 			director.presence_fx.base_flashlight_energy = 10.5
 			director.presence_fx.dread_level = 0.66

@@ -41,11 +41,10 @@ void fragment() {
 	}
 
 	// Organic film grain + electromagnetic interference static near creature
-	float grain = (hash12(uv * vec2(640.0, 360.0) + vec2(fract(time_sec * 17.3) * 100.0)) - 0.5);
-	float scan = sin(uv.y * 280.0 + time_sec * 35.0) * 0.5 + 0.5;
+	// Fine per-pixel grain only; the old coarse 640x360 grain plus scanlines read as a grid.
+	float grain = (hash12(FRAGCOORD.xy + vec2(fract(time_sec * 17.3) * 311.0, fract(time_sec * 9.1) * 173.0)) - 0.5);
 	float edge_mask = smoothstep(0.22, 0.72, dist);
-	col += vec3(grain) * (0.025 + 0.11 * dread_intensity * edge_mask + 0.16 * jumpscare_punch);
-	col -= vec3(scan * 0.04 * dread_intensity * edge_mask);
+	col += vec3(grain) * (0.012 + 0.035 * dread_intensity * edge_mask + 0.08 * jumpscare_punch);
 
 	// Pulsing dark screen-edge vignette (and tighter peeking slit when hiding)
 	float pulse = 0.92 + 0.08 * sin(time_sec * (3.5 + dread_intensity * 8.0));

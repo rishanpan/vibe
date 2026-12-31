@@ -7,7 +7,7 @@ render_mode specular_schlick_ggx;
 
 uniform vec4 sclera : source_color = vec4(0.86, 0.85, 0.80, 1.0);
 uniform vec4 iris : source_color = vec4(0.34, 0.35, 0.33, 1.0);
-uniform vec4 glint_color : source_color = vec4(0.95, 0.91, 0.70, 1.0);
+uniform vec4 glint_color : source_color = vec4(0.80, 0.89, 0.98, 1.0);
 uniform float tapetum_glow : hint_range(0.0, 14.0) = 0.38;
 
 void fragment() {

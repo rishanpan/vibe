@@ -84,3 +84,11 @@
 - Added `demo/mist_forest.tscn` & `demo/mist_forest_demo.gd` built with Poly Haven CC0 forest assets.
 - Captured 5x 1920x1080 Vulkan Forward+ stills in `docs/horror-kit/mist/` (`01_eyes_in_the_fog.png`, `02_silhouette_between_trees.png`, `03_footsteps_empty_fog.png`, `04_flashlight_retreat.png`, `05_split_second_reveal.png`).
 - Tests: 23/23 passing (`TEST SUMMARY: failures=0`). Next: render 24s first-person clip with 3D-spatialized audio mix and run video frame review.
+
+## Checkpoint 20:20 (Paramaribo) — review fixes in progress
+- Review notes: shot 02 silhouette too dark/invisible, eyes orange, faint scanline/grid.
+- Done: presence shader scanlines removed, grain now fine per-pixel and weaker; eye glint colour changed to pale cold blue-white.
+- v4 stills (/workspace/horror-kit-src/mist_shots_v4): backlight too strong (volumetric 3.2) washed out shots 02/04. Backlight reduced to volumetric 2.1 at z=-18.4; shot 02 creature moved closer (z=-9.6), shot 04 moved closer. Next: recapture v5.
+- Old clip render (pre-fix look) was stopped; clip will be re-rendered after stills are approved.
+- Note: origin/horror-kit is still at 6ba80c2; e0bcd46 is local only, will push.
+- 20:35 v5 stills captured and copied to docs/horror-kit/mist: shot 02 now shows a tall dark silhouette against backlit blue fog; eyes measure cold blue (was green/yellow). Scanline row-difference energy roughly halved vs v3. Shot 04 shows the retreating shape on the right, still dim.
