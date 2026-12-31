@@ -59,7 +59,7 @@ static func apply(root: Node, preset: String = "cinematic", hdri_res_path: Strin
 
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 
 	var is_forward_plus := RenderingServer.get_current_rendering_method() == "forward_plus"
 	if quality != "low":
@@ -99,7 +99,7 @@ static func apply(root: Node, preset: String = "cinematic", hdri_res_path: Strin
 		env.tonemap_white = 6.5
 		env.adjustment_enabled = true
 		env.adjustment_saturation = 1.18
-		env.adjustment_contrast = 1.06
+		env.adjustment_contrast = 1.02
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 		env.ambient_light_energy = 0.58
 		env.glow_intensity = 0.22
@@ -128,7 +128,7 @@ static func apply(root: Node, preset: String = "cinematic", hdri_res_path: Strin
 		env.tonemap_white = 6.0
 		env.adjustment_enabled = true
 		env.adjustment_saturation = 1.08
-		env.adjustment_contrast = 1.08
+		env.adjustment_contrast = 1.02
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 		env.ambient_light_energy = 0.54
 		env.glow_intensity = 0.26
