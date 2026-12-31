@@ -1,0 +1,106 @@
+{
+  "kit": "horror",
+  "version": "1.0.0",
+  "runtime_dir": "sidecars/vibe_kit/horror",
+  "entry_class": "VibeHorrorKit",
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "add_horror_entity",
+        "description": "Add a rigged, gaunt, procedurally animated horror creature (VibeHorrorCreature) to a scene or script. Supports twitchy idle, doorway peeking, stuttered walk, all-fours sprint, wall/ceiling crawl, freeze-when-watched, and jumpscare lunge.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "scene_path": {
+              "type": "string",
+              "description": "Target .tscn scene path inside res:// (e.g. res://main.tscn)"
+            },
+            "node_name": {
+              "type": "string",
+              "description": "Node name for the creature (default: HorrorEntity)"
+            },
+            "position": {
+              "type": "array",
+              "items": { "type": "number" },
+              "description": "Initial world position [x, y, z] — place in darkness, a side room, or behind a corner, never centered in a lit corridor"
+            },
+            "model_path": {
+              "type": "string",
+              "description": "Optional custom rigged GLB path (defaults to res://vibe_kit/horror/assets/stalker_creature.glb)"
+            },
+            "freeze_when_watched": {
+              "type": "boolean",
+              "description": "If true, creature freezes mid-stride when directly watched by the player"
+            },
+            "stutter_movement": {
+              "type": "boolean",
+              "description": "If true, creature moves with an unsettling stop-motion stutter cadence"
+            },
+            "walk_speed": { "type": "number", "description": "Stalk/walk speed in m/s (default 2.4)" },
+            "sprint_speed": { "type": "number", "description": "All-fours chase speed in m/s (default 6.2)" }
+          },
+          "required": ["scene_path"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "configure_scare_director",
+        "description": "Attach and configure the AI Scare Director (VibeScareDirector) + screen-space dread/jumpscare post-processing + procedural horror audio. Keeps the creature mostly unseen in doorways, corners, vents and ceilings, triggers fake-outs (footsteps behind, door creak, whisper, light flicker), and gates full-reveal jumpscares with cooldowns.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "scene_path": {
+              "type": "string",
+              "description": "Target .tscn scene path inside res://"
+            },
+            "aggression": {
+              "type": "number",
+              "description": "Pacing intensity 0.1..1.0 (default 0.72)"
+            },
+            "jumpscare_cooldown": {
+              "type": "number",
+              "description": "Minimum seconds between jumpscares (default 22.0)"
+            },
+            "fakeout_cooldown": {
+              "type": "number",
+              "description": "Minimum seconds between audio/light fake-outs (default 9.0)"
+            },
+            "retreat_on_flashlight": {
+              "type": "boolean",
+              "description": "If true (default), creature darts back into cover when caught in flashlight during stalking"
+            },
+            "cover_points": {
+              "type": "array",
+              "description": "Lurking cover anchors (doorways, corners, ceiling perches, dark shadows)",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "pos": { "type": "array", "items": { "type": "number" } },
+                  "kind": { "type": "string", "enum": ["doorway", "corner", "ceiling", "shadow"] },
+                  "peek_side": { "type": "number" }
+                },
+                "required": ["pos", "kind"]
+              }
+            },
+            "hiding_spots": {
+              "type": "array",
+              "description": "Optional closet/locker/under-bed hiding spots for the player",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "pos": { "type": "array", "items": { "type": "number" } },
+                  "kind": { "type": "string", "enum": ["closet", "locker", "under_bed"] }
+                },
+                "required": ["pos", "kind"]
+              }
+            }
+          },
+          "required": ["scene_path"]
+        }
+      }
+    }
+  ]
+}
