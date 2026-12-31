@@ -190,6 +190,12 @@ def fetch_polyhaven_texture(asset_id, dest, res):
     files = get_json("https://api.polyhaven.com/files/" + asset_id)
     chosen = None
     maps = {}
+    if "Diffuse" not in files:
+        # Some materials only ship colour variants (col_1, col_2, ...).
+        cols = sorted(k for k in files if k.lower().startswith("col"))
+        if cols:
+            files = dict(files)
+            files["Diffuse"] = files[cols[0]]
     for key, short in (("Diffuse", "diff"), ("nor_gl", "nor_gl"), ("arm", "arm"), ("Displacement", "disp"), ("Rough", "rough"), ("AO", "ao")):
         val = files.get(key)
         if not isinstance(val, dict):
