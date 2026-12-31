@@ -44,8 +44,13 @@ void VibeEditorToolBridge::set_project_root(const String &p_abs_path) {
 	if (!src_kit.is_empty()) {
 		String dst_kit = project_root.path_join("vibe_kit");
 		DirAccess::make_dir_recursive_absolute(dst_kit);
-		const char *files[6] = { "vibe_render_preset.gd", "vibe_pbr.gd", "vibe_glb.gd", "vibe_audio.gd", "vibe_terrain.gd", "vibe_foliage.gd" };
-		for (int i = 0; i < 6; i++) {
+		DirAccess::make_dir_recursive_absolute(dst_kit.path_join("kits"));
+		const char *files[11] = {
+			"vibe_render_preset.gd", "vibe_pbr.gd", "vibe_glb.gd", "vibe_audio.gd",
+			"vibe_terrain.gd", "vibe_foliage.gd", "vibe_story.gd", "vibe_entity_interface.gd",
+			"kits/kit_registry.gd", "kits/castle_kit.gd", "kits/city_driving_kit.gd"
+		};
+		for (int i = 0; i < 11; i++) {
 			String content = FileAccess::get_file_as_string(src_kit.path_join(files[i]));
 			if (!content.is_empty()) {
 				Ref<FileAccess> fa = FileAccess::open(dst_kit.path_join(files[i]), FileAccess::WRITE);
