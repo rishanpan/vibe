@@ -107,3 +107,13 @@ extern const unsigned long long GODOT_VERSION_TIMESTAMP;
 #define VERSION_HASH GODOT_VERSION_HASH
 #define VERSION_TIMESTAMP GODOT_VERSION_TIMESTAMP
 #endif // DISABLE_DEPRECATED
+
+// Vibe Engine branding and versioning (kept separate from GODOT_VERSION_* to preserve GDExtension/plugin compatibility).
+#define VIBE_VERSION_MAJOR 0
+#define VIBE_VERSION_MINOR 1
+#define VIBE_VERSION_PATCH 0
+#define VIBE_VERSION_STATUS "dev"
+#define VIBE_VERSION_STRING "0.1.0-dev"
+#define VIBE_TAGLINE "The AI Game engine"
+#define VIBE_FULL_NAME "Vibe v" VIBE_VERSION_STRING
+#define VIBE_BRAND_TITLE "Vibe — " VIBE_TAGLINE

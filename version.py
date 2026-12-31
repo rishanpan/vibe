@@ -1,9 +1,14 @@
-short_name = "godot"
-name = "Godot Engine"
+short_name = "vibe"
+name = "Vibe"
 major = 4
 minor = 8
 patch = 0
 status = "stable"
 module_config = ""
-website = "https://godotengine.org"
+website = "https://github.com/rishanpan/vibe"
 docs = "4.8"
+vibe_major = 0
+vibe_minor = 1
+vibe_patch = 0
+vibe_status = "dev"
+vibe_tagline = "The AI Game engine"

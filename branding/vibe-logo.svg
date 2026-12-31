@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="187" height="69" viewBox="0 0 187 69">
+  <!-- Mark on left -->
+  <rect x="4" y="8" width="52" height="52" rx="12" fill="#0E1116"/>
+  <polygon points="14,20 23.5,20 33,43.5 30,49 26.5,49" fill="#10E5A0"/>
+  <polygon points="46,20 36.5,20 26.5,49 30,49 33.5,49" fill="#F5F7FA"/>
+  <polygon points="30,38 33.5,49 26.5,49" fill="#0B8A68"/>
+  <polygon points="30,20 33.4,25.5 30,31 26.6,25.5" fill="#10E5A0"/>
+  <!-- VIBE wordmark -->
+  <path fill="#F5F7FA" d="M70,18 H76.4 L84,35.2 L91.6,18 H98 L87,42 H81 Z"/>
+  <rect x="104" y="18" width="6" height="24" fill="#F5F7FA"/>
+  <path fill="#F5F7FA" fill-rule="evenodd" d="M118,18 H134 C138.4,18 141,20.2 141,23.8 C141,26.4 139.4,28.2 137,29 C140,29.8 142,32 142,35.4 C142,39.6 139,42 134,42 H118 Z M124,22.8 V27.4 H132.6 C134.4,27.4 135.4,26.4 135.4,25 C135.4,23.6 134.4,22.8 132.6,22.8 Z M124,31.8 V37.2 H133.2 C135.2,37.2 136.2,36.2 136.2,34.4 C136.2,32.8 135.2,31.8 133.2,31.8 Z"/>
+  <path fill="#F5F7FA" d="M150,18 H172 V23 H156 V27.4 H169.4 V32.2 H156 V37 H172 V42 H150 Z"/>
+  <!-- Flat mint underline accent -->
+  <rect x="70" y="50" width="102" height="4" rx="2" fill="#10E5A0"/>
+</svg>

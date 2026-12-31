@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <rect width="800" height="600" fill="#0E1116"/>
+  <!-- Centered Geometric V Mark -->
+  <g transform="translate(300, 125) scale(0.39)">
+    <polygon points="66,96 164,96 280,368 256,424 220,424" fill="#10E5A0"/>
+    <polygon points="446,96 348,96 220,424 256,424 292,424" fill="#F5F7FA"/>
+    <polygon points="256,304 292,424 220,424" fill="#0B8A68"/>
+    <polygon points="256,96 292,154 256,212 220,154" fill="#10E5A0"/>
+  </g>
+  <!-- Bold VIBE wordmark (pure paths, centered at x=400, y=340..392) -->
+  <g transform="translate(279, 340) scale(2.15)">
+    <path fill="#F5F7FA" d="M0,0 H6.4 L14,17.2 L21.6,0 H28 L17,24 H11 Z"/>
+    <rect x="34" y="0" width="6" height="24" fill="#F5F7FA"/>
+    <path fill="#F5F7FA" fill-rule="evenodd" d="M48,0 H64 C68.4,0 71,2.2 71,5.8 C71,8.4 69.4,10.2 67,11 C70,11.8 72,14 72,17.4 C72,21.6 69,24 64,24 H48 Z M54,4.8 V9.4 H62.6 C64.4,9.4 65.4,8.4 65.4,7 C65.4,5.6 64.4,4.8 62.6,4.8 Z M54,13.8 V19.2 H63.2 C65.2,19.2 66.2,18.2 66.2,16.4 C66.2,14.8 65.2,13.8 63.2,13.8 Z"/>
+    <path fill="#F5F7FA" d="M80,0 H102 V5 H86 V9.4 H99.4 V14.2 H86 V19 H102 V24 H80 Z"/>
+  </g>
+  <!-- Flat mint divider -->
+  <rect x="340" y="416" width="120" height="4" rx="2" fill="#10E5A0"/>
+  <!-- Tagline via system sans-serif (rendered by rsvg-convert to PNG) -->
+  <text x="400" y="454" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, sans-serif" font-size="18" font-weight="600" letter-spacing="4" fill="#9AA4B2">THE AI GAME ENGINE</text>
+</svg>

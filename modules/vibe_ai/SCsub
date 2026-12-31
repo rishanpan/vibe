@@ -1,0 +1,13 @@
+#!/usr/bin/env python
+from misc.utility.scons_hints import *
+
+Import("env")
+Import("env_modules")
+
+env_vibe = env_modules.Clone()
+
+sources = ["register_types.cpp"]
+if env.editor_build:
+    sources.append("vibe_ai_plugin.cpp")
+
+env_vibe.add_source_files(env.modules_sources, sources)
