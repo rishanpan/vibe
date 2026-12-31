@@ -57,9 +57,9 @@ function injectGlbMaterials(glbUint8, partMaterials) {
     const mat = {
       name: key,
       pbrMetallicRoughness: {
-        baseColorFactor: spec.baseColor || [0.65, 0.65, 0.68, 1.0],
-        metallicFactor: spec.metallic ?? 0.05,
-        roughnessFactor: spec.roughness ?? 0.72,
+        baseColor: spec.baseColor || [0.65, 0.65, 0.68, 1.0],
+        metallic: spec.metallic ?? 0.05,
+        roughness: spec.roughness ?? 0.72,
       },
       doubleSided: true,
     };
@@ -123,26 +123,65 @@ function buildScultaAsset(prompt, category) {
   if ((p.includes("creature") || p.includes("entity") || p.includes("monster") || p.includes("stalker")) || (p.includes("horror") && !p.includes("lamp") && !p.includes("barrel") && !p.includes("crate") && !p.includes("lantern"))) {
     return {
       script: `
-# Unknown Horror Entity (Z-up: 2.65m tall gaunt stalker with glowing crimson eyes & bone spines)
-legs = union([cylinder(0.08, 1.18, at=(-0.19, 0.0, 0.59)), cylinder(0.08, 1.18, at=(0.19, 0.0, 0.59))])
-torso = union([cylinder(0.24, 1.05, at=(0.0, 0.04, 1.65)), sphere(0.26, at=(0.0, 0.06, 2.08))])
-head = sphere(0.24, at=(0.0, 0.14, 2.48))
-eyes = union([sphere(0.055, at=(-0.095, 0.34, 2.52)), sphere(0.055, at=(0.095, 0.34, 2.52))])
-arms = union([
-  cylinder(0.065, 1.25, at=(-0.38, 0.22, 1.52)),
-  cylinder(0.065, 1.25, at=(0.38, 0.22, 1.52)),
-  sphere(0.09, at=(-0.38, 0.28, 0.88)),
-  sphere(0.09, at=(0.38, 0.28, 0.88))
+# Unknown Horror Entity (Z-up: 2.75m hunched horned nightmare stalker with ribcage, dorsal spines, clawed arms & glowing crimson eyes)
+legs = union([
+  cylinder(0.068, 0.72, at=(-0.20, -0.04, 0.36)) | rotate(10, 0, 0),
+  cylinder(0.068, 0.72, at=( 0.20, -0.04, 0.36)) | rotate(10, 0, 0),
+  cylinder(0.088, 0.68, at=(-0.21,  0.04, 0.96)) | rotate(-12, 0, 0),
+  cylinder(0.088, 0.68, at=( 0.21,  0.04, 0.96)) | rotate(-12, 0, 0),
+  sphere(0.11, at=(-0.21, 0.08, 0.66)),
+  sphere(0.11, at=( 0.21, 0.08, 0.66)),
+  box(0.46, 0.24, 0.20, at=(0, 0.0, 1.28)),
 ])
-spines = union([box(0.07, 0.26, 0.11, at=(0.0, -0.22, 1.38 + k * 0.20)) for k in range(5)])
+torso = union([
+  cylinder(0.11, 0.56, at=(0, 0.04, 1.56)) | rotate(14, 0, 0),
+  sphere(0.28, at=(0, 0.12, 1.88)) | scale(1.25, 0.78, 1.05),
+  box(0.62, 0.10, 0.07, at=(0, 0.18, 1.66)),
+  box(0.68, 0.10, 0.07, at=(0, 0.20, 1.80)),
+  box(0.64, 0.10, 0.07, at=(0, 0.20, 1.94)),
+  sphere(0.22, at=(-0.34, 0.16, 2.08)) | scale(1.2, 0.85, 0.85),
+  sphere(0.22, at=( 0.34, 0.16, 2.08)) | scale(1.2, 0.85, 0.85),
+  cone(0.14, 0.02, 0.42, at=(-0.42, 0.12, 2.28)) | rotate(0, -28, 0),
+  cone(0.14, 0.02, 0.42, at=( 0.42, 0.12, 2.28)) | rotate(0,  28, 0),
+])
+spines = union([
+  cone(0.05, 0.008, 0.26, at=(0, -0.06, 1.52)) | rotate(-62, 0, 0),
+  cone(0.055, 0.008, 0.32, at=(0, -0.05, 1.74)) | rotate(-56, 0, 0),
+  cone(0.06, 0.008, 0.36, at=(0, -0.01, 1.96)) | rotate(-48, 0, 0),
+  cone(0.05, 0.008, 0.28, at=(0,  0.07, 2.16)) | rotate(-38, 0, 0),
+])
+head = union([
+  cylinder(0.08, 0.26, at=(0, 0.22, 2.22)) | rotate(22, 0, 0),
+  sphere(0.21, at=(0, 0.30, 2.46)) | scale(0.88, 1.05, 1.08),
+  box(0.32, 0.14, 0.07, at=(0, 0.40, 2.52)),
+  box(0.18, 0.18, 0.16, at=(0, 0.35, 2.29)),
+  cone(0.055, 0.008, 0.44, at=(-0.15, 0.25, 2.68)) | rotate(-22, -32, 0),
+  cone(0.055, 0.008, 0.44, at=( 0.15, 0.25, 2.68)) | rotate(-22,  32, 0),
+])
+arms = union([
+  cylinder(0.068, 0.72, at=(-0.46, 0.20, 1.76)) | rotate(18, 0, 0),
+  cylinder(0.068, 0.72, at=( 0.46, 0.20, 1.76)) | rotate(18, 0, 0),
+  cylinder(0.052, 0.70, at=(-0.48, 0.42, 1.24)) | rotate(44, 0, 0),
+  cylinder(0.052, 0.70, at=( 0.48, 0.42, 1.24)) | rotate(44, 0, 0),
+  cone(0.025, 0.004, 0.30, at=(-0.53, 0.74, 0.96)) | rotate(62, 0, 0),
+  cone(0.025, 0.004, 0.32, at=(-0.47, 0.76, 0.94)) | rotate(62, 0, 0),
+  cone(0.025, 0.004, 0.28, at=(-0.41, 0.74, 0.96)) | rotate(62, 0, 0),
+  cone(0.025, 0.004, 0.30, at=( 0.53, 0.74, 0.96)) | rotate(62, 0, 0),
+  cone(0.025, 0.004, 0.32, at=( 0.47, 0.76, 0.94)) | rotate(62, 0, 0),
+  cone(0.025, 0.004, 0.28, at=( 0.41, 0.74, 0.96)) | rotate(62, 0, 0),
+])
+eyes = union([
+  sphere(0.036, at=(-0.075, 0.49, 2.45)),
+  sphere(0.036, at=( 0.075, 0.49, 2.45)),
+])
 `,
       materials: {
-        legs:   { baseColor: [0.10, 0.11, 0.14, 1.0], roughness: 0.58, metallic: 0.15 },
-        torso:  { baseColor: [0.11, 0.12, 0.16, 1.0], roughness: 0.55, metallic: 0.18 },
-        head:   { baseColor: [0.14, 0.14, 0.18, 1.0], roughness: 0.50, metallic: 0.12 },
-        arms:   { baseColor: [0.12, 0.12, 0.16, 1.0], roughness: 0.58, metallic: 0.15 },
-        spines: { baseColor: [0.58, 0.53, 0.48, 1.0], roughness: 0.65, metallic: 0.05 },
-        eyes:   { baseColor: [1.0, 0.10, 0.10, 1.0], roughness: 0.15, metallic: 0.0, emissive: [1.0, 0.12, 0.08] },
+        legs:   { baseColor: [0.055, 0.06, 0.07, 1.0], roughness: 0.78, metallic: 0.12 },
+        torso:  { baseColor: [0.065, 0.07, 0.08, 1.0], roughness: 0.75, metallic: 0.14 },
+        spines: { baseColor: [0.22, 0.20, 0.18, 1.0], roughness: 0.65, metallic: 0.10 },
+        head:   { baseColor: [0.08, 0.085, 0.095, 1.0], roughness: 0.70, metallic: 0.15 },
+        arms:   { baseColor: [0.06, 0.065, 0.075, 1.0], roughness: 0.76, metallic: 0.12 },
+        eyes:   { baseColor: [1.0, 0.05, 0.03, 1.0], roughness: 0.12, metallic: 0.0, emissive: [1.0, 0.05, 0.03] },
       },
     };
   }
@@ -150,20 +189,64 @@ spines = union([box(0.07, 0.26, 0.11, at=(0.0, -0.22, 1.38 + k * 0.20)) for k in
   if (p.includes("palm") || (c === "nature" && p.includes("beach"))) {
     return {
       script: `
-# Tropical Palm Tree (Z-up: curved 5.4m trunk + coconuts + 8 layered radial fronds)
-trunk = union([cylinder(0.24 - 0.014 * i, 0.62, at=(0.035 * i * i / 8.0, 0.0, 0.30 + i * 0.52)) for i in range(10)])
-coconuts = union([sphere(0.15, at=(0.42 + 0.20 * cos(k * 2.094), 0.20 * sin(k * 2.094), 5.18)) for k in range(3)])
+# Tropical Coconut Palm Tree (Z-up: 8.6m curved ringed trunk + coconuts + 12 arching multi-segment fronds)
+trunk = union([
+  cylinder(0.28, 1.9, at=(0.00, 0.0, 0.95)),
+  cylinder(0.25, 1.9, at=(0.12, 0.0, 2.75)) | rotate(0, 5, 0),
+  cylinder(0.22, 1.9, at=(0.32, 0.0, 4.55)) | rotate(0, 8, 0),
+  cylinder(0.19, 1.9, at=(0.60, 0.0, 6.30)) | rotate(0, 11, 0),
+  cylinder(0.16, 1.7, at=(0.94, 0.0, 7.90)) | rotate(0, 13, 0),
+])
+coconuts = union([
+  sphere(0.16, at=(1.08,  0.18, 8.38)),
+  sphere(0.16, at=(1.32, -0.15, 8.36)),
+  sphere(0.16, at=(0.96, -0.18, 8.40)),
+  sphere(0.15, at=(1.18,  0.02, 8.26)),
+])
 fronds = union([
-  union([
-    box(1.15, 0.34, 0.07, at=(0.42 + 0.72 * cos(f * 0.7854), 0.72 * sin(f * 0.7854), 5.42)),
-    box(1.05, 0.26, 0.06, at=(0.42 + 1.55 * cos(f * 0.7854), 1.55 * sin(f * 0.7854), 5.20 - 0.12 * (f % 2)))
-  ]) for f in range(8)
+  box(2.6, 0.62, 0.08, at=(2.35, 0.0, 8.85)) | rotate(0, -18, 0),
+  box(2.4, 0.52, 0.07, at=(4.45, 0.0, 8.40)) | rotate(0,  26, 0),
+  box(2.6, 0.62, 0.08, at=(1.15, 0.0, 8.85)) | translate(1.2, 0, 0) | rotate(0, -18, 45),
+  box(2.4, 0.52, 0.07, at=(1.15, 0.0, 8.40)) | translate(3.2, 0, 0) | rotate(0,  26, 45),
+  box(2.6, 0.62, 0.08, at=(1.15, 0.0, 8.85)) | translate(1.2, 0, 0) | rotate(0, -18, 90),
+  box(2.4, 0.52, 0.07, at=(1.15, 0.0, 8.40)) | translate(3.2, 0, 0) | rotate(0,  26, 90),
+  box(2.6, 0.62, 0.08, at=(1.15, 0.0, 8.85)) | translate(1.2, 0, 0) | rotate(0, -18, 135),
+  box(2.4, 0.52, 0.07, at=(1.15, 0.0, 8.40)) | translate(3.2, 0, 0) | rotate(0,  26, 135),
+  box(2.6, 0.62, 0.08, at=(1.15, 0.0, 8.85)) | translate(1.2, 0, 0) | rotate(0, -18, 180),
+  box(2.4, 0.52, 0.07, at=(1.15, 0.0, 8.40)) | translate(3.2, 0, 0) | rotate(0,  26, 180),
+  box(2.6, 0.62, 0.08, at=(1.15, 0.0, 8.85)) | translate(1.2, 0, 0) | rotate(0, -18, 225),
+  box(2.4, 0.52, 0.07, at=(1.15, 0.0, 8.40)) | translate(3.2, 0, 0) | rotate(0,  26, 225),
+  box(2.6, 0.62, 0.08, at=(1.15, 0.0, 8.85)) | translate(1.2, 0, 0) | rotate(0, -18, 270),
+  box(2.4, 0.52, 0.07, at=(1.15, 0.0, 8.40)) | translate(3.2, 0, 0) | rotate(0,  26, 270),
+  box(2.6, 0.62, 0.08, at=(1.15, 0.0, 8.85)) | translate(1.2, 0, 0) | rotate(0, -18, 315),
+  box(2.4, 0.52, 0.07, at=(1.15, 0.0, 8.40)) | translate(3.2, 0, 0) | rotate(0,  26, 315),
 ])
 `,
       materials: {
-        trunk:    { baseColor: [0.42, 0.30, 0.19, 1.0], roughness: 0.88, metallic: 0.0 },
-        coconuts: { baseColor: [0.30, 0.19, 0.11, 1.0], roughness: 0.82, metallic: 0.0 },
-        fronds:   { baseColor: [0.18, 0.48, 0.20, 1.0], roughness: 0.68, metallic: 0.0 },
+        trunk:    { baseColor: [0.36, 0.25, 0.16, 1.0], roughness: 0.90, metallic: 0.0 },
+        coconuts: { baseColor: [0.24, 0.14, 0.07, 1.0], roughness: 0.78, metallic: 0.0 },
+        fronds:   { baseColor: [0.13, 0.42, 0.13, 1.0], roughness: 0.64, metallic: 0.0 },
+      },
+    };
+  }
+
+  if (p.includes("pine") || p.includes("spruce") || p.includes("fir") || p.includes("cypress") || p.includes("tree")) {
+    return {
+      script: `
+# Highland Pine / Evergreen Tree (Z-up: 9.2m tall tapered trunk + 6 tiered bough cones)
+trunk = cone(0.28, 0.08, 4.4, at=(0, 0, 2.2))
+canopy = union([
+  cone(2.40, 0.55, 2.6, at=(0, 0, 3.3)),
+  cone(2.05, 0.45, 2.4, at=(0, 0, 4.6)),
+  cone(1.70, 0.38, 2.2, at=(0, 0, 5.8)),
+  cone(1.35, 0.30, 2.0, at=(0, 0, 6.9)),
+  cone(0.98, 0.18, 1.8, at=(0, 0, 7.9)),
+  cone(0.62, 0.04, 1.6, at=(0, 0, 8.8)),
+])
+`,
+      materials: {
+        trunk:  { baseColor: [0.24, 0.16, 0.10, 1.0], roughness: 0.92, metallic: 0.0 },
+        canopy: { baseColor: [0.10, 0.25, 0.12, 1.0], roughness: 0.80, metallic: 0.0 },
       },
     };
   }

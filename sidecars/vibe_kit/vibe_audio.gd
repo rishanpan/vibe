@@ -129,3 +129,31 @@ static func play_stinger(parent: Node) -> void:
 	parent.add_child(p)
 	p.finished.connect(p.queue_free)
 	p.play()
+
+static func report_audio_pass(root: Node) -> Dictionary:
+	var has_reverb := AudioServer.get_bus_index(BUS_REVERB) != -1
+	var players_2d := 0
+	var players_2d_playing := 0
+	var players_3d := 0
+	var players_3d_playing := 0
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is AudioStreamPlayer:
+			players_2d += 1
+			if n.playing:
+				players_2d_playing += 1
+		elif n is AudioStreamPlayer3D:
+			players_3d += 1
+			if n.playing:
+				players_3d_playing += 1
+		for c in n.get_children():
+			stack.append(c)
+	return {
+		"reverb_bus": has_reverb,
+		"players_2d": players_2d,
+		"players_2d_playing": players_2d_playing,
+		"players_3d": players_3d,
+		"players_3d_playing": players_3d_playing,
+		"ok": has_reverb and players_2d > 0 and players_3d > 0
+	}
