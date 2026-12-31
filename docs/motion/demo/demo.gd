@@ -12,6 +12,7 @@ var ragdoll: Node
 var car: RigidBody3D
 var vehicle: Node
 var cam: Camera3D
+var cam_on_car := false
 var t := 0.0
 var hit_done := false
 var log_accum := 0.0
@@ -337,10 +338,20 @@ func _process(_dt: float) -> void:
 	if capture_dir != "" and next_shot < shot_times.size() and t >= shot_times[next_shot]:
 		get_viewport().get_texture().get_image().save_png("%s/shot_%04.1f.png" % [capture_dir, shot_times[next_shot]])
 		next_shot += 1
-	var target := character.global_position
+	# Hard cuts between the character and the car. Blending the look target
+	# used to pass almost straight under the camera and fill the frame with road.
 	var drift_w := smoothstep(4.6, 5.2, t) * (1.0 - smoothstep(7.3, 7.9, t))
 	var car_w := maxf(drift_w, smoothstep(14.2, 14.8, t))
-	target = target.lerp(car.global_position, car_w * 0.85)
-	var offset := Vector3(2.3, 1.5, 3.0).lerp(Vector3(-3.4, 1.7, 4.2), car_w)
-	cam.global_position = cam.global_position.lerp(target + offset, 0.08) if cam.global_position != Vector3.ZERO else target + offset
+	var on_car := car_w > 0.5
+	var target := car.global_position if on_car else character.global_position
+	var offset := Vector3(-3.4, 1.7, 4.2) if on_car else Vector3(2.3, 1.5, 3.0)
+	var desired := target + offset
+	if cam.global_position == Vector3.ZERO or on_car != cam_on_car or cam.global_position.distance_to(desired) > 12.0:
+		cam.global_position = desired
+	else:
+		cam.global_position = cam.global_position.lerp(desired, 0.08)
+	cam_on_car = on_car
+	var floor_y := terrain_height(cam.global_position.x, cam.global_position.z) + 1.1
+	if cam.global_position.y < floor_y:
+		cam.global_position.y = floor_y
 	cam.look_at(target + Vector3.UP * 0.8)
