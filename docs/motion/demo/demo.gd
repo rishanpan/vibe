@@ -15,6 +15,8 @@ var cam: Camera3D
 var cam_on_car := false
 var t := 0.0
 var hit_done := false
+var rock: RigidBody3D
+var rock_thrown := false
 var log_accum := 0.0
 var events: Array[String] = []
 var capture_dir := ""
@@ -36,6 +38,7 @@ func _ready() -> void:
 		DirAccess.make_dir_recursive_absolute(capture_dir)
 	_build_environment()
 	_build_terrain()
+	_build_scenery()
 	_build_character()
 	_build_car()
 	cam = Camera3D.new()
@@ -83,7 +86,7 @@ func _ground_material() -> Material:
 	return m
 
 func _load_tex(dir: String, key: String) -> Texture2D:
-	var path := dir + "aerial_grass_rock_" + key + ".jpg"
+	var path := dir + "grass_" + key + ".jpg"
 	if not ResourceLoader.exists(path) and not FileAccess.file_exists(path):
 		return null
 	var tex := load(path) as Texture2D if ResourceLoader.exists(path) else null
@@ -111,7 +114,7 @@ func _build_terrain() -> void:
 				p[i].y = terrain_height(p[i].x, p[i].z)
 			for idx in [0, 1, 2, 0, 2, 3]:
 				var v: Vector3 = p[idx]
-				st.set_uv(Vector2(v.x, v.z) * 0.1)
+				st.set_uv(Vector2(v.x, v.z) * 0.045)
 				st.add_vertex(v)
 				faces.append(v)
 	# Smooth analytic normals from the height function.
@@ -159,7 +162,17 @@ func _build_terrain() -> void:
 	road.mesh = pm
 	road.position = Vector3(17, 0.01, 0)
 	var rm := StandardMaterial3D.new()
-	rm.albedo_color = Color(0.16, 0.16, 0.17)
+	var asphalt := load("res://ground/asphalt_diff.jpg") as Texture2D
+	if asphalt == null:
+		var img := Image.load_from_file("res://ground/asphalt_diff.jpg")
+		if img:
+			img.generate_mipmaps()
+			asphalt = ImageTexture.create_from_image(img)
+	if asphalt:
+		rm.albedo_texture = asphalt
+		rm.uv1_scale = Vector3(3.5, 28, 1)
+	else:
+		rm.albedo_color = Color(0.16, 0.16, 0.17)
 	rm.roughness = 0.85
 	road.material_override = rm
 	add_child(road)
@@ -172,11 +185,13 @@ func _build_character() -> void:
 	character.walk_speed = 1.25
 	character.jog_speed = 2.35
 	character.sprint_speed = 3.1
+	character.jump_height = 1.55
 	character.position = Vector3(0, terrain_height(0, 10) + 0.05, 10)
 	var model := (load("res://chars/quaternius_male.glb") as PackedScene).instantiate() as Node3D
 	# The base character faces +Z; turn it to the controller forward (-Z).
 	model.rotation.y = PI
 	character.add_child(model)
+	_dress(model)
 	skeleton = model.find_children("*", "Skeleton3D", true, false)[0]
 	character.skeleton = skeleton
 	var bones := {
@@ -265,15 +280,84 @@ func _build_car() -> void:
 			pivot.add_child(dup)
 			var local := model_inv * mc.global_transform
 			dup.transform = Transform3D(turn, Vector3.ZERO) * Transform3D(local.basis, local.origin - center)
-		# Keep the modelled wheels on the body so they stay in the arches.
-		pivot.queue_free()
+		for child in src.find_children("*", "MeshInstance3D", true, false):
+			var mc := child as MeshInstance3D
+			if mc.name.begins_with(wn):
+				mc.visible = false
+		visuals.append(pivot)
 	vehicle = PhysicsKit.new()
 	vehicle.name = "Vehicle"
 	vehicle.set("role", 2)
 	var mounts := PackedVector3Array([Vector3(-0.8, 0.05, -1.27), Vector3(0.8, 0.05, -1.27), Vector3(-0.8, 0.05, 1.28), Vector3(0.8, 0.05, 1.28)])
 	vehicle.set("mounts", mounts)
 	vehicle.set("wheel_radius", 0.33)
+	vehicle.set("anti_roll", 1800.0)
+	vehicle.set("wheel_visuals", visuals)
 	car.add_child(vehicle)
+
+
+func _dress(model: Node3D) -> void:
+	var tex := load("res://chars/quaternius_male_clothed.png") as Texture2D
+	if tex == null:
+		var img := Image.load_from_file("res://chars/quaternius_male_clothed.png")
+		if img:
+			tex = ImageTexture.create_from_image(img)
+	if tex == null:
+		return
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if not String(mi.name).contains("Body"):
+			continue
+		var mat := mi.get_active_material(0)
+		var copy := mat.duplicate() as StandardMaterial3D if mat else StandardMaterial3D.new()
+		copy.albedo_texture = tex
+		mi.set_surface_override_material(0, copy)
+
+func _build_scenery() -> void:
+	var placements := [
+		["res://props/CommonTree_1.gltf", Vector3(-10.5, 0, 6.0), 1.15],
+		["res://props/CommonTree_3.gltf", Vector3(-11.0, 0, -2.0), 1.35],
+		["res://props/CommonTree_1.gltf", Vector3(-9.5, 0, -9.5), 1.05],
+						["res://props/CommonTree_3.gltf", Vector3(28.0, 0, 4.0), 1.25],
+		["res://props/CommonTree_1.gltf", Vector3(30.0, 0, -14.0), 1.4],
+			]
+	for item in placements:
+		var packed := load(item[0]) as PackedScene
+		if packed == null:
+			continue
+		var node := packed.instantiate() as Node3D
+		var pos: Vector3 = item[1]
+		pos.y = terrain_height(pos.x, pos.z)
+		node.position = pos
+		node.scale = Vector3.ONE * float(item[2])
+		add_child(node)
+
+func _throw_rock() -> void:
+	rock = RigidBody3D.new()
+	rock.name = "Rock"
+	rock.mass = 6.0
+	var mesh := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.28
+	sphere.height = 0.32
+	mesh.mesh = sphere
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.72, 0.32, 0.12)
+	mat.roughness = 0.9
+	mesh.material_override = mat
+	rock.add_child(mesh)
+	var cs := CollisionShape3D.new()
+	var shape := SphereShape3D.new()
+	shape.radius = 0.16
+	cs.shape = shape
+	rock.add_child(cs)
+	var start := character.global_position + Vector3(3.2, 1.35, 0.4)
+	rock.position = start
+	add_child(rock)
+	var aim := character.global_position + Vector3(0, 1.15, 0)
+	var flight := 0.42
+	var delta := aim - start
+	rock.linear_velocity = Vector3(delta.x / flight, delta.y / flight + 0.5 * 21.0 * flight, delta.z / flight)
 
 func _wheel_center(node: Node3D, prefix: String) -> Vector3:
 	var aabb := AABB()
@@ -304,9 +388,12 @@ func _physics_process(dt: float) -> void:
 		character.drive(Vector2.UP, "sprint")
 	elif t < 11.2:
 		character.drive(Vector2.ZERO, "jog")
-	if t >= 11.6 and not hit_done:
+	if t >= 11.15 and not rock_thrown:
+		rock_thrown = true
+		_throw_rock()
+	if t >= 11.58 and not hit_done:
 		hit_done = true
-		ragdoll.call("die", Vector3(1.2, 2.2, 6.5) * 18.0, "Chest")
+		ragdoll.call("die", Vector3(-2.4, 1.6, 1.2) * 9.0, "Chest")
 		events.append("ragdoll hit at %.2f" % t)
 	# Car timeline
 	if t < 1.0:
@@ -344,7 +431,9 @@ func _process(_dt: float) -> void:
 	var car_w := maxf(drift_w, smoothstep(14.2, 14.8, t))
 	var on_car := car_w > 0.5
 	var target := car.global_position if on_car else character.global_position
-	var offset := Vector3(-3.4, 1.7, 4.2) if on_car else Vector3(2.3, 1.5, 3.0)
+	# Side view on the character so foot plants, the jump and the landing read.
+	# Rear three-quarter, slightly high, on the car so the drift angle reads.
+	var offset := Vector3(-4.8, 3.2, 6.2) if on_car else Vector3(4.2, 1.35, 0.6)
 	var desired := target + offset
 	if cam.global_position == Vector3.ZERO or on_car != cam_on_car or cam.global_position.distance_to(desired) > 12.0:
 		cam.global_position = desired
@@ -354,4 +443,4 @@ func _process(_dt: float) -> void:
 	var floor_y := terrain_height(cam.global_position.x, cam.global_position.z) + 1.1
 	if cam.global_position.y < floor_y:
 		cam.global_position.y = floor_y
-	cam.look_at(target + Vector3.UP * 0.8)
+	cam.look_at(target + Vector3.UP * (0.55 if on_car else 0.95))

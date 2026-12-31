@@ -255,6 +255,17 @@ func _speed() -> float:
 	return sprint_speed if _gait == "sprint" else jog_speed
 
 
+
+func _authored_speed() -> float:
+	# Stance-foot speed measured from the retargeted clips, blended by gait.
+	if crouched:
+		return crouch_speed
+	if _gait == "walk":
+		return 1.36
+	if _gait == "sprint":
+		return 3.20
+	return 2.39
+
 func _physics_process(dt: float) -> void:
 	if dt <= 0.0:
 		return
@@ -310,7 +321,13 @@ func _physics_process(dt: float) -> void:
 		tree.set("parameters/move/blend_position", blend.limit_length())
 		if _crouch_blend:
 			tree.set("parameters/crouch/blend_position", blend.limit_length())
-		tree.advance(dt)
+		# Match clip cadence to ground speed so planted feet do not skate.
+		var authored := _authored_speed()
+		var planar_speed := Vector2(_drive.x, _drive.z).length()
+		var anim_dt := dt
+		if state in [&"move", &"crouch"] and authored > 0.05 and planar_speed > 0.05:
+			anim_dt = dt * clampf(planar_speed / authored, 0.55, 1.85)
+		tree.advance(anim_dt)
 		if not tree.root_motion_track.is_empty() and floor_before and not launch:
 			var basis := skeleton.global_basis if skeleton else global_basis
 			var delta := basis.orthonormalized() * tree.get_root_motion_position()
@@ -326,7 +343,7 @@ func _physics_process(dt: float) -> void:
 					and delta.normalized().dot(_drive.normalized()) < 0.7
 				):
 					delta = _drive.normalized() * delta.length()
-				planar = _drive.lerp((delta / dt).limit_length(sprint_speed * 1.6), root_weight)
+				planar = _drive.lerp((delta / maxf(anim_dt, 0.0001)).limit_length(sprint_speed * 1.6), root_weight)
 	velocity.x = planar.x
 	velocity.z = planar.z
 	var down_speed := -velocity.y
@@ -335,7 +352,7 @@ func _physics_process(dt: float) -> void:
 	move_and_slide()
 	if is_on_floor() and not floor_before and down_speed > 0.7:
 		_impact = smoothstep(1.0, 10.0, down_speed)
-		_landing = lerpf(0.075, 0.24, _impact)
+		_landing = lerpf(0.28, 0.55, _impact)
 		_set_state(&"land")
 		landed.emit(down_speed, _impact)
 	_camera_tick(dt)
@@ -510,7 +527,7 @@ class PosePass:
 			var b := s.find_bone(names.get(side + "LowerLeg", side + "LowerLeg"))
 			var c := s.find_bone(names.get(side + "Foot", side + "Foot"))
 			if mini(a, mini(b, c)) >= 0:
-				legs.append({"a": a, "b": b, "c": c, "dy": 0.0, "normal": Vector3.UP, "w": 0.0})
+				legs.append({"a": a, "b": b, "c": c, "dy": 0.0, "normal": Vector3.UP, "w": 0.0, "locked": false, "lock": Vector3.ZERO})
 
 	func probe(body: CharacterBody3D, sole: float, mask: int, ignore: Array[RID], dt: float) -> void:
 		var s := get_skeleton()
@@ -559,6 +576,22 @@ class PosePass:
 				var ankle := s.get_bone_global_pose(leg.c)
 				var dy: float = leg.dy / maxf(0.0001, (s.global_basis * _up).length())
 				var target: Vector3 = ankle.origin + (_up * dy - shift) * leg.w
+				# Hold a planted foot in world space so it does not slide with the body.
+				var world_ankle := s.to_global(ankle.origin)
+				if leg.w > 0.55:
+					if not leg.locked:
+						leg.locked = true
+						leg.lock = world_ankle
+					var drift: Vector3 = leg.lock - world_ankle
+					drift.y = 0.0
+					if drift.length() > 1.15:
+						leg.lock = world_ankle
+					else:
+						var local_drift := s.global_basis.inverse() * drift
+						target.x += local_drift.x * leg.w
+						target.z += local_drift.z * leg.w
+				else:
+					leg.locked = false
 				var tilt := Quaternion.IDENTITY.slerp(Quaternion(_up, leg.normal), leg.w)
 				_solve(s, leg.a, leg.b, leg.c, target, Basis(tilt) * ankle.basis)
 		if spine >= 0:

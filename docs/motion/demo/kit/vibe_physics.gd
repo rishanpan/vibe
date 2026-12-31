@@ -285,7 +285,8 @@ func _build_parts() -> void:
 		part.collision_mask = ragdoll_mask
 		part.mass = spec[3]
 		part.friction = 0.68
-		part.angular_damp = 1.5
+		part.angular_damp = 4.5
+		part.linear_damp = 0.6
 		part.body_offset = Transform3D(Basis(Quaternion(Vector3.UP, axis.normalized())), axis * 0.5)
 		var shape := CapsuleShape3D.new()
 		shape.radius = spec[2]
@@ -297,8 +298,31 @@ func _build_parts() -> void:
 		if spec[0] != "Hips":
 			part.joint_type = PhysicalBone3D.JOINT_TYPE_CONE
 			part.joint_rotation = Vector3(0, 0, PI / 2)
-			part.set("joint_constraints/swing_span", 52.0 if "Leg" in spec[0] or "Arm" in spec[0] else 25.0)
-			part.set("joint_constraints/twist_span", 22.0)
+			var swing := 38.0
+			var twist := 16.0
+			if "LowerLeg" in spec[0]:
+				swing = 55.0
+				twist = 8.0
+			elif "UpperLeg" in spec[0]:
+				swing = 42.0
+				twist = 14.0
+			elif "LowerArm" in spec[0]:
+				swing = 48.0
+				twist = 12.0
+			elif "UpperArm" in spec[0]:
+				swing = 46.0
+				twist = 18.0
+			elif spec[0] == "Head":
+				swing = 22.0
+				twist = 18.0
+			elif "Foot" in spec[0]:
+				swing = 24.0
+				twist = 10.0
+			else:
+				swing = 18.0
+				twist = 12.0
+			part.set("joint_constraints/swing_span", swing)
+			part.set("joint_constraints/twist_span", twist)
 		total += part.mass
 		made.append(part)
 	for part in made:
@@ -352,7 +376,7 @@ func _ragdoll_tick(dt: float) -> void:
 		return
 	_hold = maxf(0, _hold - dt)
 	var goal := 1.0 if dead else (hit_weight if _hold > 0 else 0.0)
-	_weight = move_toward(_weight, goal, dt / (0.1 if goal > _weight else maxf(0.01, recovery_seconds)))
+	_weight = move_toward(_weight, goal, dt / ((0.22 if dead else 0.1) if goal > _weight else maxf(0.01, recovery_seconds)))
 	simulator.influence = _weight
 	if not dead and muscle_frequency > 0:
 		# Outside a modifier pass the skeleton contains the unmodified
