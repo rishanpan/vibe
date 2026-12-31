@@ -11,6 +11,8 @@
 #include "agent_orchestrator.h"
 #include "editor_tool_bridge.h"
 #include "openrouter_client.h"
+#include "storyboard_view.h"
+#include "vibe_mcp_server.h"
 
 #include "core/os/thread.h"
 #include "editor/plugins/editor_plugin.h"
@@ -72,6 +74,7 @@ private:
 	Ref<VibeOpenRouterClient> client;
 	Ref<VibeEditorToolBridge> bridge;
 	Ref<VibeAgentOrchestrator> orchestrator;
+	Ref<VibeMCPServer> mcp_server;
 
 	// Background worker thread for AI loop
 	Thread worker_thread;
@@ -107,6 +110,7 @@ private:
 	String displayed_shot_path;
 
 	// Storyboard widgets
+	VibeStoryboardView *storyboard_graph = nullptr;
 	RichTextLabel *storyboard_plan_view = nullptr;
 	RichTextLabel *storyboard_design_view = nullptr;
 
@@ -150,6 +154,8 @@ private:
 	PanelContainer *settings_box = nullptr;
 	LineEdit *api_key_input = nullptr;
 	Button *save_key_btn = nullptr;
+	CheckButton *mcp_enable_toggle = nullptr;
+	Label *mcp_status_label = nullptr;
 
 	FileDialog *img_dialog = nullptr;
 	Timer *poll_timer = nullptr;
@@ -174,6 +180,7 @@ private:
 	void _on_undo_pressed();
 	void _on_playtest_pressed();
 	void _on_save_key_pressed();
+	void _on_mcp_toggled(bool p_enabled);
 	void _on_attach_image_pressed();
 	void _on_image_selected(const String &p_path);
 	void _on_forgen_generate_pressed();

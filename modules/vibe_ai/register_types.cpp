@@ -5,8 +5,10 @@
 #include "editor_tool_bridge.h"
 #include "forgen_client.h"
 #include "openrouter_client.h"
+#include "vibe_mcp_server.h"
 
 #ifdef TOOLS_ENABLED
+#include "storyboard_view.h"
 #include "vibe_ai_plugin.h"
 #include "editor/plugins/editor_plugin.h"
 #endif
@@ -20,10 +22,12 @@ void initialize_vibe_ai_module(ModuleInitializationLevel p_level) {
 		GDREGISTER_CLASS(VibeAssetFinder);
 		GDREGISTER_CLASS(VibeEditorToolBridge);
 		GDREGISTER_CLASS(VibeAgentOrchestrator);
+		GDREGISTER_CLASS(VibeMCPServer);
 	}
 #ifdef TOOLS_ENABLED
 	if (p_level == MODULE_INITIALIZATION_LEVEL_EDITOR) {
 		GDREGISTER_INTERNAL_CLASS(VibeStepperControl);
+		GDREGISTER_INTERNAL_CLASS(VibeStoryboardView);
 		GDREGISTER_VIRTUAL_CLASS(VibeAIPlugin);
 		EditorPlugins::add_by_type<VibeAIPlugin>();
 	}

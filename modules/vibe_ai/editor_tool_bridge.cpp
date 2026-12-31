@@ -44,8 +44,8 @@ void VibeEditorToolBridge::set_project_root(const String &p_abs_path) {
 	if (!src_kit.is_empty()) {
 		String dst_kit = project_root.path_join("vibe_kit");
 		DirAccess::make_dir_recursive_absolute(dst_kit);
-		const char *files[4] = { "vibe_render_preset.gd", "vibe_pbr.gd", "vibe_glb.gd", "vibe_audio.gd" };
-		for (int i = 0; i < 4; i++) {
+		const char *files[6] = { "vibe_render_preset.gd", "vibe_pbr.gd", "vibe_glb.gd", "vibe_audio.gd", "vibe_terrain.gd", "vibe_foliage.gd" };
+		for (int i = 0; i < 6; i++) {
 			String content = FileAccess::get_file_as_string(src_kit.path_join(files[i]));
 			if (!content.is_empty()) {
 				Ref<FileAccess> fa = FileAccess::open(dst_kit.path_join(files[i]), FileAccess::WRITE);
@@ -770,6 +770,29 @@ Array VibeEditorToolBridge::get_tool_schemas() const {
 		p["metallic"] = _prop_str("Metallic 0.0-1.0");
 		tools.push_back(_make_tool_schema("modify_asset", "Create a scaled/recolored/re-materialed variant of a generated or downloaded asset in res://assets/modified/", p, { "res_path" }));
 	}
+	{
+		Dictionary p;
+		p["title"] = _prop_str("Game title");
+		Dictionary arr_s; arr_s["type"] = "array";
+		p["acts"] = arr_s;
+		p["scenes"] = arr_s;
+		tools.push_back(_make_tool_schema("create_storyboard", "Create or update res://storyboards/main.json with Acts, Scenes, Beats, Objectives, Dialogue lines, and Thumbnail paths", p, { "title", "acts", "scenes" }));
+	}
+	{
+		Dictionary p;
+		tools.push_back(_make_tool_schema("get_storyboard", "Read res://storyboards/main.json (acts, scenes, beats, dialogue, approval status)", p, {}));
+	}
+	{
+		Dictionary p;
+		p["scene_id"] = _prop_str("Scene id in storyboard (e.g. scene_1)");
+		Dictionary obj_s; obj_s["type"] = "object";
+		p["patch"] = obj_s;
+		tools.push_back(_make_tool_schema("update_storyboard_node", "Update fields (objective, dialogue, thumbnail, audio, duration) of a scene node in res://storyboards/main.json", p, { "scene_id", "patch" }));
+	}
+	{
+		Dictionary p;
+		tools.push_back(_make_tool_schema("install_terrain3d_addon", "Install the bundled MIT-licensed Terrain3D GDExtension addon into res://addons/terrain_3d/ for terrain sculpting, layered materials, and foliage instancing", p, {}));
+	}
 	return tools;
 }
 
@@ -818,12 +841,151 @@ Dictionary VibeEditorToolBridge::execute_tool(const String &p_tool_name, const D
 				String(p_args.get("source_url", "")));
 	} else if (p_tool_name == "modify_asset") {
 		return modify_asset(String(p_args.get("res_path", "")), p_args);
+	} else if (p_tool_name == "create_storyboard") {
+		return create_storyboard(String(p_args.get("title", "Vibe Game")), p_args.get("acts", Array()), p_args.get("scenes", Array()));
+	} else if (p_tool_name == "get_storyboard") {
+		return get_storyboard();
+	} else if (p_tool_name == "update_storyboard_node") {
+		return update_storyboard_node(String(p_args.get("scene_id", "")), p_args.get("patch", Dictionary()));
+	} else if (p_tool_name == "install_terrain3d_addon") {
+		return install_terrain3d_addon();
 	} else if (p_tool_name == "undo_last_action") {
 		return undo_last_action();
 	}
 	Dictionary out;
 	out["ok"] = false;
 	out["error"] = "Unknown tool: " + p_tool_name;
+	return out;
+}
+
+
+Dictionary VibeEditorToolBridge::create_storyboard(const String &p_title, const Array &p_acts, const Array &p_scenes) {
+	Dictionary out;
+	if (project_root.is_empty()) {
+		out["ok"] = false;
+		out["error"] = "Project root is not set.";
+		return out;
+	}
+	String dir_p = project_root.path_join("storyboards");
+	DirAccess::make_dir_recursive_absolute(dir_p);
+	DirAccess::make_dir_recursive_absolute(project_root.path_join("thumbnails"));
+	String sb_path = dir_p.path_join("main.json");
+	_push_undo(sb_path, "create_storyboard");
+
+	Dictionary sb;
+	sb["title"] = p_title.is_empty() ? "Vibe Game" : p_title;
+	sb["approved"] = false;
+	sb["acts"] = p_acts;
+	sb["scenes"] = p_scenes;
+
+	Ref<FileAccess> fa = FileAccess::open(sb_path, FileAccess::WRITE);
+	if (fa.is_null()) {
+		out["ok"] = false;
+		out["error"] = "Failed to write res://storyboards/main.json";
+		return out;
+	}
+	fa->store_string(JSON::stringify(sb, "\t"));
+	_refresh_editor_fs();
+	out["ok"] = true;
+	out["path"] = "res://storyboards/main.json";
+	out["acts"] = p_acts.size();
+	out["scenes"] = p_scenes.size();
+	return out;
+}
+
+Dictionary VibeEditorToolBridge::get_storyboard() const {
+	Dictionary out;
+	String sb_path = project_root.path_join("storyboards/main.json");
+	if (!FileAccess::exists(sb_path)) {
+		out["ok"] = false;
+		out["error"] = "No storyboard found at res://storyboards/main.json";
+		return out;
+	}
+	Variant parsed = JSON::parse_string(FileAccess::get_file_as_string(sb_path));
+	if (parsed.get_type() != Variant::DICTIONARY) {
+		out["ok"] = false;
+		out["error"] = "Invalid storyboard JSON";
+		return out;
+	}
+	out["ok"] = true;
+	out["storyboard"] = parsed;
+	return out;
+}
+
+Dictionary VibeEditorToolBridge::update_storyboard_node(const String &p_scene_id, const Dictionary &p_patch) {
+	Dictionary cur = get_storyboard();
+	if (!bool(cur.get("ok", false))) {
+		return cur;
+	}
+	Dictionary sb = cur["storyboard"];
+	Array scenes = sb.get("scenes", Array());
+	bool found = false;
+	for (int i = 0; i < scenes.size(); i++) {
+		Dictionary sc = scenes[i];
+		if (String(sc.get("id", "")) == p_scene_id) {
+			Array keys = p_patch.keys();
+			for (int k = 0; k < keys.size(); k++) {
+				sc[keys[k]] = p_patch[keys[k]];
+			}
+			scenes[i] = sc;
+			found = true;
+			break;
+		}
+	}
+	if (!found) {
+		Dictionary out;
+		out["ok"] = false;
+		out["error"] = "Scene id not found: " + p_scene_id;
+		return out;
+	}
+	sb["scenes"] = scenes;
+	String sb_path = project_root.path_join("storyboards/main.json");
+	Ref<FileAccess> fa = FileAccess::open(sb_path, FileAccess::WRITE);
+	if (fa.is_valid()) {
+		fa->store_string(JSON::stringify(sb, "\t"));
+	}
+	Dictionary out;
+	out["ok"] = true;
+	out["scene_id"] = p_scene_id;
+	return out;
+}
+
+Dictionary VibeEditorToolBridge::install_terrain3d_addon() {
+	Dictionary out;
+	if (project_root.is_empty()) {
+		out["ok"] = false;
+		out["error"] = "Project root is not set.";
+		return out;
+	}
+	Vector<String> src_candidates;
+	String exe_dir = OS::get_singleton()->get_executable_path().get_base_dir();
+	src_candidates.push_back(exe_dir.path_join("sidecars/addons/terrain_3d"));
+	src_candidates.push_back(exe_dir.path_join("../sidecars/addons/terrain_3d"));
+	src_candidates.push_back("/workspace/vibe/sidecars/addons/terrain_3d");
+	String src;
+	for (const String &c : src_candidates) {
+		if (FileAccess::exists(c.path_join("plugin.cfg"))) {
+			src = c;
+			break;
+		}
+	}
+	if (src.is_empty()) {
+		out["ok"] = false;
+		out["error"] = "Bundled MIT Terrain3D addon not found in sidecars/addons/terrain_3d";
+		return out;
+	}
+	String dst = project_root.path_join("addons/terrain_3d");
+	DirAccess::make_dir_recursive_absolute(dst);
+	Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
+	Error err = da->copy_dir(src, dst);
+	if (err != OK) {
+		out["ok"] = false;
+		out["error"] = "Failed copying Terrain3D addon";
+		return out;
+	}
+	out["ok"] = true;
+	out["path"] = "res://addons/terrain_3d";
+	out["license"] = "MIT (Tokisan Games Terrain3D)";
 	return out;
 }
 
@@ -848,6 +1010,10 @@ void VibeEditorToolBridge::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("search_online_assets", "query", "type", "license_filter", "limit"), &VibeEditorToolBridge::search_online_assets, DEFVAL("all"), DEFVAL("cc0"), DEFVAL(8));
 	ClassDB::bind_method(D_METHOD("download_online_asset", "source", "id", "download_url", "title", "type", "license", "author", "source_url"), &VibeEditorToolBridge::download_online_asset);
 	ClassDB::bind_method(D_METHOD("modify_asset", "res_path", "mods"), &VibeEditorToolBridge::modify_asset);
+	ClassDB::bind_method(D_METHOD("create_storyboard", "title", "acts", "scenes"), &VibeEditorToolBridge::create_storyboard);
+	ClassDB::bind_method(D_METHOD("get_storyboard"), &VibeEditorToolBridge::get_storyboard);
+	ClassDB::bind_method(D_METHOD("update_storyboard_node", "scene_id", "patch"), &VibeEditorToolBridge::update_storyboard_node);
+	ClassDB::bind_method(D_METHOD("install_terrain3d_addon"), &VibeEditorToolBridge::install_terrain3d_addon);
 	ClassDB::bind_method(D_METHOD("undo_last_action"), &VibeEditorToolBridge::undo_last_action);
 	ClassDB::bind_method(D_METHOD("get_undo_stack_size"), &VibeEditorToolBridge::get_undo_stack_size);
 }

@@ -57,6 +57,10 @@ public:
 	Dictionary search_online_assets(const String &p_query, const String &p_type = "all", const String &p_license_filter = "cc0", int p_limit = 8);
 	Dictionary download_online_asset(const String &p_source, const String &p_id, const String &p_download_url, const String &p_title, const String &p_type, const String &p_license, const String &p_author, const String &p_source_url);
 	Dictionary modify_asset(const String &p_res_path, const Dictionary &p_mods);
+	Dictionary create_storyboard(const String &p_title, const Array &p_acts, const Array &p_scenes);
+	Dictionary get_storyboard() const;
+	Dictionary update_storyboard_node(const String &p_scene_id, const Dictionary &p_patch);
+	Dictionary install_terrain3d_addon();
 	Ref<VibeForgenClient> get_forgen_client() const { return forgen; }
 	Ref<VibeAssetFinder> get_asset_finder() const { return asset_finder; }
 	Dictionary undo_last_action();

@@ -13,8 +13,10 @@ sources = [
     "asset_finder.cpp",
     "editor_tool_bridge.cpp",
     "agent_orchestrator.cpp",
+    "vibe_mcp_server.cpp",
 ]
 if env.editor_build:
+    sources.append("storyboard_view.cpp")
     sources.append("vibe_ai_plugin.cpp")
 
 env_vibe.add_source_files(env.modules_sources, sources)

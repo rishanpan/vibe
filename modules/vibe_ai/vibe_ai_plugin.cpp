@@ -398,6 +398,20 @@ void VibeAIPlugin::_build_ai_panel() {
 	save_key_btn->connect("pressed", callable_mp(this, &VibeAIPlugin::_on_save_key_pressed));
 	skrow->add_child(save_key_btn);
 	sbv->add_child(skrow);
+	// Opt-in local token-protected MCP server (disabled by default)
+	HBoxContainer *mcp_row = memnew(HBoxContainer);
+	mcp_enable_toggle = memnew(CheckButton);
+	mcp_enable_toggle->set_text("Local MCP Server (127.0.0.1:41937)");
+	mcp_enable_toggle->set_pressed(false);
+	mcp_enable_toggle->connect("toggled", callable_mp(this, &VibeAIPlugin::_on_mcp_toggled));
+	mcp_row->add_child(mcp_enable_toggle);
+	sbv->add_child(mcp_row);
+
+	mcp_status_label = memnew(Label);
+	mcp_status_label->set_text("MCP: Off (opt-in, Bearer token protected)");
+	mcp_status_label->add_theme_color_override("font_color", Color(0.65f, 0.72f, 0.80f));
+	sbv->add_child(mcp_status_label);
+
 	settings_box->add_child(sbv);
 	dock_root->add_child(settings_box);
 
@@ -549,9 +563,13 @@ void VibeAIPlugin::_build_storyboard_page() {
 	vb->add_theme_constant_override("separation", 8);
 
 	Label *hdr = memnew(Label);
-	hdr->set_text("Storyboard & Technical Design");
+	hdr->set_text("Storyboard Graph (Acts, Scenes, Beats & Dialogue)");
 	hdr->add_theme_font_size_override("font_size", 16);
 	vb->add_child(hdr);
+
+	storyboard_graph = memnew(VibeStoryboardView);
+	storyboard_graph->set_custom_minimum_size(Vector2(0, 380));
+	vb->add_child(storyboard_graph);
 
 	Label *pl = memnew(Label);
 	pl->set_text("Planner Architecture");
@@ -864,6 +882,9 @@ void VibeAIPlugin::_refresh_assets_and_credits() {
 
 void VibeAIPlugin::_apply_editor_mode(bool p_vibe_mode) {
 	is_vibe_mode = p_vibe_mode;
+	if (storyboard_graph) {
+		storyboard_graph->set_editable(!p_vibe_mode);
+	}
 	if (mode_toggle_btn) {
 		mode_toggle_btn->set_text(is_vibe_mode ? "Mode: Vibe" : "Mode: Advanced");
 	}
@@ -1097,7 +1118,34 @@ void VibeAIPlugin::_on_finder_download_pressed() {
 	}
 }
 
+void VibeAIPlugin::_on_mcp_toggled(bool p_enabled) {
+	if (!mcp_server.is_valid()) {
+		mcp_server.instantiate();
+		mcp_server->set_bridge(bridge);
+	}
+	if (p_enabled) {
+		String tok = VibeMCPServer::generate_token();
+		Error err = mcp_server->start(41937, tok);
+		if (err == OK) {
+			if (mcp_status_label) {
+				mcp_status_label->set_text("MCP: Listening on http://127.0.0.1:41937/mcp (Bearer token copied to EditorSettings)");
+			}
+			EditorSettings::get_singleton()->set_setting("vibe_ai/mcp_token", tok);
+		} else if (mcp_status_label) {
+			mcp_status_label->set_text("MCP: Failed to bind 127.0.0.1:41937");
+		}
+	} else {
+		mcp_server->stop();
+		if (mcp_status_label) {
+			mcp_status_label->set_text("MCP: Off (opt-in, Bearer token protected)");
+		}
+	}
+}
+
 void VibeAIPlugin::_on_poll_timeout() {
+	if (mcp_server.is_valid() && mcp_server->is_running()) {
+		mcp_server->poll();
+	}
 	if (orchestrator.is_null()) {
 		return;
 	}
@@ -1128,6 +1176,9 @@ void VibeAIPlugin::_on_poll_timeout() {
 		_load_preview_image(shot);
 	}
 
+	if (storyboard_graph) {
+		storyboard_graph->set_project_root(bridge->get_project_root());
+	}
 	if (storyboard_plan_view && !orchestrator->get_last_plan_text().is_empty()) {
 		storyboard_plan_view->set_text(orchestrator->get_last_plan_text());
 	}
