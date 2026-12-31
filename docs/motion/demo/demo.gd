@@ -196,7 +196,7 @@ func _build_character() -> void:
 	character = Locomotion.new()
 	character.name = "Character"
 	character.local_input = false
-	character.procedural_pose = false
+	character.procedural_pose = true
 	character.root_track = NodePath("Bip01/Skeleton3D:Root")
 	character.root_weight = 1.0
 	character.walk_speed = 1.25
@@ -302,9 +302,9 @@ func _build_car() -> void:
 		mounts[i].y += 0.28
 	vehicle.set("mounts", mounts)
 	vehicle.set("wheel_radius", 0.356)
-	vehicle.set("anti_roll", 180.0)
-	vehicle.set("spring_rate", 9000.0)
-	vehicle.set("damper", 1100.0)
+	vehicle.set("anti_roll", 350.0)
+	vehicle.set("spring_rate", 15000.0)
+	vehicle.set("damper", 1600.0)
 	vehicle.set("center_of_mass", Vector3(0, 0.22, 0))
 	car_model = model
 	vehicle.set("wheel_visuals", visuals)
@@ -475,7 +475,7 @@ func _process(dt: float) -> void:
 	var target := car.global_position if on_car else character.global_position
 	# Side / three-quarter on the character so planted feet stay readable.
 	# Low rear three-quarter on the car so drift angle and body roll read.
-	var offset := Vector3(-7.2, 2.6, 1.2) if on_car else Vector3(3.4, 1.15, 0.15)
+	var offset := Vector3(-6.4, 2.0, 3.2) if on_car else Vector3(3.1, 1.05, 0.35)
 	var desired := target + offset
 	if cam.global_position == Vector3.ZERO or on_car != cam_on_car or cam.global_position.distance_to(desired) > 12.0:
 		cam.global_position = desired
@@ -501,3 +501,14 @@ func _prepare_hd_skeleton(sk: Skeleton3D) -> void:
 		var global_rest := sk.get_bone_global_rest(leg)
 		sk.set_bone_parent(leg, want)
 		sk.set_bone_rest(leg, sk.get_bone_global_rest(want).affine_inverse() * global_rest)
+
+	# T-pose arm rest. The HD A-pose rest makes the CMU arm retarget fold the arms behind the back.
+	for side in ["Left", "Right"]:
+		var ua := sk.find_bone(side + "UpperArm")
+		var la := sk.find_bone(side + "LowerArm")
+		var dir := (sk.get_bone_global_rest(la).origin - sk.get_bone_global_rest(ua).origin).normalized()
+		var want := Vector3(1, 0, 0) if side == "Left" else Vector3(-1, 0, 0)
+		var swing := Basis(Quaternion(dir, want))
+		var g := sk.get_bone_global_rest(ua)
+		var parent := sk.get_bone_parent(ua)
+		sk.set_bone_rest(ua, sk.get_bone_global_rest(parent).affine_inverse() * Transform3D(swing * g.basis, g.origin))

@@ -15,7 +15,18 @@ func _initialize() -> void:
 		sk.set_bone_parent(leg, attach)
 		var parent_global := sk.get_bone_global_rest(attach)
 		sk.set_bone_rest(leg, parent_global.affine_inverse() * global_rest)
-		print(leg_name, " parent ", sk.get_bone_name(sk.get_bone_parent(leg)), " rest ", sk.get_bone_global_rest(leg).origin)
+
+	# T-pose arm rest. The HD A-pose rest makes the CMU arm retarget fold the arms behind the back.
+	for side in ["Left", "Right"]:
+		var ua := sk.find_bone(side + "UpperArm")
+		var la := sk.find_bone(side + "LowerArm")
+		var dir := (sk.get_bone_global_rest(la).origin - sk.get_bone_global_rest(ua).origin).normalized()
+		var want := Vector3(1, 0, 0) if side == "Left" else Vector3(-1, 0, 0)
+		var swing := Basis(Quaternion(dir, want))
+		var g := sk.get_bone_global_rest(ua)
+		var parent := sk.get_bone_parent(ua)
+		sk.set_bone_rest(ua, sk.get_bone_global_rest(parent).affine_inverse() * Transform3D(swing * g.basis, g.origin))
+		print(side, " arm rest ", sk.get_bone_global_rest(ua).origin)
 	var target := {
 		"Root": "Root", "Hips": "Hips", "Spine": "Spine", "Chest": "Chest", "UpperChest": "UpperChest",
 		"Neck": "Neck", "Head": "Head",
