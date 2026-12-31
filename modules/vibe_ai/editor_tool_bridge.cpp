@@ -1,0 +1,728 @@
+#include "editor_tool_bridge.h"
+
+#include "core/config/project_settings.h"
+#include "core/io/config_file.h"
+#include "core/io/dir_access.h"
+#include "core/io/file_access.h"
+#include "core/io/json.h"
+#include "core/object/class_db.h"
+#include "core/os/os.h"
+
+#ifdef TOOLS_ENABLED
+#include "editor/file_system/editor_file_system.h"
+#endif
+
+VibeEditorToolBridge::VibeEditorToolBridge() {
+	if (ProjectSettings::get_singleton()) {
+		project_root = ProjectSettings::get_singleton()->globalize_path("res://").simplify_path();
+	}
+}
+
+void VibeEditorToolBridge::set_project_root(const String &p_abs_path) {
+	project_root = p_abs_path.simplify_path();
+	while (project_root.ends_with("/") && project_root.length() > 1) {
+		project_root = project_root.substr(0, project_root.length() - 1);
+	}
+}
+
+String VibeEditorToolBridge::get_project_root() const {
+	return project_root;
+}
+
+String VibeEditorToolBridge::_resolve_safe_path(const String &p_res_path, String &r_error) const {
+	if (project_root.is_empty()) {
+		r_error = "Project root is not set.";
+		return String();
+	}
+	String rel = p_res_path.strip_edges();
+	if (rel.begins_with("res://")) {
+		rel = rel.substr(6);
+	} else if (rel.begins_with("/") || rel.contains(":")) {
+		r_error = "Path must be inside res:// (" + p_res_path + ")";
+		return String();
+	}
+	while (rel.begins_with("/")) {
+		rel = rel.substr(1);
+	}
+	if (rel.contains("..") || rel.begins_with(".git/") || rel == ".git") {
+		r_error = "Path traversal or .git access denied: " + p_res_path;
+		return String();
+	}
+	String full = rel.is_empty() ? project_root : project_root.path_join(rel).simplify_path();
+	if (!full.begins_with(project_root)) {
+		r_error = "Resolved path escapes project root: " + p_res_path;
+		return String();
+	}
+	return full;
+}
+
+void VibeEditorToolBridge::_push_undo(const String &p_abs_path, const String &p_description) {
+	UndoEntry entry;
+	entry.description = p_description;
+	entry.abs_path = p_abs_path;
+	entry.existed = FileAccess::exists(p_abs_path);
+	if (entry.existed) {
+		entry.previous_content = FileAccess::get_file_as_string(p_abs_path);
+	}
+	undo_stack.push_back(entry);
+}
+
+void VibeEditorToolBridge::_refresh_editor_fs() const {
+#ifdef TOOLS_ENABLED
+	if (EditorFileSystem::get_singleton()) {
+		EditorFileSystem::get_singleton()->call_deferred("scan_changes");
+	}
+#endif
+}
+
+void VibeEditorToolBridge::_collect_files_recursive(const String &p_root, const String &p_rel_dir, Array &r_out, const String &p_ext_filter) {
+	String abs_dir = p_rel_dir.is_empty() ? p_root : p_root.path_join(p_rel_dir);
+	Ref<DirAccess> dir = DirAccess::open(abs_dir);
+	if (dir.is_null()) {
+		return;
+	}
+	dir->list_dir_begin();
+	String name = dir->get_next();
+	while (!name.is_empty()) {
+		if (name != "." && name != ".." && name != ".godot" && name != ".git" && name != ".vibe") {
+			String rel = p_rel_dir.is_empty() ? name : p_rel_dir.path_join(name);
+			if (dir->current_is_dir()) {
+				_collect_files_recursive(p_root, rel, r_out, p_ext_filter);
+			} else {
+				if (p_ext_filter.is_empty() || name.get_extension().to_lower() == p_ext_filter) {
+					r_out.push_back("res://" + rel);
+				}
+			}
+		}
+		name = dir->get_next();
+	}
+	dir->list_dir_end();
+}
+
+String VibeEditorToolBridge::_format_tscn_value(const Variant &p_val) {
+	switch (p_val.get_type()) {
+		case Variant::BOOL:
+			return bool(p_val) ? "true" : "false";
+		case Variant::INT:
+			return itos(int64_t(p_val));
+		case Variant::FLOAT:
+			return rtos(double(p_val));
+		case Variant::STRING: {
+			String s = String(p_val).strip_edges();
+			// Allow raw Godot literals like Vector3(0, 1, 0), Transform3D(...), Color(...), SubResource(...)
+			if (s.begins_with("Vector2(") || s.begins_with("Vector3(") || s.begins_with("Color(") ||
+					s.begins_with("Transform3D(") || s.begins_with("Basis(") || s.begins_with("SubResource(") ||
+					s.begins_with("ExtResource(") || s == "true" || s == "false") {
+				return s;
+			}
+			return "\"" + s.c_escape() + "\"";
+		}
+		default:
+			return JSON::stringify(p_val);
+	}
+}
+
+Dictionary VibeEditorToolBridge::list_files(const String &p_dir) const {
+	Dictionary out;
+	String err;
+	String abs_dir = _resolve_safe_path(p_dir, err);
+	if (!err.is_empty()) {
+		out["ok"] = false;
+		out["error"] = err;
+		return out;
+	}
+	Array files;
+	_collect_files_recursive(abs_dir, "", files);
+	files.sort();
+	out["ok"] = true;
+	out["files"] = files;
+	return out;
+}
+
+Dictionary VibeEditorToolBridge::read_file(const String &p_res_path) const {
+	Dictionary out;
+	String err;
+	String abs_path = _resolve_safe_path(p_res_path, err);
+	if (!err.is_empty()) {
+		out["ok"] = false;
+		out["error"] = err;
+		return out;
+	}
+	if (!FileAccess::exists(abs_path)) {
+		out["ok"] = false;
+		out["error"] = "File does not exist: " + p_res_path;
+		return out;
+	}
+	out["ok"] = true;
+	out["path"] = p_res_path;
+	out["content"] = FileAccess::get_file_as_string(abs_path);
+	return out;
+}
+
+Dictionary VibeEditorToolBridge::write_file(const String &p_res_path, const String &p_content) {
+	Dictionary out;
+	String err;
+	String abs_path = _resolve_safe_path(p_res_path, err);
+	if (!err.is_empty()) {
+		out["ok"] = false;
+		out["error"] = err;
+		return out;
+	}
+	DirAccess::make_dir_recursive_absolute(abs_path.get_base_dir());
+	_push_undo(abs_path, "write_file " + p_res_path);
+	Ref<FileAccess> f = FileAccess::open(abs_path, FileAccess::WRITE);
+	if (f.is_null()) {
+		out["ok"] = false;
+		out["error"] = "Failed to open file for write: " + p_res_path;
+		return out;
+	}
+	f->store_string(p_content);
+	f->close();
+	_refresh_editor_fs();
+	out["ok"] = true;
+	out["path"] = p_res_path;
+	out["bytes"] = p_content.utf8().length();
+	return out;
+}
+
+Dictionary VibeEditorToolBridge::delete_file(const String &p_res_path) {
+	Dictionary out;
+	String err;
+	String abs_path = _resolve_safe_path(p_res_path, err);
+	if (!err.is_empty()) {
+		out["ok"] = false;
+		out["error"] = err;
+		return out;
+	}
+	if (!FileAccess::exists(abs_path)) {
+		out["ok"] = false;
+		out["error"] = "File not found: " + p_res_path;
+		return out;
+	}
+	_push_undo(abs_path, "delete_file " + p_res_path);
+	Error rm_err = DirAccess::remove_absolute(abs_path);
+	if (rm_err != OK) {
+		out["ok"] = false;
+		out["error"] = "Failed to remove file: " + p_res_path;
+		return out;
+	}
+	_refresh_editor_fs();
+	out["ok"] = true;
+	out["path"] = p_res_path;
+	return out;
+}
+
+Dictionary VibeEditorToolBridge::create_scene(const String &p_res_path, const String &p_root_type, const String &p_root_name) {
+	String content = "[gd_scene format=3]\n\n[node name=\"" + p_root_name.c_escape() + "\" type=\"" + p_root_type.c_escape() + "\"]\n";
+	return write_file(p_res_path, content);
+}
+
+Dictionary VibeEditorToolBridge::add_node(const String &p_scene_path, const String &p_parent_path, const String &p_node_type, const String &p_node_name, const Dictionary &p_properties) {
+	Dictionary read_res = read_file(p_scene_path);
+	if (!bool(read_res["ok"])) {
+		return read_res;
+	}
+	String content = read_res["content"];
+	String parent = p_parent_path.strip_edges().is_empty() ? "." : p_parent_path.strip_edges();
+	String block = "\n[node name=\"" + p_node_name.c_escape() + "\" type=\"" + p_node_type.c_escape() + "\" parent=\"" + parent.c_escape() + "\"]\n";
+	Array keys = p_properties.keys();
+	for (int i = 0; i < keys.size(); i++) {
+		String k = String(keys[i]);
+		block += k + " = " + _format_tscn_value(p_properties[k]) + "\n";
+	}
+	return write_file(p_scene_path, content + block);
+}
+
+Dictionary VibeEditorToolBridge::set_node_property(const String &p_scene_path, const String &p_node_name, const String &p_property, const Variant &p_value) {
+	Dictionary read_res = read_file(p_scene_path);
+	if (!bool(read_res["ok"])) {
+		return read_res;
+	}
+	String content = read_res["content"];
+	PackedStringArray lines = content.split("\n");
+	String header_prefix = "[node name=\"" + p_node_name + "\"";
+	int node_line = -1;
+	int next_section = lines.size();
+	for (int i = 0; i < lines.size(); i++) {
+		if (lines[i].begins_with(header_prefix)) {
+			node_line = i;
+		} else if (node_line >= 0 && lines[i].begins_with("[")) {
+			next_section = i;
+			break;
+		}
+	}
+	if (node_line < 0) {
+		Dictionary err_out;
+		err_out["ok"] = false;
+		err_out["error"] = "Node not found in scene: " + p_node_name;
+		return err_out;
+	}
+	String formatted_line = p_property + " = " + _format_tscn_value(p_value);
+	bool replaced = false;
+	for (int i = node_line + 1; i < next_section; i++) {
+		if (lines[i].begins_with(p_property + " =")) {
+			lines.set(i, formatted_line);
+			replaced = true;
+			break;
+		}
+	}
+	if (!replaced) {
+		lines.insert(node_line + 1, formatted_line);
+	}
+	return write_file(p_scene_path, String("\n").join(lines));
+}
+
+Dictionary VibeEditorToolBridge::attach_script(const String &p_scene_path, const String &p_node_name, const String &p_script_path) {
+	Dictionary read_res = read_file(p_scene_path);
+	if (!bool(read_res["ok"])) {
+		return read_res;
+	}
+	String content = read_res["content"];
+	String res_id = "vibe_script_" + p_node_name.to_lower().validate_filename();
+	String ext_line = "[ext_resource type=\"Script\" path=\"" + p_script_path + "\" id=\"" + res_id + "\"]";
+	if (!content.contains(ext_line)) {
+		int first_nl = content.find("\n");
+		if (first_nl >= 0) {
+			content = content.substr(0, first_nl + 1) + "\n" + ext_line + "\n" + content.substr(first_nl + 1);
+		} else {
+			content = content + "\n" + ext_line + "\n";
+		}
+		write_file(p_scene_path, content);
+	}
+	return set_node_property(p_scene_path, p_node_name, "script", "ExtResource(\"" + res_id + "\")");
+}
+
+Dictionary VibeEditorToolBridge::set_project_setting(const String &p_section, const String &p_key, const Variant &p_value) {
+	Dictionary out;
+	String err;
+	String abs_path = _resolve_safe_path("res://project.godot", err);
+	if (!err.is_empty()) {
+		out["ok"] = false;
+		out["error"] = err;
+		return out;
+	}
+	_push_undo(abs_path, "set_project_setting " + p_section + "/" + p_key);
+	Ref<ConfigFile> cf;
+	cf.instantiate();
+	if (FileAccess::exists(abs_path)) {
+		cf->load(abs_path);
+	}
+	cf->set_value(p_section, p_key, p_value);
+	Error save_err = cf->save(abs_path);
+	if (save_err != OK) {
+		out["ok"] = false;
+		out["error"] = "Failed to save project.godot";
+		return out;
+	}
+	out["ok"] = true;
+	return out;
+}
+
+Dictionary VibeEditorToolBridge::set_main_scene(const String &p_scene_path) {
+	return set_project_setting("application", "run/main_scene", p_scene_path);
+}
+
+Dictionary VibeEditorToolBridge::add_input_action(const String &p_action_name, const PackedStringArray &p_keys) {
+	Dictionary out;
+	String err;
+	String abs_path = _resolve_safe_path("res://project.godot", err);
+	if (!err.is_empty()) {
+		out["ok"] = false;
+		out["error"] = err;
+		return out;
+	}
+	_push_undo(abs_path, "add_input_action " + p_action_name);
+	String content = FileAccess::exists(abs_path) ? FileAccess::get_file_as_string(abs_path) : "config_version=5\n";
+	PackedStringArray ev_strs;
+	for (int i = 0; i < p_keys.size(); i++) {
+		String k = p_keys[i].strip_edges().to_upper();
+		int keycode = 0;
+		if (k.length() == 1 && k[0] >= 'A' && k[0] <= 'Z') {
+			keycode = int(k[0]);
+		} else if (k == "SPACE") {
+			keycode = 32;
+		} else if (k == "UP") {
+			keycode = 4194320;
+		} else if (k == "DOWN") {
+			keycode = 4194322;
+		} else if (k == "LEFT") {
+			keycode = 4194319;
+		} else if (k == "RIGHT") {
+			keycode = 4194321;
+		}
+		if (keycode > 0) {
+			ev_strs.push_back("Object(InputEventKey,\"resource_local_to_scene\":false,\"resource_name\":\"\",\"device\":-1,\"window_id\":0,\"alt_pressed\":false,\"shift_pressed\":false,\"ctrl_pressed\":false,\"meta_pressed\":false,\"pressed\":false,\"keycode\":" + itos(keycode) + ",\"physical_keycode\":" + itos(keycode) + ",\"key_label\":0,\"unicode\":0,\"location\":0,\"echo\":false,\"script\":null)");
+		}
+	}
+	String entry = p_action_name + "={\n\"deadzone\": 0.2,\n\"events\": [" + String(", ").join(ev_strs) + "]\n}\n";
+	if (!content.contains("[input]")) {
+		content += "\n[input]\n\n" + entry;
+	} else {
+		int idx = content.find("[input]");
+		int nl = content.find("\n", idx);
+		if (nl >= 0) {
+			content = content.substr(0, nl + 1) + entry + content.substr(nl + 1);
+		} else {
+			content += "\n" + entry;
+		}
+	}
+	Ref<FileAccess> f = FileAccess::open(abs_path, FileAccess::WRITE);
+	if (f.is_null()) {
+		out["ok"] = false;
+		out["error"] = "Failed to write project.godot";
+		return out;
+	}
+	f->store_string(content);
+	f->close();
+	out["ok"] = true;
+	return out;
+}
+
+Dictionary VibeEditorToolBridge::validate_scripts() const {
+	Dictionary out;
+	Array scripts;
+	_collect_files_recursive(project_root, "", scripts, "gd");
+	Array errors;
+	String exe = OS::get_singleton()->get_executable_path();
+
+	for (int i = 0; i < scripts.size(); i++) {
+		String res_path = scripts[i];
+		List<String> args;
+		args.push_back("--headless");
+		args.push_back("--path");
+		args.push_back(project_root);
+		args.push_back("--check-only");
+		args.push_back("--script");
+		args.push_back(res_path);
+		String output;
+		int exit_code = 0;
+		OS::get_singleton()->execute(exe, args, &output, &exit_code, true);
+		if (exit_code != 0 || output.contains("SCRIPT ERROR") || output.contains("Parse Error")) {
+			Dictionary e;
+			e["file"] = res_path;
+			e["exit_code"] = exit_code;
+			e["output"] = output.left(1000);
+			errors.push_back(e);
+		}
+	}
+
+	out["ok"] = errors.is_empty();
+	out["checked_count"] = scripts.size();
+	out["errors"] = errors;
+	return out;
+}
+
+Dictionary VibeEditorToolBridge::run_playtest(double p_duration_sec, const Array &p_inputs, const String &p_shot_dir, const String &p_rendering_driver) {
+	Dictionary out;
+	String shot_dir = p_shot_dir.is_empty() ? project_root.path_join(".vibe/playtest_shots") : p_shot_dir;
+	DirAccess::make_dir_recursive_absolute(shot_dir);
+
+	// Determine main scene from project.godot
+	String main_scene;
+	String pg_path = project_root.path_join("project.godot");
+	if (FileAccess::exists(pg_path)) {
+		Ref<ConfigFile> cf;
+		cf.instantiate();
+		if (cf->load(pg_path) == OK) {
+			main_scene = String(cf->get_value("application", "run/main_scene", ""));
+		}
+	}
+	if (main_scene.is_empty()) {
+		out["ok"] = false;
+		out["error"] = "No application/run/main_scene configured in project.godot";
+		return out;
+	}
+
+	// Write a lightweight self-contained playtest wrapper scene + script under .vibe/
+	String vibe_dir = project_root.path_join(".vibe");
+	DirAccess::make_dir_recursive_absolute(vibe_dir);
+
+	String harness_gd = "extends Node\n\n"
+			"var _elapsed := 0.0\n"
+			"var _frames := 0\n"
+			"var _shot_idx := 0\n"
+			"var _duration := " + rtos(MAX(1.0, p_duration_sec)) + "\n"
+			"var _shot_dir := \"" + shot_dir.c_escape() + "\"\n"
+			"var _main_scene_path := \"" + main_scene.c_escape() + "\"\n\n"
+			"func _ready() -> void:\n"
+			"\tvar packed := load(_main_scene_path)\n"
+			"\tif packed == null:\n"
+			"\t\tprint(\"VIBE_PLAYTEST_ERROR: failed to load \" + _main_scene_path)\n"
+			"\t\tget_tree().quit(2)\n"
+			"\t\treturn\n"
+			"\tvar inst = packed.instantiate()\n"
+			"\tadd_child(inst)\n"
+			"\tprint(\"VIBE_PLAYTEST_READY: \" + _main_scene_path)\n\n"
+			"func _capture(tag: String) -> void:\n"
+			"\tvar tex = get_viewport().get_texture()\n"
+			"\tif tex == null:\n"
+			"\t\treturn\n"
+			"\tvar img = tex.get_image()\n"
+			"\tif img != null and not img.is_empty():\n"
+			"\t\tvar p = _shot_dir.path_join(\"shot_\" + tag + \".png\")\n"
+			"\t\timg.save_png(p)\n"
+			"\t\tprint(\"VIBE_PLAYTEST_SHOT: \" + p)\n\n"
+			"func _send_key(keycode: int, pressed: bool) -> void:\n"
+			"\tvar ev := InputEventKey.new()\n"
+			"\tev.keycode = keycode\n"
+			"\tev.physical_keycode = keycode\n"
+			"\tev.pressed = pressed\n"
+			"\tInput.parse_input_event(ev)\n\n"
+			"func _process(delta: float) -> void:\n"
+			"\t_elapsed += delta\n"
+			"\t_frames += 1\n"
+			"\tif _shot_idx == 0 and _elapsed >= 0.4:\n"
+			"\t\t_shot_idx = 1\n"
+			"\t\t_capture(\"01_start\")\n"
+			"\t\t_send_key(KEY_W, true)\n"
+			"\t\t_send_key(KEY_UP, true)\n"
+			"\telif _shot_idx == 1 and _elapsed >= (_duration * 0.55):\n"
+			"\t\t_shot_idx = 2\n"
+			"\t\t_send_key(KEY_W, false)\n"
+			"\t\t_send_key(KEY_UP, false)\n"
+			"\t\t_send_key(KEY_D, true)\n"
+			"\t\t_capture(\"02_mid\")\n"
+			"\telif _elapsed >= _duration:\n"
+			"\t\t_send_key(KEY_D, false)\n"
+			"\t\t_capture(\"03_end\")\n"
+			"\t\tprint(\"VIBE_PLAYTEST_DONE frames=\" + str(_frames) + \" fps=\" + str(Engine.get_frames_per_second()))\n"
+			"\t\tget_tree().quit(0)\n";
+
+	String harness_gd_path = vibe_dir.path_join("playtest_harness.gd");
+	{
+		Ref<FileAccess> f = FileAccess::open(harness_gd_path, FileAccess::WRITE);
+		f->store_string(harness_gd);
+	}
+
+	String wrapper_tscn = "[gd_scene load_steps=2 format=3]\n\n"
+			"[ext_resource type=\"Script\" path=\"res://.vibe/playtest_harness.gd\" id=\"1\"]\n\n"
+			"[node name=\"VibePlaytestRoot\" type=\"Node\"]\n"
+			"script = ExtResource(\"1\")\n";
+	String wrapper_path = vibe_dir.path_join("playtest_wrapper.tscn");
+	{
+		Ref<FileAccess> f = FileAccess::open(wrapper_path, FileAccess::WRITE);
+		f->store_string(wrapper_tscn);
+	}
+
+	String exe = OS::get_singleton()->get_executable_path();
+	List<String> args;
+	args.push_back("--path");
+	args.push_back(project_root);
+	String display_env = OS::get_singleton()->get_environment("DISPLAY");
+	bool has_display = !display_env.is_empty();
+#ifdef WINDOWS_ENABLED
+	has_display = true;
+#endif
+	if (!has_display) {
+		args.push_back("--headless");
+	} else {
+		args.push_back("--rendering-driver");
+		args.push_back(p_rendering_driver.is_empty() ? "opengl3" : p_rendering_driver);
+		args.push_back("--windowed");
+		args.push_back("--resolution");
+		args.push_back("1280x720");
+	}
+	args.push_back("res://.vibe/playtest_wrapper.tscn");
+
+	String output;
+	int exit_code = 0;
+	OS::get_singleton()->execute(exe, args, &output, &exit_code, true);
+
+	Array shots;
+	Ref<DirAccess> sd = DirAccess::open(shot_dir);
+	if (sd.is_valid()) {
+		sd->list_dir_begin();
+		String fn = sd->get_next();
+		while (!fn.is_empty()) {
+			if (fn.ends_with(".png")) {
+				shots.push_back(shot_dir.path_join(fn));
+			}
+			fn = sd->get_next();
+		}
+		sd->list_dir_end();
+		shots.sort();
+	}
+
+	bool has_script_err = output.contains("SCRIPT ERROR") || output.contains("Parse Error") || output.contains("VIBE_PLAYTEST_ERROR");
+	out["ok"] = (exit_code == 0 && !has_script_err && output.contains("VIBE_PLAYTEST_DONE"));
+	out["exit_code"] = exit_code;
+	out["shots"] = shots;
+	out["log"] = output.left(3000);
+	return out;
+}
+
+Dictionary VibeEditorToolBridge::undo_last_action() {
+	Dictionary out;
+	if (undo_stack.is_empty()) {
+		out["ok"] = false;
+		out["error"] = "Undo stack is empty.";
+		return out;
+	}
+	UndoEntry entry = undo_stack[undo_stack.size() - 1];
+	undo_stack.remove_at(undo_stack.size() - 1);
+	if (entry.existed) {
+		DirAccess::make_dir_recursive_absolute(entry.abs_path.get_base_dir());
+		Ref<FileAccess> f = FileAccess::open(entry.abs_path, FileAccess::WRITE);
+		if (f.is_valid()) {
+			f->store_string(entry.previous_content);
+			f->close();
+		}
+	} else if (FileAccess::exists(entry.abs_path)) {
+		DirAccess::remove_absolute(entry.abs_path);
+	}
+	_refresh_editor_fs();
+	out["ok"] = true;
+	out["undone"] = entry.description;
+	return out;
+}
+
+static Dictionary _make_tool_schema(const String &p_name, const String &p_desc, const Dictionary &p_props, const PackedStringArray &p_required) {
+	Dictionary params;
+	params["type"] = "object";
+	params["properties"] = p_props;
+	Array req;
+	for (int i = 0; i < p_required.size(); i++) {
+		req.push_back(p_required[i]);
+	}
+	params["required"] = req;
+
+	Dictionary fn;
+	fn["name"] = p_name;
+	fn["description"] = p_desc;
+	fn["parameters"] = params;
+
+	Dictionary tool;
+	tool["type"] = "function";
+	tool["function"] = fn;
+	return tool;
+}
+
+static Dictionary _prop_str(const String &p_desc) {
+	Dictionary d;
+	d["type"] = "string";
+	d["description"] = p_desc;
+	return d;
+}
+
+Array VibeEditorToolBridge::get_tool_schemas() const {
+	Array tools;
+	{
+		Dictionary p;
+		p["dir"] = _prop_str("Directory under res:// (default res://)");
+		tools.push_back(_make_tool_schema("list_files", "List project files under res://", p, {}));
+	}
+	{
+		Dictionary p;
+		p["path"] = _prop_str("File path inside res://");
+		tools.push_back(_make_tool_schema("read_file", "Read a text file inside res://", p, { "path" }));
+	}
+	{
+		Dictionary p;
+		p["path"] = _prop_str("File path inside res:// (e.g. res://main.tscn or res://player.gd)");
+		p["content"] = _prop_str("Complete UTF-8 file contents");
+		tools.push_back(_make_tool_schema("write_file", "Create or overwrite a file inside res:// (recorded in undo stack)", p, { "path", "content" }));
+	}
+	{
+		Dictionary p;
+		p["path"] = _prop_str("Scene path inside res:// (e.g. res://main.tscn)");
+		p["root_type"] = _prop_str("Godot node class for root (e.g. Node3D)");
+		p["root_name"] = _prop_str("Root node name (e.g. Main)");
+		tools.push_back(_make_tool_schema("create_scene", "Create a new Godot 4 .tscn scene", p, { "path", "root_type", "root_name" }));
+	}
+	{
+		Dictionary p;
+		p["scene_path"] = _prop_str("Target .tscn path inside res://");
+		p["parent_path"] = _prop_str("Parent node path in scene (e.g. '.' or 'Player')");
+		p["node_type"] = _prop_str("Godot node class (e.g. CharacterBody3D, Camera3D, MeshInstance3D)");
+		p["node_name"] = _prop_str("New node name");
+		Dictionary props_schema;
+		props_schema["type"] = "object";
+		props_schema["description"] = "Optional node properties as key/value pairs";
+		p["properties"] = props_schema;
+		tools.push_back(_make_tool_schema("add_node", "Add a child node to an existing .tscn scene", p, { "scene_path", "parent_path", "node_type", "node_name" }));
+	}
+	{
+		Dictionary p;
+		p["scene_path"] = _prop_str("Target .tscn path inside res://");
+		p["node_name"] = _prop_str("Target node name");
+		p["script_path"] = _prop_str("GDScript path inside res://");
+		tools.push_back(_make_tool_schema("attach_script", "Attach a GDScript to a node in a .tscn scene", p, { "scene_path", "node_name", "script_path" }));
+	}
+	{
+		Dictionary p;
+		p["scene_path"] = _prop_str("Main scene path inside res:// (e.g. res://main.tscn)");
+		tools.push_back(_make_tool_schema("set_main_scene", "Set project.godot application/run/main_scene", p, { "scene_path" }));
+	}
+	{
+		Dictionary p;
+		p["action_name"] = _prop_str("Input action name (e.g. move_forward)");
+		Dictionary keys_schema;
+		keys_schema["type"] = "array";
+		keys_schema["items"] = _prop_str("Key name like W, A, S, D, SPACE, UP, DOWN, LEFT, RIGHT");
+		p["keys"] = keys_schema;
+		tools.push_back(_make_tool_schema("add_input_action", "Add an input action with keyboard bindings to project.godot", p, { "action_name", "keys" }));
+	}
+	{
+		Dictionary p;
+		tools.push_back(_make_tool_schema("validate_scripts", "Syntax-check all .gd scripts in res:// using Godot --check-only", p, {}));
+	}
+	return tools;
+}
+
+Dictionary VibeEditorToolBridge::execute_tool(const String &p_tool_name, const Dictionary &p_args) {
+	if (p_tool_name == "list_files") {
+		return list_files(String(p_args.get("dir", "res://")));
+	} else if (p_tool_name == "read_file") {
+		return read_file(String(p_args.get("path", "")));
+	} else if (p_tool_name == "write_file") {
+		return write_file(String(p_args.get("path", "")), String(p_args.get("content", "")));
+	} else if (p_tool_name == "delete_file") {
+		return delete_file(String(p_args.get("path", "")));
+	} else if (p_tool_name == "create_scene") {
+		return create_scene(String(p_args.get("path", "res://main.tscn")), String(p_args.get("root_type", "Node3D")), String(p_args.get("root_name", "Main")));
+	} else if (p_tool_name == "add_node") {
+		return add_node(String(p_args.get("scene_path", "")), String(p_args.get("parent_path", ".")), String(p_args.get("node_type", "Node3D")), String(p_args.get("node_name", "Node")), p_args.get("properties", Dictionary()));
+	} else if (p_tool_name == "set_node_property") {
+		return set_node_property(String(p_args.get("scene_path", "")), String(p_args.get("node_name", "")), String(p_args.get("property", "")), p_args.get("value", Variant()));
+	} else if (p_tool_name == "attach_script") {
+		return attach_script(String(p_args.get("scene_path", "")), String(p_args.get("node_name", "")), String(p_args.get("script_path", "")));
+	} else if (p_tool_name == "set_main_scene") {
+		return set_main_scene(String(p_args.get("scene_path", "")));
+	} else if (p_tool_name == "add_input_action") {
+		Array keys_arr = p_args.get("keys", Array());
+		PackedStringArray keys;
+		for (int i = 0; i < keys_arr.size(); i++) {
+			keys.push_back(String(keys_arr[i]));
+		}
+		return add_input_action(String(p_args.get("action_name", "")), keys);
+	} else if (p_tool_name == "validate_scripts") {
+		return validate_scripts();
+	} else if (p_tool_name == "undo_last_action") {
+		return undo_last_action();
+	}
+	Dictionary out;
+	out["ok"] = false;
+	out["error"] = "Unknown tool: " + p_tool_name;
+	return out;
+}
+
+void VibeEditorToolBridge::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("set_project_root", "abs_path"), &VibeEditorToolBridge::set_project_root);
+	ClassDB::bind_method(D_METHOD("get_project_root"), &VibeEditorToolBridge::get_project_root);
+	ClassDB::bind_method(D_METHOD("get_tool_schemas"), &VibeEditorToolBridge::get_tool_schemas);
+	ClassDB::bind_method(D_METHOD("execute_tool", "tool_name", "args"), &VibeEditorToolBridge::execute_tool);
+	ClassDB::bind_method(D_METHOD("list_files", "dir"), &VibeEditorToolBridge::list_files, DEFVAL("res://"));
+	ClassDB::bind_method(D_METHOD("read_file", "res_path"), &VibeEditorToolBridge::read_file);
+	ClassDB::bind_method(D_METHOD("write_file", "res_path", "content"), &VibeEditorToolBridge::write_file);
+	ClassDB::bind_method(D_METHOD("delete_file", "res_path"), &VibeEditorToolBridge::delete_file);
+	ClassDB::bind_method(D_METHOD("create_scene", "res_path", "root_type", "root_name"), &VibeEditorToolBridge::create_scene, DEFVAL("Node3D"), DEFVAL("Main"));
+	ClassDB::bind_method(D_METHOD("add_node", "scene_path", "parent_path", "node_type", "node_name", "properties"), &VibeEditorToolBridge::add_node, DEFVAL(Dictionary()));
+	ClassDB::bind_method(D_METHOD("set_node_property", "scene_path", "node_name", "property", "value"), &VibeEditorToolBridge::set_node_property);
+	ClassDB::bind_method(D_METHOD("attach_script", "scene_path", "node_name", "script_path"), &VibeEditorToolBridge::attach_script);
+	ClassDB::bind_method(D_METHOD("set_main_scene", "scene_path"), &VibeEditorToolBridge::set_main_scene);
+	ClassDB::bind_method(D_METHOD("add_input_action", "action_name", "keys"), &VibeEditorToolBridge::add_input_action);
+	ClassDB::bind_method(D_METHOD("validate_scripts"), &VibeEditorToolBridge::validate_scripts);
+	ClassDB::bind_method(D_METHOD("run_playtest", "duration_sec", "inputs", "shot_dir", "rendering_driver"), &VibeEditorToolBridge::run_playtest, DEFVAL(2.5), DEFVAL(Array()), DEFVAL(""), DEFVAL("opengl3"));
+	ClassDB::bind_method(D_METHOD("undo_last_action"), &VibeEditorToolBridge::undo_last_action);
+	ClassDB::bind_method(D_METHOD("get_undo_stack_size"), &VibeEditorToolBridge::get_undo_stack_size);
+}

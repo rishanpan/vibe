@@ -1870,6 +1870,7 @@ ProjectManager::ProjectManager() {
 			donate_btn->set_text(TTRC("Donate"));
 			donate_btn->connect(SceneStringName(pressed), callable_mp(this, &ProjectManager::_open_donate_page));
 			project_list_sidebar->add_child(donate_btn);
+	donate_btn->hide();
 		}
 	}
 

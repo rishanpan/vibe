@@ -6,7 +6,12 @@ Import("env_modules")
 
 env_vibe = env_modules.Clone()
 
-sources = ["register_types.cpp"]
+sources = [
+    "register_types.cpp",
+    "openrouter_client.cpp",
+    "editor_tool_bridge.cpp",
+    "agent_orchestrator.cpp",
+]
 if env.editor_build:
     sources.append("vibe_ai_plugin.cpp")
 

@@ -324,7 +324,35 @@ EditorThemeManager::ThemeConfiguration EditorThemeManager::_create_theme_config(
 			const float light_contrast = -0.06;
 
 			// Please use alphabetical order if you're adding a new color preset here.
-			if (config.preset == "Black (OLED)") {
+			if (config.preset == "Vibe Dark" || config.preset == "Default") {
+				preset_accent_color = Color(0.145, 0.714, 1.0);
+				preset_base_color = Color(0.114, 0.141, 0.180);
+				preset_contrast = 0.28;
+			} else if (config.preset == "Vibe Light") {
+				preset_accent_color = Color(0.06, 0.50, 0.92);
+				preset_base_color = Color(0.93, 0.95, 0.97);
+				preset_contrast = light_contrast;
+				preset_icon_saturation = 1;
+			} else if (config.preset == "Midnight") {
+				preset_accent_color = Color(0.18, 0.72, 1.0);
+				preset_base_color = Color(0.0, 0.0, 0.0);
+				preset_contrast = 0.0;
+				preset_draw_extra_borders = true;
+			} else if (config.preset == "Sunset") {
+				preset_accent_color = Color(1.0, 0.56, 0.24);
+				preset_base_color = Color(0.135, 0.115, 0.145);
+				preset_contrast = 0.28;
+			} else if (config.preset == "High Contrast") {
+				preset_accent_color = Color(0.35, 0.85, 1.0);
+				preset_base_color = Color(0.05, 0.06, 0.08);
+				preset_contrast = 0.45;
+				preset_draw_extra_borders = true;
+				preset_icon_saturation = 1.2;
+			} else if (config.preset == "Godot Classic") {
+				preset_accent_color = Color(0.337, 0.62, 1.0);
+				preset_base_color = Color(0.161, 0.161, 0.161);
+				preset_contrast = 0.3;
+			} else if (config.preset == "Black (OLED)") {
 				preset_accent_color = Color(0.45, 0.75, 1.0);
 				preset_base_color = Color(0, 0, 0);
 				// The contrast rate value is irrelevant on a fully black theme.
