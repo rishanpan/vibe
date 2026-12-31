@@ -1,0 +1,526 @@
+[
+  {
+    "name": "add_character_controller",
+    "description": "Attach vibe_locomotion.gd to a CharacterBody3D in the open scene.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "required": [
+        "body"
+      ],
+      "properties": {
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/|.*(?:^|/)\\.\\.(?:/|$))[^:]+$",
+          "description": "CharacterBody3D relative to the edited scene root."
+        },
+        "skeleton": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/|.*(?:^|/)\\.\\.(?:/|$))[^:]+$",
+          "description": "Skeleton3D relative to body."
+        },
+        "player": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/|.*(?:^|/)\\.\\.(?:/|$))[^:]+$",
+          "description": "AnimationPlayer relative to body."
+        },
+        "tree": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/|.*(?:^|/)\\.\\.(?:/|$))[^:]+$",
+          "description": "AnimationTree relative to body."
+        },
+        "camera": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/|.*(?:^|/)\\.\\.(?:/|$))[^:]+$",
+          "description": "Camera3D relative to body."
+        },
+        "capsule": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/|.*(?:^|/)\\.\\.(?:/|$))[^:]+$",
+          "description": "Upright CollisionShape3D relative to body."
+        },
+        "local_input": {
+          "type": "boolean",
+          "default": true
+        },
+        "first_person": {
+          "type": "boolean",
+          "default": false
+        },
+        "face_view": {
+          "type": "boolean",
+          "default": false
+        },
+        "capture_mouse": {
+          "type": "boolean",
+          "default": true
+        },
+        "walk_speed": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 20,
+          "default": 1.65
+        },
+        "jog_speed": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 25,
+          "default": 3.5
+        },
+        "sprint_speed": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 40,
+          "default": 6.4
+        },
+        "crouch_speed": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10,
+          "default": 1.2
+        },
+        "step_height": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.6,
+          "default": 0.3
+        },
+        "max_slope_degrees": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 75,
+          "default": 46
+        },
+        "jump_height": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 6,
+          "default": 1.12
+        },
+        "coyote_time": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.11
+        },
+        "root_track": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Animation track path, e.g. Model/Skeleton3D:Root"
+        },
+        "root_weight": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 1
+        },
+        "procedural_pose": {
+          "type": "boolean",
+          "default": true
+        },
+        "bone_map": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "clips": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "actions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "import_mocap",
+    "description": "Retarget a project BVH into an Animation resource using a selected skeleton or the humanoid reference.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "required": [
+        "input",
+        "output",
+        "track_path"
+      ],
+      "properties": {
+        "input": {
+          "type": "string",
+          "pattern": "^res://(?!.*\\.\\.)[^:]+\\.[bB][vV][hH]$"
+        },
+        "output": {
+          "type": "string",
+          "pattern": "^res://(?!.*\\.\\.)[^:]+\\.(tres|res)$"
+        },
+        "skeleton": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/|.*(?:^|/)\\.\\.(?:/|$))[^:]+$",
+          "description": "Optional Skeleton3D relative to the edited scene root."
+        },
+        "track_path": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/|.*(?:^|/)\\.\\.(?:/|$))[^:]+$",
+          "description": "Skeleton relative to AnimationPlayer.root_node."
+        },
+        "source_map": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "target_map": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 0,
+          "description": "Metres per source unit. Zero uses median bone ratio."
+        },
+        "rest_frame": {
+          "type": "integer",
+          "minimum": -1,
+          "default": -1
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "in_place",
+            "root_motion",
+            "hips"
+          ],
+          "default": "in_place"
+        },
+        "foot_lock": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 1
+        },
+        "loop": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "always",
+            "never"
+          ],
+          "default": "auto"
+        },
+        "yaw_degrees": {
+          "type": "number",
+          "minimum": -360,
+          "maximum": 360,
+          "default": 0
+        },
+        "z_up": {
+          "type": "boolean",
+          "default": false
+        },
+        "overwrite": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "enable_ragdoll",
+    "description": "Install the RAGDOLL helper under a Skeleton3D.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "required": [
+        "skeleton"
+      ],
+      "properties": {
+        "skeleton": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/|.*(?:^|/)\\.\\.(?:/|$))[^:]+$",
+          "description": "Skeleton3D relative to scene root."
+        },
+        "character": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/|.*(?:^|/)\\.\\.(?:/|$))[^:]+$",
+          "description": "Optional CharacterBody3D relative to scene root."
+        },
+        "simulator": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/|.*(?:^|/)\\.\\.(?:/|$))[^:]+$",
+          "description": "PhysicalBoneSimulator3D relative to skeleton."
+        },
+        "auto_build": {
+          "type": "boolean",
+          "default": true
+        },
+        "bone_map": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "body_mass": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 600,
+          "default": 75
+        },
+        "hit_weight": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.72
+        },
+        "recovery_seconds": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 10,
+          "default": 0.42
+        },
+        "muscle_frequency": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "default": 2.3
+        },
+        "ragdoll_layer": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295,
+          "default": 4
+        },
+        "ragdoll_mask": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295,
+          "default": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "add_vehicle",
+    "description": "Install the VEHICLE helper on a rigid chassis. Wheel order is FL, FR, RL, RR.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "required": [
+        "body",
+        "mass_kg",
+        "mounts"
+      ],
+      "properties": {
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/|.*(?:^|/)\\.\\.(?:/|$))[^:]+$",
+          "description": "RigidBody3D relative to scene root."
+        },
+        "mass_kg": {
+          "type": "number",
+          "minimum": 50,
+          "maximum": 30000
+        },
+        "mounts": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "wheel_visuals": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!/|.*(?:^|/)\\.\\.(?:/|$))[^:]+$"
+          },
+          "uniqueItems": true
+        },
+        "center_of_mass": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "wheel_radius": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 2,
+          "default": 0.33
+        },
+        "rest_length": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 2,
+          "default": 0.36
+        },
+        "travel": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 2,
+          "default": 0.22
+        },
+        "spring_rate": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 2000000,
+          "default": 34000
+        },
+        "damper": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000,
+          "default": 4100
+        },
+        "anti_roll": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200000,
+          "default": 8500
+        },
+        "tire_mu": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 4,
+          "default": 1.1
+        },
+        "front_drive": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0
+        },
+        "peak_torque": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 20000,
+          "default": 330
+        },
+        "ratios": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 25
+          }
+        },
+        "automatic": {
+          "type": "boolean",
+          "default": true
+        },
+        "traction_control": {
+          "type": "boolean",
+          "default": true
+        },
+        "road_mask": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295,
+          "default": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "set_physics_material",
+    "description": "Apply a solid material preset to a rigid prop, optionally with impact audio.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "required": [
+        "body",
+        "preset"
+      ],
+      "properties": {
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/|.*(?:^|/)\\.\\.(?:/|$))[^:]+$",
+          "description": "RigidBody3D relative to scene root."
+        },
+        "preset": {
+          "type": "string",
+          "enum": [
+            "wood",
+            "metal",
+            "stone",
+            "flesh",
+            "glass"
+          ],
+          "default": "wood"
+        },
+        "volume_m3": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000,
+          "default": 0
+        },
+        "mass_override_kg": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000000,
+          "default": 0
+        },
+        "impact_threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200,
+          "default": 1.2
+        },
+        "impact_streams": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^res://(?!.*\\.\\.)[^:]+\\.(wav|ogg|mp3|tres|res)$"
+          },
+          "maxItems": 32
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+]

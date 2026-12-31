@@ -1,4 +1,5 @@
 #include "editor_tool_bridge.h"
+#include "kits/motion/motion_kit_bridge.h"
 
 #include "core/config/project_settings.h"
 #include "core/io/config_file.h"
@@ -52,6 +53,7 @@ void VibeEditorToolBridge::set_project_root(const String &p_abs_path) {
 			"vibe_story.gd", "vibe_entity_interface.gd",
 			"kits/kit_registry.gd", "kits/castle_kit.gd", "kits/city_driving_kit.gd"
 		};
+		VibeMotionKitBridge::install_kit_files(project_root, src_kit);
 		for (int i = 0; i < 14; i++) {
 			String content = FileAccess::get_file_as_string(src_kit.path_join(files[i]));
 			if (!content.is_empty()) {
@@ -830,6 +832,7 @@ Array VibeEditorToolBridge::get_tool_schemas() const {
 		Dictionary p;
 		tools.push_back(_make_tool_schema("install_terrain3d_addon", "Install the bundled MIT-licensed Terrain3D GDExtension addon into res://addons/terrain_3d/ for terrain sculpting, layered materials, and foliage instancing", p, {}));
 	}
+	tools.append_array(VibeMotionKitBridge::get_tool_schemas(project_root));
 	return tools;
 }
 
@@ -890,6 +893,9 @@ Dictionary VibeEditorToolBridge::execute_tool(const String &p_tool_name, const D
 		return install_terrain3d_addon();
 	} else if (p_tool_name == "undo_last_action") {
 		return undo_last_action();
+	}
+	if (VibeMotionKitBridge::handles_tool(p_tool_name)) {
+		return VibeMotionKitBridge::execute_tool(p_tool_name, p_args, project_root);
 	}
 	Dictionary out;
 	out["ok"] = false;
