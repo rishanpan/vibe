@@ -10,6 +10,7 @@ uniform sampler2D detail_normal : hint_normal, filter_linear_mipmap, repeat_enab
 uniform sampler2D detail_rough : filter_linear_mipmap, repeat_enable;
 uniform float detail_scale = 7.0;
 uniform float normal_strength = 1.0;
+uniform float face_detail = 1.0;
 uniform float roughness_base = 0.80;
 uniform float specular_level = 0.28;
 uniform vec4 sss_color : source_color = vec4(0.42, 0.20, 0.16, 1.0);
@@ -55,6 +56,18 @@ void fragment() {
 	vec3 n_view = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n_detail, 0.0)).xyz);
 	NORMAL = normalize(mix(NORMAL, n_view, normal_strength));
 
+	// Face: stretched, pulled skin. Fine vertical drag lines on the cheeks and
+	// horizontal forehead creases, plus thin veins, strongest on the front of the head.
+	float head = smoothstep(2.05, 2.22, obj_pos.y) * smoothstep(0.02, 0.16, obj_pos.z);
+	float drag = sin(obj_pos.x * 210.0 + sin(obj_pos.y * 38.0) * 1.6);
+	float brow = sin(obj_pos.y * 240.0 + sin(obj_pos.x * 26.0) * 2.0);
+	float forehead = smoothstep(2.46, 2.52, obj_pos.y);
+	float lines = mix(drag, brow, forehead);
+	float vein = sin(obj_pos.x * 70.0 + obj_pos.y * 23.0) * sin(obj_pos.y * 55.0 - obj_pos.x * 17.0);
+	vein = smoothstep(0.72, 0.98, vein);
+	vec3 pull = normalize(n_view + vec3(lines * 0.55, mix(0.0, lines * 0.45, forehead), 0.0) * head * face_detail);
+	NORMAL = normalize(mix(NORMAL, pull, 0.65 * head));
+
 	float alb_l = dot(alb, vec3(0.333));
 	// push vein and wrinkle contrast in the albedo
 	alb_l = clamp(0.78 + (alb_l - 0.78) * 2.4, 0.25, 1.15);
@@ -71,6 +84,8 @@ void fragment() {
 	// vertex colours carry socket, mouth and grime darkening; push them harder
 	float vc = dot(vtx_col.rgb, vec3(0.333));
 	base *= mix(0.35, 1.0, smoothstep(0.05, 0.48, vc));
+	base *= 1.0 - head * (smoothstep(0.55, 0.95, abs(lines)) * 0.16 + vein * 0.22);
+	base = mix(base, base * vec3(0.72, 0.78, 0.92), head * vein * 0.55);
 	ALBEDO = base;
 	ROUGHNESS = clamp(roughness_base + (rgh - 0.78) * 0.6, 0.68, 0.90);
 	SPECULAR = specular_level;

@@ -509,6 +509,106 @@ func _set_bone_offset(bone_name: String, offset: Vector3) -> void:
 	skeleton.set_bone_pose_position(idx, _rest_pos[bone_name] + offset)
 
 
+func _aim_bone_at(bone_name: String, child_name: String, target: Vector3) -> void:
+	# Rotate bone so the direction to its child points at target (skeleton space).
+	var ci: int = skeleton.find_bone(child_name)
+	if ci < 0:
+		return
+	_aim_bone_dir(bone_name, skeleton.get_bone_rest(ci).origin.normalized(), target)
+
+
+func _aim_bone_dir(bone_name: String, rest_dir: Vector3, target: Vector3) -> void:
+	var bi: int = skeleton.find_bone(bone_name)
+	if bi < 0:
+		return
+	var pi := skeleton.get_bone_parent(bi)
+	var parent_basis := Basis.IDENTITY
+	if pi >= 0:
+		parent_basis = skeleton.get_bone_global_pose(pi).basis.orthonormalized()
+	var origin := skeleton.get_bone_global_pose(bi).origin
+	var desired := target - origin
+	if desired.length() < 1e-5:
+		return
+	var desired_parent := (parent_basis.inverse() * desired.normalized()).normalized()
+	var q := Quaternion(rest_dir, desired_parent)
+	if absf(hand_roll) > 0.001:
+		q = Quaternion(desired_parent, hand_roll) * q
+	skeleton.set_bone_pose_rotation(bi, skeleton.get_bone_rest(bi).basis.get_rotation_quaternion() * q)
+	skeleton.force_update_all_bone_transforms()
+
+
+func _solve_two_bone(upper: String, fore: String, hand: String, target: Vector3, pole: Vector3) -> void:
+	var ui := skeleton.find_bone(upper)
+	var fi := skeleton.find_bone(fore)
+	var hi := skeleton.find_bone(hand)
+	if ui < 0 or fi < 0 or hi < 0:
+		return
+	var s := skeleton.get_bone_global_pose(ui).origin
+	var e := skeleton.get_bone_global_pose(fi).origin
+	var w := skeleton.get_bone_global_pose(hi).origin
+	var l1 := s.distance_to(e)
+	var l2 := e.distance_to(w)
+	var to_t := target - s
+	var d := clampf(to_t.length(), absf(l1 - l2) + 0.002, (l1 + l2) * 0.985)
+	var dir := to_t.normalized()
+	var a := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
+	var h := sqrt(maxf(l1 * l1 - a * a, 0.0))
+	var pv := pole - s
+	var bend := pv - dir * pv.dot(dir)
+	if bend.length() < 1e-4:
+		bend = Vector3.DOWN
+	bend = bend.normalized()
+	var elbow := s + dir * a + bend * h
+	_aim_bone_at(upper, fore, elbow)
+	_aim_bone_at(fore, hand, target)
+
+
+func _reach_arms_to_camera() -> void:
+	if not skeleton or not is_inside_tree():
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var inv := skeleton.global_transform.affine_inverse()
+	var cb := cam.global_transform.basis
+	# Hands come in from the lower corners of the frame, just in front of the lens
+	# Wrists sit ~0.5m in front of the lens so the 0.27m fingers reach into the frame
+	var tl := cam.global_position + cb.z * -0.52 + cb.x * -0.24 + cb.y * -0.14
+	var tr := cam.global_position + cb.z * -0.52 + cb.x * 0.24 + cb.y * -0.14
+	var head := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone("Head")).origin)
+	# Creature's left is +X in model space; decide which arm is on the camera's left
+	var left_world := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone("UpperArm_L")).origin)
+	var right_world := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone("UpperArm_R")).origin)
+	var l_is_cam_left := (left_world - cam.global_position).dot(cb.x) < (right_world - cam.global_position).dot(cb.x)
+	var tgt_l := inv * (tl if l_is_cam_left else tr)
+	var tgt_r := inv * (tr if l_is_cam_left else tl)
+	# Elbows drop down and out, so the forearms rise toward the lens
+	var pole_l := inv * (left_world + cb.x * (-0.6 if l_is_cam_left else 0.6) + Vector3(0, -1.0, 0))
+	var pole_r := inv * (right_world + cb.x * (0.6 if l_is_cam_left else -0.6) + Vector3(0, -1.0, 0))
+	_solve_two_bone("UpperArm_L", "Forearm_L", "Hand_L", tgt_l, pole_l)
+	_solve_two_bone("UpperArm_R", "Forearm_R", "Hand_R", tgt_r, pole_r)
+	# Point the fingers (and claws) at the lens
+	# Aim the fingers past the lens and up toward the middle of the frame, so the
+	# claws are seen from the side instead of end-on and read as reaching hands.
+	# Screen-right claw already reaches in. The screen-left claw was pointing
+	# outward, so aim that hand further across the lens toward the face.
+	# Keep the screen-right claw on its working aim. Turn the screen-left claw
+	# inward so its fingers reach toward the lens instead of out of frame.
+	var aim_l := inv * (cam.global_position + cb.z * 0.35 + cb.y * 0.30 + cb.x * (0.10 if l_is_cam_left else -0.10))
+	var aim_r := inv * (cam.global_position + cb.z * 0.28 + cb.y * 0.26 + cb.x * (-0.32 if l_is_cam_left else 0.32))
+	if l_is_cam_left:
+		aim_l = inv * (cam.global_position + cb.z * 0.28 + cb.y * 0.26 + cb.x * 0.32)
+		aim_r = inv * (cam.global_position + cb.z * 0.35 + cb.y * 0.30 + cb.x * -0.10)
+	# Roll the screen-left hand so the open claws face the lens instead of the knuckles.
+	hand_roll = -1.7 if l_is_cam_left else 0.0
+	_aim_bone_dir("Hand_L", Vector3(0.043, -0.204, 0.177).normalized(), aim_l)
+	hand_roll = 0.0 if l_is_cam_left else -1.7
+	_aim_bone_dir("Hand_R", Vector3(-0.043, -0.204, 0.177).normalized(), aim_r)
+	hand_roll = 0.0
+
+var reach_to_camera: bool = true
+var hand_roll: float = 0.0
+
 func _update_skeleton_pose(delta: float) -> void:
 	if not skeleton:
 		return
@@ -689,3 +789,6 @@ func _update_skeleton_pose(delta: float) -> void:
 			_set_bone_euler("Shin_L", Vector3(32.0, 0.0, 0.0))
 			_set_bone_euler("Thigh_R", Vector3(-16.0, 0.0, -6.0))
 			_set_bone_euler("Shin_R", Vector3(26.0, 0.0, 0.0))
+
+	if anim_state == AnimState.JUMPSCARE_LUNGE and reach_to_camera:
+		_reach_arms_to_camera()

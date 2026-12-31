@@ -22,6 +22,9 @@ var _js_hold: bool = false
 var _js_aimed: bool = false
 
 var _auto_playtest: bool = false
+var _clip_mode: bool = false
+var _clip_time: float = 0.0
+var _clip_stage: int = 0
 var _shot_dir: String = "/workspace/vibe-horror/docs/horror-kit"
 var _pt_step: int = 0
 var _pt_timer: float = 0.0
@@ -40,6 +43,8 @@ func _ready() -> void:
 			_auto_playtest = true
 		elif arg.begins_with("--shot-dir="):
 			_shot_dir = arg.substr(11)
+		elif arg == "--clip":
+			_clip_mode = true
 
 	_setup_environment()
 	_build_materials()
@@ -47,6 +52,17 @@ func _ready() -> void:
 	_setup_player()
 	_setup_horror_kit()
 	_setup_hud()
+
+	if _clip_mode:
+		_hide_hud = true
+		if hud_label:
+			hud_label.get_parent().visible = false
+		_setup_shot_1_doorway_peek()
+		creature.set_physics_process(false)
+		director.set_physics_process(false)
+		director.set_process(false)
+		director.trigger_fakeout("footsteps_behind")
+		print("[CLIP] stalk start")
 
 	if _auto_playtest:
 		DirAccess.make_dir_recursive_absolute(_shot_dir)
@@ -382,7 +398,7 @@ func _setup_horror_kit() -> void:
 		"aggression": 0.78,
 		"jumpscare_cooldown": 20.0,
 		"fakeout_cooldown": 8.0,
-		"retreat_on_flashlight": not _auto_playtest,
+		"retreat_on_flashlight": not (_auto_playtest or _clip_mode),
 		"cover_points": [
 			{"pos": Vector3(-2.35, 0.0, -6.45), "kind": "doorway", "peek_side": 1.0},
 			{"pos": Vector3(2.35, 0.0, -10.55), "kind": "doorway", "peek_side": -1.0},
@@ -446,6 +462,18 @@ func _setup_shot_2_ceiling_lurk() -> void:
 	creature.rotation_degrees = Vector3(0.0, 186.0, 0.0)
 	camera.look_at(Vector3(-0.3, 2.9, -6.4), Vector3.UP)
 	director.presence_fx.base_flashlight_energy = flashlight.light_energy
+	# Cold rim from behind and above so the ceiling shape reads as a creature
+	if not has_node("CeilingRim"):
+		var rim := SpotLight3D.new()
+		rim.name = "CeilingRim"
+		add_child(rim)
+		rim.global_position = Vector3(-0.9, 3.45, -8.9)
+		rim.light_color = Color(0.62, 0.74, 1.0)
+		rim.light_energy = 22.0
+		rim.spot_range = 4.5
+		rim.spot_angle = 38.0
+		rim.shadow_enabled = true
+		rim.look_at(Vector3(-0.25, 2.85, -7.5), Vector3.UP)
 	hud_label.text = "SECTOR 09 LAB  |  PHASE: BUILD_UP (CEILING LURK + FAKE-OUT)  |  TENSION: 68%"
 
 
@@ -462,6 +490,8 @@ func _setup_shot_3_creature_flashlight() -> void:
 	creature.face_toward(player.global_position, 100.0, 1.0)
 	creature.set_anim_state(VibeHorrorCreature.AnimState.IDLE_TWITCH)
 	camera.look_at(creature.get_head_world_position() + Vector3(0.0, -0.12, 0.0), Vector3.UP)
+	camera.fov = 46.0
+	director.presence_fx.base_fov = 46.0
 	flashlight.light_energy = 9.0
 	director.presence_fx.base_flashlight_energy = flashlight.light_energy
 	hud_label.text = "HOLLOW STALKER  |  FLASHLIGHT REVEAL  |  20-BONE RIGGED ANATOMY"
@@ -498,6 +528,16 @@ func _setup_shot_4_jumpscare() -> void:
 		sl.spot_angle = 32.0
 		sl.shadow_enabled = true
 		sl.look_at(hp)
+	# Fill from the camera's left so the other reaching hand reads instead of falling black
+	if not camera.has_node("ScareHandFill"):
+		var fl := OmniLight3D.new()
+		fl.name = "ScareHandFill"
+		camera.add_child(fl)
+		fl.position = Vector3(-0.45, -0.15, -0.25)
+		fl.light_color = Color(0.78, 0.84, 1.0)
+		fl.light_energy = 1.6
+		fl.omni_range = 2.2
+		fl.shadow_enabled = false
 	director.presence_fx.jumpscare_punch = 0.58
 	director.presence_fx.dread_level = 0.88
 	hud_label.text = "PHASE: PEAK (JUMPSCARE LUNGE)  |  TENSION: 100%"
@@ -535,13 +575,6 @@ func _setup_shot_5_hiding_closet() -> void:
 
 
 func _save_shot(filename: String) -> void:
-	if filename.begins_with("04") and false:
-		var hp2: Vector3 = creature.get_head_world_position() + Vector3(0.0, 0.10, 0.0)
-		camera.look_at(hp2, Vector3.UP)
-		camera.rotate_object_local(Vector3.FORWARD, deg_to_rad(-7.0))
-
-
-	print("[DBG] ", filename, " creature pos=", creature.global_position, " rot=", creature.rotation_degrees, " state=", creature.anim_state, " cam=", camera.global_position, " camrot=", camera.global_rotation_degrees, " head=", creature.get_head_world_position(), " flash=", flashlight.light_energy, " vis=", creature.visible, " rootbasis=", creature.model_root.global_transform.basis if creature.model_root else "none", " skel=", creature.skeleton.global_transform.basis.z if creature.skeleton else "none")
 	if _hide_hud and hud_label:
 		hud_label.get_parent().visible = false
 	var img := get_viewport().get_texture().get_image()
@@ -551,6 +584,33 @@ func _save_shot(filename: String) -> void:
 
 
 func _process(delta: float) -> void:
+	if _clip_mode:
+		_clip_time += delta
+		if _clip_stage == 0 and _clip_time >= 2.4:
+			_clip_stage = 1
+			director.trigger_fakeout("whisper")
+			print("[CLIP] whisper at ", _clip_time)
+		elif _clip_stage == 1 and _clip_time >= 4.6:
+			_clip_stage = 2
+			director.trigger_fakeout("door_creak")
+			print("[CLIP] creak at ", _clip_time)
+		elif _clip_stage == 2 and _clip_time >= 6.6:
+			_clip_stage = 3
+			_setup_shot_4_jumpscare()
+			director.set_physics_process(false)
+			director.set_process(false)
+			director._jumpscare_active_timer = 8.0
+			print("[CLIP] jumpscare at ", _clip_time, " stinger ", director.get_node_or_null("JumpscareStinger") != null)
+		elif _clip_stage == 3 and _clip_time >= 10.0:
+			_clip_stage = 4
+			print("[CLIP] done")
+			get_tree().quit(0)
+		if _clip_stage >= 3:
+			var hpc: Vector3 = creature.get_head_world_position() + Vector3(0.0, -0.10, 0.0)
+			camera.look_at(hpc, Vector3.UP)
+			camera.rotate_object_local(Vector3.FORWARD, deg_to_rad(-6.0))
+			_js_cam_basis = camera.global_transform.basis
+		return
 	if _js_hold:
 		camera.global_transform.basis = _js_cam_basis
 	if _auto_playtest:

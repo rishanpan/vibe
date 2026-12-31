@@ -484,7 +484,23 @@ def compute_vertex_colors(verts, joints, eye_def):
     for ep in eye_def:
         de = np.linalg.norm(verts - ep, axis=1)
         sm = smoothstep(0.055, 0.015, de)
-        base[:, :3] *= (1.0 - 0.62 * sm)[:, None]
+        base[:, :3] *= (1.0 - 0.78 * sm)[:, None]
+
+    # Cracked lips: short radial splits around the mouth, dark in the cracks
+    lip_c = joints["Jaw"] + np.array([0.0, 0.045, 0.045])
+    rel = verts - lip_c
+    ang = np.arctan2(rel[:, 1], rel[:, 0])
+    rad = np.sqrt(rel[:, 0] ** 2 + (rel[:, 1] * 0.8) ** 2)
+    ring = smoothstep(0.028, 0.040, rad) * smoothstep(0.085, 0.055, rad) * smoothstep(lip_c[2] - 0.03, lip_c[2] + 0.01, verts[:, 2])
+    splits = np.clip(1.0 - np.abs(np.sin(ang * 9.0 + np.sin(ang * 3.0))) * 6.0, 0.0, 1.0)
+    splits2 = np.clip(1.0 - np.abs(np.sin(ang * 14.0 + 1.3)) * 8.0, 0.0, 1.0) * 0.7
+    crack = ring * np.maximum(splits, splits2)
+    base[:, 0] *= (1.0 - 0.72 * crack)
+    base[:, 1] *= (1.0 - 0.78 * crack)
+    base[:, 2] *= (1.0 - 0.76 * crack)
+    lip = ring * 0.55
+    base[:, 1] *= (1.0 - 0.18 * lip)
+    base[:, 2] *= (1.0 - 0.22 * lip)
 
     # Darkened mouth hollow
     mouth_c = joints["Jaw"] + np.array([0.0, 0.045, 0.045])
@@ -541,10 +557,10 @@ def make_procedural_skin_textures(out_dir=None):
     buf_a = io.BytesIO()
     Image.fromarray((albedo_arr * 255).astype(np.uint8), mode="RGB").save(buf_a, format="PNG", optimize=True)
 
-    h = (meso - 0.5) * 0.25 - (pores - 0.5) * 0.35 - (micro - 0.5) * 0.08 - wrinkles * 2.2 - creases * 1.4 + veins * 0.9
+    h = (meso - 0.5) * 0.25 - (pores - 0.5) * 0.35 - (micro - 0.5) * 0.08 - wrinkles * 3.0 - creases * 2.0 + veins * 1.6
     dx = (np.roll(h, -1, axis=1) - np.roll(h, 1, axis=1))
     dy = (np.roll(h, -1, axis=0) - np.roll(h, 1, axis=0))
-    strength = 4.2
+    strength = 7.0
     nx = -dx * strength
     ny = dy * strength
     nz = np.ones_like(h)
@@ -1072,14 +1088,19 @@ def sculpt_skull(pos, eye_def, joints):
         cb = np.array([e[0] + sx * 0.022, ey - 0.036, ez - 0.005])
         dc = np.sqrt(((Q[:, 0] - cb[0]) / 0.030) ** 2 + ((Q[:, 1] - cb[1]) / 0.016) ** 2)
         cm = smoothstep(1.0, 0.2, dc) * front
-        Q[:, 0] += sx * cm * 0.009
-        Q[:, 2] += cm * 0.006
+        Q[:, 0] += sx * cm * 0.016
+        Q[:, 2] += cm * 0.012
         # hollow under the cheekbone
         hc = np.array([e[0] + sx * 0.012, ey - 0.078, ez - 0.010])
         dh = np.sqrt(((Q[:, 0] - hc[0]) / 0.030) ** 2 + ((Q[:, 1] - hc[1]) / 0.026) ** 2)
         hm = smoothstep(1.0, 0.15, dh) * front
-        Q[:, 0] -= sx * hm * 0.012
-        Q[:, 2] -= hm * 0.010
+        Q[:, 0] -= sx * hm * 0.020
+        Q[:, 2] -= hm * 0.020
+    # deeper sockets: sink the skin immediately around each eye
+    for e in eye_def:
+        ds = np.sqrt(((Q[:, 0] - e[0]) / 0.030) ** 2 + ((Q[:, 1] - e[1]) / 0.024) ** 2)
+        smk = smoothstep(1.0, 0.25, ds) * front
+        Q[:, 2] -= smk * 0.007
     # nose: pinch the bridge, flare nothing; keep it thin and bony
     nb = np.sqrt(((Q[:, 0] - ex) / 0.014) ** 2 + ((Q[:, 1] - (ey - 0.030)) / 0.030) ** 2)
     Q[:, 0] = ex + (Q[:, 0] - ex) * (1.0 - 0.18 * smoothstep(1.0, 0.2, nb) * front)

@@ -4,7 +4,7 @@ render_mode specular_schlick_ggx;
 // Milky, bloodshot dead eyes with a small dark pupil.
 // Eye UV: the front of each eyeball is at u = 0.25, v = 0.5.
 
-uniform vec4 sclera : source_color = vec4(0.74, 0.72, 0.66, 1.0);
+uniform vec4 sclera : source_color = vec4(0.86, 0.85, 0.80, 1.0);
 uniform vec4 iris : source_color = vec4(0.34, 0.35, 0.33, 1.0);
 
 void fragment() {
@@ -21,7 +21,7 @@ void fragment() {
 	// cataract film
 	col = mix(col, vec3(0.70, 0.70, 0.67), 0.18);
 	ALBEDO = col;
-	EMISSION = col * 0.22;
-	ROUGHNESS = 0.15;
-	SPECULAR = 0.6;
+	EMISSION = col * 0.38;
+	ROUGHNESS = 0.08;
+	SPECULAR = 0.9;
 }

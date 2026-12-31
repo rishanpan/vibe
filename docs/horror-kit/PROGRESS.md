@@ -52,3 +52,12 @@
 - Final captures: /workspace/horror-kit-src/shots_final (5 shots, 1920x1080, Vulkan Forward+, llvmpipe on the box; MSI still not connected). Several earlier attempts were killed by the box OOM killer while other work spiked memory.
 - Copied to docs/horror-kit/. Tests: TEST SUMMARY: failures=0.
 - Honest state: jumpscare is the strongest shot (staring milky eyes, screaming mouth with teeth, cracked mottled skin, stringy hair), but the arms spread sideways instead of reaching for the lens and the skin is still a bit smooth. Shot 3 shows the gaunt body, ribs and open mouth, but the face is smooth and the eyes are small glints. Shot 1 peek is a creepy contorted pose with the face small. Ceiling lurk is a dark clinging shape, hard to read. Hiding shot is a readable hunched silhouette. Megascans stone walls give the bunker real surface detail. Overall clearly better and creepier than before, but not yet "truly scary" in every shot.
+
+## Pass: reaching claws, face detail, ceiling rim, audio clip (~03:15 Paramaribo)
+
+- Jumpscare arms use two-bone IK toward the camera. Both clawed hands enter the frame. The screen-left hand was in shadow and read as a fist, so a left fill light was added and that hand is rolled so the claws face the lens. The right claw reaches toward the camera cleanly; the left claw is visible but still reads a bit stringy and points more downward.
+- Face: deeper cheek hollows and stronger cheekbones, darker sockets, cracked-lip vertex colour, stronger wrinkle/vein normals, and shader drag lines on the face. Milky eyes are brighter and glossier so they catch the flashlight. Shot 3 is framed tighter (fov 46) so the face is larger. Detail reads best in the jumpscare close-up; shot 3 is still softer.
+- Ceiling lurk: cold rim spot from behind the creature so the hanging body and limbs separate from the ceiling.
+- Audio: stinger node is created by trigger_jumpscare. Clip has a continuous drone, whisper and creak during the stalk, and a spike at the jumpscare. 10s MP4 with audio: docs/horror-kit/jumpscare_clip.mp4. Rendered on llvmpipe Vulkan Forward+, 1152x648, 24 fps.
+- Tests: failures=0.
+- Captures are llvmpipe Vulkan Forward+ on the box; the MSI was not used.
