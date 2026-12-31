@@ -1,14 +1,11 @@
 class_name VibeFoliage
 extends RefCounted
 
-static func _extract_first_mesh(node: Node) -> MeshInstance3D:
+static func _collect_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
 	if node is MeshInstance3D and node.mesh:
-		return node
+		out.append(node)
 	for c in node.get_children():
-		var found := _extract_first_mesh(c)
-		if found:
-			return found
-	return null
+		_collect_meshes(c, out)
 
 static func scatter_glb_multimesh(
 	parent: Node,
@@ -28,21 +25,17 @@ static func scatter_glb_multimesh(
 	var proto: Node3D = glb_cls.load_glb(glb_res_path)
 	if not proto:
 		return null
-	var mi := _extract_first_mesh(proto)
-	if not mi or not mi.mesh:
+	var meshes: Array[MeshInstance3D] = []
+	_collect_meshes(proto, meshes)
+	if meshes.is_empty():
 		proto.queue_free()
 		return null
 
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = mi.mesh
-	mm.instance_count = count
-
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_val
-	var placed := 0
+	var transforms: Array[Transform3D] = []
 	var attempts := 0
-	while placed < count and attempts < count * 8:
+	while transforms.size() < count and attempts < count * 8:
 		attempts += 1
 		var x := rng.randf_range(area_min.x, area_max.x)
 		var z := rng.randf_range(area_min.y, area_max.y)
@@ -51,19 +44,28 @@ static func scatter_glb_multimesh(
 		var y := float(height_fn.call(x, z)) + y_offset
 		var s := rng.randf_range(scale_min, scale_max)
 		var b := Basis(Vector3.UP, rng.randf_range(0.0, TAU)) * Basis.from_scale(Vector3(s, s, s))
-		mm.set_instance_transform(placed, Transform3D(b, Vector3(x, y, z)))
-		placed += 1
-	mm.visible_instance_count = placed
+		transforms.append(Transform3D(b, Vector3(x, y, z)))
 
-	var mmi := MultiMeshInstance3D.new()
-	mmi.name = "FoliageMM_" + glb_res_path.get_file().get_basename()
-	mmi.multimesh = mm
-	if mi.material_override:
-		mmi.material_override = mi.material_override
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	parent.add_child(mmi)
+	var first_mmi: MultiMeshInstance3D = null
+	for idx in range(meshes.size()):
+		var mi := meshes[idx]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mi.mesh
+		mm.instance_count = transforms.size()
+		for i in range(transforms.size()):
+			mm.set_instance_transform(i, transforms[i] * mi.transform)
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "FoliageMM_" + glb_res_path.get_file().get_basename() + "_" + str(idx)
+		mmi.multimesh = mm
+		if mi.material_override:
+			mmi.material_override = mi.material_override
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		parent.add_child(mmi)
+		if first_mmi == null:
+			first_mmi = mmi
 	proto.queue_free()
-	return mmi
+	return first_mmi
 
 static func scatter_grass_tufts(
 	parent: Node,
@@ -78,7 +80,6 @@ static func scatter_grass_tufts(
 	exclude_center: Vector2 = Vector2(99999, 99999),
 	exclude_radius: float = 0.0
 ) -> MultiMeshInstance3D:
-	# Crossed 3-blade grass tuft mesh for ultra-fast GPU instancing
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for a in range(3):

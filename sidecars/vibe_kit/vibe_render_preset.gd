@@ -139,18 +139,15 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 uv1 = UV * 24.0 + vec2(TIME * 0.04, TIME * 0.025);
-	vec2 uv2 = UV * 38.0 - vec2(TIME * 0.03, TIME * 0.045);
-	float r1 = sin(uv1.x * 6.283) * cos(uv1.y * 6.283);
-	float r2 = sin(uv2.x * 6.283 + 1.2) * cos(uv2.y * 6.283 - 0.7);
-	float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	vec3 col = mix(shallow_color, deep_color, clamp(fresnel * 0.85 + 0.25, 0.0, 1.0));
-	float crest = smoothstep(0.65, 0.95, (r1 + r2) * 0.5 + 0.45);
-	col = mix(col, foam_color, crest * 0.22);
+	float w1 = sin(UV.x * 48.0 + TIME * 0.9) * 0.5 + 0.5;
+	float w2 = cos(UV.y * 64.0 - TIME * 1.1) * 0.5 + 0.5;
+	float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.4);
+	vec3 col = mix(shallow_color, deep_color, clamp(fresnel * 0.78 + 0.15, 0.0, 1.0));
+	col = mix(col, foam_color, smoothstep(0.86, 0.98, w1 * w2) * 0.14);
 	ALBEDO = col;
-	ROUGHNESS = 0.08;
-	METALLIC = 0.10;
-	SPECULAR = 0.85;
+	ROUGHNESS = 0.06;
+	METALLIC = 0.12;
+	SPECULAR = 0.90;
 }
 """
 	var mat := ShaderMaterial.new()

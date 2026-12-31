@@ -57,9 +57,9 @@ function injectGlbMaterials(glbUint8, partMaterials) {
     const mat = {
       name: key,
       pbrMetallicRoughness: {
-        baseColor: spec.baseColor || [0.65, 0.65, 0.68, 1.0],
-        metallic: spec.metallic ?? 0.05,
-        roughness: spec.roughness ?? 0.72,
+        baseColorFactor: spec.baseColor || [0.65, 0.65, 0.68, 1.0],
+        metallicFactor: spec.metallic ?? 0.05,
+        roughnessFactor: spec.roughness ?? 0.72,
       },
       doubleSided: true,
     };
@@ -123,62 +123,62 @@ function buildScultaAsset(prompt, category) {
   if ((p.includes("creature") || p.includes("entity") || p.includes("monster") || p.includes("stalker")) || (p.includes("horror") && !p.includes("lamp") && !p.includes("barrel") && !p.includes("crate") && !p.includes("lantern"))) {
     return {
       script: `
-# Unknown Horror Entity (Z-up: 2.75m hunched horned nightmare stalker with ribcage, dorsal spines, clawed arms & glowing crimson eyes)
+# Unknown Horror Entity (Z-up: 2.75m hunched horned nightmare stalker — local-pivot rotations, zero floating pieces)
 legs = union([
-  cylinder(0.068, 0.72, at=(-0.20, -0.04, 0.36)) | rotate(10, 0, 0),
-  cylinder(0.068, 0.72, at=( 0.20, -0.04, 0.36)) | rotate(10, 0, 0),
-  cylinder(0.088, 0.68, at=(-0.21,  0.04, 0.96)) | rotate(-12, 0, 0),
-  cylinder(0.088, 0.68, at=( 0.21,  0.04, 0.96)) | rotate(-12, 0, 0),
-  sphere(0.11, at=(-0.21, 0.08, 0.66)),
-  sphere(0.11, at=( 0.21, 0.08, 0.66)),
-  box(0.46, 0.24, 0.20, at=(0, 0.0, 1.28)),
+  (cylinder(0.072, 0.74) | rotate(10, 0, 0) | translate(-0.20, -0.02, 0.36)),
+  (cylinder(0.072, 0.74) | rotate(10, 0, 0) | translate( 0.20, -0.02, 0.36)),
+  (cylinder(0.090, 0.68) | rotate(-12, 0, 0) | translate(-0.21, 0.04, 0.96)),
+  (cylinder(0.090, 0.68) | rotate(-12, 0, 0) | translate( 0.21, 0.04, 0.96)),
+  sphere(0.11, at=(-0.21, 0.08, 0.68)),
+  sphere(0.11, at=( 0.21, 0.08, 0.68)),
+  box(0.46, 0.24, 0.22, at=(0, 0.0, 1.28)),
 ])
 torso = union([
-  cylinder(0.11, 0.56, at=(0, 0.04, 1.56)) | rotate(14, 0, 0),
-  sphere(0.28, at=(0, 0.12, 1.88)) | scale(1.25, 0.78, 1.05),
-  box(0.62, 0.10, 0.07, at=(0, 0.18, 1.66)),
-  box(0.68, 0.10, 0.07, at=(0, 0.20, 1.80)),
-  box(0.64, 0.10, 0.07, at=(0, 0.20, 1.94)),
-  sphere(0.22, at=(-0.34, 0.16, 2.08)) | scale(1.2, 0.85, 0.85),
-  sphere(0.22, at=( 0.34, 0.16, 2.08)) | scale(1.2, 0.85, 0.85),
-  cone(0.14, 0.02, 0.42, at=(-0.42, 0.12, 2.28)) | rotate(0, -28, 0),
-  cone(0.14, 0.02, 0.42, at=( 0.42, 0.12, 2.28)) | rotate(0,  28, 0),
+  (cylinder(0.12, 0.58) | rotate(12, 0, 0) | translate(0, 0.04, 1.56)),
+  (sphere(0.28) | scale(1.30, 0.80, 1.05) | translate(0, 0.12, 1.88)),
+  box(0.64, 0.10, 0.07, at=(0, 0.18, 1.66)),
+  box(0.70, 0.10, 0.07, at=(0, 0.20, 1.80)),
+  box(0.66, 0.10, 0.07, at=(0, 0.20, 1.94)),
+  (sphere(0.22) | scale(1.2, 0.85, 0.85) | translate(-0.35, 0.16, 2.08)),
+  (sphere(0.22) | scale(1.2, 0.85, 0.85) | translate( 0.35, 0.16, 2.08)),
+  (cone(0.14, 0.02, 0.44) | rotate(0, -28, 0) | translate(-0.44, 0.14, 2.26)),
+  (cone(0.14, 0.02, 0.44) | rotate(0,  28, 0) | translate( 0.44, 0.14, 2.26)),
 ])
 spines = union([
-  cone(0.05, 0.008, 0.26, at=(0, -0.06, 1.52)) | rotate(-62, 0, 0),
-  cone(0.055, 0.008, 0.32, at=(0, -0.05, 1.74)) | rotate(-56, 0, 0),
-  cone(0.06, 0.008, 0.36, at=(0, -0.01, 1.96)) | rotate(-48, 0, 0),
-  cone(0.05, 0.008, 0.28, at=(0,  0.07, 2.16)) | rotate(-38, 0, 0),
+  (cone(0.05, 0.008, 0.28) | rotate(-60, 0, 0) | translate(0, -0.06, 1.52)),
+  (cone(0.055, 0.008, 0.34) | rotate(-55, 0, 0) | translate(0, -0.05, 1.74)),
+  (cone(0.06, 0.008, 0.38) | rotate(-48, 0, 0) | translate(0, -0.01, 1.96)),
+  (cone(0.05, 0.008, 0.30) | rotate(-38, 0, 0) | translate(0,  0.07, 2.16)),
 ])
 head = union([
-  cylinder(0.08, 0.26, at=(0, 0.22, 2.22)) | rotate(22, 0, 0),
-  sphere(0.21, at=(0, 0.30, 2.46)) | scale(0.88, 1.05, 1.08),
+  (cylinder(0.085, 0.28) | rotate(22, 0, 0) | translate(0, 0.22, 2.22)),
+  (sphere(0.21) | scale(0.88, 1.05, 1.08) | translate(0, 0.30, 2.46)),
   box(0.32, 0.14, 0.07, at=(0, 0.40, 2.52)),
   box(0.18, 0.18, 0.16, at=(0, 0.35, 2.29)),
-  cone(0.055, 0.008, 0.44, at=(-0.15, 0.25, 2.68)) | rotate(-22, -32, 0),
-  cone(0.055, 0.008, 0.44, at=( 0.15, 0.25, 2.68)) | rotate(-22,  32, 0),
+  (cone(0.055, 0.008, 0.46) | rotate(-20, -30, 0) | translate(-0.16, 0.24, 2.70)),
+  (cone(0.055, 0.008, 0.46) | rotate(-20,  30, 0) | translate( 0.16, 0.24, 2.70)),
 ])
 arms = union([
-  cylinder(0.068, 0.72, at=(-0.46, 0.20, 1.76)) | rotate(18, 0, 0),
-  cylinder(0.068, 0.72, at=( 0.46, 0.20, 1.76)) | rotate(18, 0, 0),
-  cylinder(0.052, 0.70, at=(-0.48, 0.42, 1.24)) | rotate(44, 0, 0),
-  cylinder(0.052, 0.70, at=( 0.48, 0.42, 1.24)) | rotate(44, 0, 0),
-  cone(0.025, 0.004, 0.30, at=(-0.53, 0.74, 0.96)) | rotate(62, 0, 0),
-  cone(0.025, 0.004, 0.32, at=(-0.47, 0.76, 0.94)) | rotate(62, 0, 0),
-  cone(0.025, 0.004, 0.28, at=(-0.41, 0.74, 0.96)) | rotate(62, 0, 0),
-  cone(0.025, 0.004, 0.30, at=( 0.53, 0.74, 0.96)) | rotate(62, 0, 0),
-  cone(0.025, 0.004, 0.32, at=( 0.47, 0.76, 0.94)) | rotate(62, 0, 0),
-  cone(0.025, 0.004, 0.28, at=( 0.41, 0.74, 0.96)) | rotate(62, 0, 0),
+  (cylinder(0.070, 0.72) | rotate(18, 0, 0) | translate(-0.46, 0.22, 1.74)),
+  (cylinder(0.070, 0.72) | rotate(18, 0, 0) | translate( 0.46, 0.22, 1.74)),
+  (cylinder(0.055, 0.70) | rotate(44, 0, 0) | translate(-0.48, 0.44, 1.26)),
+  (cylinder(0.055, 0.70) | rotate(44, 0, 0) | translate( 0.48, 0.44, 1.26)),
+  (cone(0.026, 0.004, 0.30) | rotate(62, 0, 0) | translate(-0.53, 0.74, 0.98)),
+  (cone(0.026, 0.004, 0.32) | rotate(62, 0, 0) | translate(-0.47, 0.76, 0.96)),
+  (cone(0.026, 0.004, 0.28) | rotate(62, 0, 0) | translate(-0.41, 0.74, 0.98)),
+  (cone(0.026, 0.004, 0.30) | rotate(62, 0, 0) | translate( 0.53, 0.74, 0.98)),
+  (cone(0.026, 0.004, 0.32) | rotate(62, 0, 0) | translate( 0.47, 0.76, 0.96)),
+  (cone(0.026, 0.004, 0.28) | rotate(62, 0, 0) | translate( 0.41, 0.74, 0.98)),
 ])
 eyes = union([
-  sphere(0.036, at=(-0.075, 0.49, 2.45)),
-  sphere(0.036, at=( 0.075, 0.49, 2.45)),
+  sphere(0.038, at=(-0.075, 0.49, 2.45)),
+  sphere(0.038, at=( 0.075, 0.49, 2.45)),
 ])
 `,
       materials: {
         legs:   { baseColor: [0.055, 0.06, 0.07, 1.0], roughness: 0.78, metallic: 0.12 },
         torso:  { baseColor: [0.065, 0.07, 0.08, 1.0], roughness: 0.75, metallic: 0.14 },
-        spines: { baseColor: [0.22, 0.20, 0.18, 1.0], roughness: 0.65, metallic: 0.10 },
+        spines: { baseColor: [0.24, 0.22, 0.20, 1.0], roughness: 0.65, metallic: 0.10 },
         head:   { baseColor: [0.08, 0.085, 0.095, 1.0], roughness: 0.70, metallic: 0.15 },
         arms:   { baseColor: [0.06, 0.065, 0.075, 1.0], roughness: 0.76, metallic: 0.12 },
         eyes:   { baseColor: [1.0, 0.05, 0.03, 1.0], roughness: 0.12, metallic: 0.0, emissive: [1.0, 0.05, 0.03] },
@@ -189,37 +189,38 @@ eyes = union([
   if (p.includes("palm") || (c === "nature" && p.includes("beach"))) {
     return {
       script: `
-# Tropical Coconut Palm Tree (Z-up: 8.6m curved ringed trunk + coconuts + 12 arching multi-segment fronds)
+# Tropical Coconut Palm Tree (Z-up: 8.4m gently curving trunk + coconuts + 10 radiating arching fronds)
 trunk = union([
-  cylinder(0.28, 1.9, at=(0.00, 0.0, 0.95)),
-  cylinder(0.25, 1.9, at=(0.12, 0.0, 2.75)) | rotate(0, 5, 0),
-  cylinder(0.22, 1.9, at=(0.32, 0.0, 4.55)) | rotate(0, 8, 0),
-  cylinder(0.19, 1.9, at=(0.60, 0.0, 6.30)) | rotate(0, 11, 0),
-  cylinder(0.16, 1.7, at=(0.94, 0.0, 7.90)) | rotate(0, 13, 0),
+  cylinder(0.28, 2.0, at=(0.00, 0.0, 1.00)),
+  cylinder(0.25, 2.0, at=(0.14, 0.0, 2.85)),
+  cylinder(0.22, 2.0, at=(0.34, 0.0, 4.70)),
+  cylinder(0.19, 2.0, at=(0.58, 0.0, 6.50)),
+  cylinder(0.16, 1.6, at=(0.80, 0.0, 7.90)),
 ])
 coconuts = union([
-  sphere(0.16, at=(1.08,  0.18, 8.38)),
-  sphere(0.16, at=(1.32, -0.15, 8.36)),
-  sphere(0.16, at=(0.96, -0.18, 8.40)),
-  sphere(0.15, at=(1.18,  0.02, 8.26)),
+  sphere(0.17, at=(0.66,  0.18, 8.15)),
+  sphere(0.17, at=(0.98, -0.15, 8.12)),
+  sphere(0.17, at=(0.68, -0.18, 8.18)),
+  sphere(0.16, at=(0.95,  0.16, 8.16)),
 ])
+# Each frond built from origin -> pitched -> rotated around Z -> translated to crown (0.80, 0, 8.45)
 fronds = union([
-  box(2.6, 0.62, 0.08, at=(2.35, 0.0, 8.85)) | rotate(0, -18, 0),
-  box(2.4, 0.52, 0.07, at=(4.45, 0.0, 8.40)) | rotate(0,  26, 0),
-  box(2.6, 0.62, 0.08, at=(1.15, 0.0, 8.85)) | translate(1.2, 0, 0) | rotate(0, -18, 45),
-  box(2.4, 0.52, 0.07, at=(1.15, 0.0, 8.40)) | translate(3.2, 0, 0) | rotate(0,  26, 45),
-  box(2.6, 0.62, 0.08, at=(1.15, 0.0, 8.85)) | translate(1.2, 0, 0) | rotate(0, -18, 90),
-  box(2.4, 0.52, 0.07, at=(1.15, 0.0, 8.40)) | translate(3.2, 0, 0) | rotate(0,  26, 90),
-  box(2.6, 0.62, 0.08, at=(1.15, 0.0, 8.85)) | translate(1.2, 0, 0) | rotate(0, -18, 135),
-  box(2.4, 0.52, 0.07, at=(1.15, 0.0, 8.40)) | translate(3.2, 0, 0) | rotate(0,  26, 135),
-  box(2.6, 0.62, 0.08, at=(1.15, 0.0, 8.85)) | translate(1.2, 0, 0) | rotate(0, -18, 180),
-  box(2.4, 0.52, 0.07, at=(1.15, 0.0, 8.40)) | translate(3.2, 0, 0) | rotate(0,  26, 180),
-  box(2.6, 0.62, 0.08, at=(1.15, 0.0, 8.85)) | translate(1.2, 0, 0) | rotate(0, -18, 225),
-  box(2.4, 0.52, 0.07, at=(1.15, 0.0, 8.40)) | translate(3.2, 0, 0) | rotate(0,  26, 225),
-  box(2.6, 0.62, 0.08, at=(1.15, 0.0, 8.85)) | translate(1.2, 0, 0) | rotate(0, -18, 270),
-  box(2.4, 0.52, 0.07, at=(1.15, 0.0, 8.40)) | translate(3.2, 0, 0) | rotate(0,  26, 270),
-  box(2.6, 0.62, 0.08, at=(1.15, 0.0, 8.85)) | translate(1.2, 0, 0) | rotate(0, -18, 315),
-  box(2.4, 0.52, 0.07, at=(1.15, 0.0, 8.40)) | translate(3.2, 0, 0) | rotate(0,  26, 315),
+  (box(2.5, 0.62, 0.08, at=(1.35, 0, 0)) | rotate(0, -14, 0) | rotate(0, 0,   0)) | translate(0.80, 0, 8.45),
+  (box(2.2, 0.48, 0.07, at=(2.75, 0, -0.15)) | rotate(0, 22, 0) | rotate(0, 0,   0)) | translate(0.80, 0, 8.45),
+  (box(2.5, 0.62, 0.08, at=(1.35, 0, 0)) | rotate(0, -14, 0) | rotate(0, 0,  45)) | translate(0.80, 0, 8.45),
+  (box(2.2, 0.48, 0.07, at=(2.75, 0, -0.15)) | rotate(0, 22, 0) | rotate(0, 0,  45)) | translate(0.80, 0, 8.45),
+  (box(2.5, 0.62, 0.08, at=(1.35, 0, 0)) | rotate(0, -14, 0) | rotate(0, 0,  90)) | translate(0.80, 0, 8.45),
+  (box(2.2, 0.48, 0.07, at=(2.75, 0, -0.15)) | rotate(0, 22, 0) | rotate(0, 0,  90)) | translate(0.80, 0, 8.45),
+  (box(2.5, 0.62, 0.08, at=(1.35, 0, 0)) | rotate(0, -14, 0) | rotate(0, 0, 135)) | translate(0.80, 0, 8.45),
+  (box(2.2, 0.48, 0.07, at=(2.75, 0, -0.15)) | rotate(0, 22, 0) | rotate(0, 0, 135)) | translate(0.80, 0, 8.45),
+  (box(2.5, 0.62, 0.08, at=(1.35, 0, 0)) | rotate(0, -14, 0) | rotate(0, 0, 180)) | translate(0.80, 0, 8.45),
+  (box(2.2, 0.48, 0.07, at=(2.75, 0, -0.15)) | rotate(0, 22, 0) | rotate(0, 0, 180)) | translate(0.80, 0, 8.45),
+  (box(2.5, 0.62, 0.08, at=(1.35, 0, 0)) | rotate(0, -14, 0) | rotate(0, 0, 225)) | translate(0.80, 0, 8.45),
+  (box(2.2, 0.48, 0.07, at=(2.75, 0, -0.15)) | rotate(0, 22, 0) | rotate(0, 0, 225)) | translate(0.80, 0, 8.45),
+  (box(2.5, 0.62, 0.08, at=(1.35, 0, 0)) | rotate(0, -14, 0) | rotate(0, 0, 270)) | translate(0.80, 0, 8.45),
+  (box(2.2, 0.48, 0.07, at=(2.75, 0, -0.15)) | rotate(0, 22, 0) | rotate(0, 0, 270)) | translate(0.80, 0, 8.45),
+  (box(2.5, 0.62, 0.08, at=(1.35, 0, 0)) | rotate(0, -14, 0) | rotate(0, 0, 315)) | translate(0.80, 0, 8.45),
+  (box(2.2, 0.48, 0.07, at=(2.75, 0, -0.15)) | rotate(0, 22, 0) | rotate(0, 0, 315)) | translate(0.80, 0, 8.45),
 ])
 `,
       materials: {
