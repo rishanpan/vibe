@@ -113,7 +113,7 @@ extern const unsigned long long GODOT_VERSION_TIMESTAMP;
 #define VIBE_VERSION_MINOR 1
 #define VIBE_VERSION_PATCH 3
 #define VIBE_VERSION_STATUS "dev"
-#define VIBE_VERSION_STRING "0.1.7-dev"
+#define VIBE_VERSION_STRING "0.1.8-dev"
 #define VIBE_TAGLINE "The AI Game engine"
 #define VIBE_FULL_NAME "Vibe v" VIBE_VERSION_STRING
 #define VIBE_BRAND_TITLE "Vibe — " VIBE_TAGLINE

@@ -12,13 +12,19 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D leaf_tex : source_color, filter_linear_mipmap;
-uniform float wind_strength = 0.08;
-uniform float wind_speed = 1.4;
-uniform vec3 tint : source_color = vec3(1.0, 1.0, 1.0);
-uniform vec3 backlight : source_color = vec3(0.28, 0.36, 0.14);
+uniform float wind_strength = 0.06;
+uniform float wind_speed = 1.35;
+uniform vec3 tint : source_color = vec3(0.84, 0.86, 0.76);
+uniform vec3 backlight : source_color = vec3(0.18, 0.22, 0.09);
+
+varying float v_var;
+varying float v_ao;
 
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_var = fract(sin(dot(floor(wp.xz * 0.35), vec2(12.9898, 78.233))) * 43758.5453);
+	// Realistic canopy self-shadowing: lower/inner leaf cards darker, upper sunlit tips brighter
+	v_ao = clamp(0.54 + (1.0 - UV.y) * 0.46, 0.48, 1.0);
 	float sway = sin(TIME * wind_speed + wp.x * 0.45 + wp.z * 0.35) * wind_strength;
 	VERTEX.x += sway * (1.0 - UV.y);
 	VERTEX.z += sway * 0.6 * (1.0 - UV.y);
@@ -26,13 +32,16 @@ void vertex() {
 
 void fragment() {
 	vec4 c = texture(leaf_tex, UV);
-	if (c.a < 0.38) {
+	if (c.a < 0.42) {
 		discard;
 	}
-	ALBEDO = c.rgb * tint;
-	ROUGHNESS = 0.64;
-	SPECULAR = 0.22;
-	BACKLIGHT = backlight;
+	vec3 var_mul = mix(vec3(0.84, 0.88, 0.80), vec3(1.06, 1.00, 0.84), v_var);
+	ALBEDO = c.rgb * tint * var_mul * v_ao;
+	AO = v_ao;
+	AO_LIGHT_AFFECT = 0.65;
+	ROUGHNESS = 0.78;
+	SPECULAR = 0.14;
+	BACKLIGHT = backlight * 0.28;
 }
 """
 
@@ -43,8 +52,8 @@ render_mode cull_disabled, depth_draw_opaque, diffuse_burley, specular_schlick_g
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap;
 uniform float wind_strength = 0.14;
 uniform float wind_speed = 1.65;
-uniform vec3 tint_a : source_color = vec3(0.95, 0.98, 0.88);
-uniform vec3 tint_b : source_color = vec3(1.08, 1.00, 0.80);
+uniform vec3 tint_a : source_color = vec3(0.56, 0.62, 0.42);
+uniform vec3 tint_b : source_color = vec3(0.76, 0.68, 0.44);
 
 varying float v_var;
 
@@ -62,10 +71,12 @@ void fragment() {
 	if (c.a < 0.36) {
 		discard;
 	}
-	ALBEDO = c.rgb * mix(tint_a, tint_b, v_var);
-	ROUGHNESS = 0.72;
-	SPECULAR = 0.18;
-	BACKLIGHT = vec3(0.24, 0.30, 0.12);
+	float base_ao = mix(0.52, 1.0, clamp(1.0 - UV.y, 0.0, 1.0));
+	ALBEDO = c.rgb * mix(tint_a, tint_b, v_var) * base_ao;
+	AO = base_ao;
+	ROUGHNESS = 0.80;
+	SPECULAR = 0.12;
+	BACKLIGHT = vec3(0.035, 0.048, 0.015);
 }
 """
 
@@ -126,7 +137,7 @@ static func build_lush_tree(
 	var leaf_mat := ShaderMaterial.new()
 	leaf_mat.shader = leaf_sh
 	leaf_mat.set_shader_parameter("leaf_tex", leaf_tex)
-	leaf_mat.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
+	leaf_mat.set_shader_parameter("tint", tint)
 	leaf_mat.set_shader_parameter("backlight", Vector3(tint.r * 0.30, tint.g * 0.38, tint.b * 0.14))
 
 	var card_mesh := make_crossed_card_mesh(height * 0.30, height * 0.28, true)
@@ -348,9 +359,9 @@ static func scatter_distant_forest(
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
 	mat.set_shader_parameter("leaf_tex", leaf_tex)
-	mat.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
+	mat.set_shader_parameter("tint", tint)
 	mat.set_shader_parameter("wind_strength", 0.03)
-	mat.set_shader_parameter("backlight", Vector3(0.16, 0.22, 0.10))
+	mat.set_shader_parameter("backlight", Color(0.14, 0.18, 0.07))
 
 	var mesh := make_crossed_card_mesh(1.35, 1.45, false)
 	var xforms: Array[Transform3D] = []
@@ -438,9 +449,9 @@ static func build_megaplant_tree(
 	var leaf_mat := ShaderMaterial.new()
 	leaf_mat.shader = sh
 	leaf_mat.set_shader_parameter("leaf_tex", leaf_tex)
-	leaf_mat.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
+	leaf_mat.set_shader_parameter("tint", tint)
 	leaf_mat.set_shader_parameter("wind_strength", 0.05)
-	leaf_mat.set_shader_parameter("backlight", Vector3(0.22, 0.30, 0.12))
+	leaf_mat.set_shader_parameter("backlight", Color(0.16, 0.20, 0.08))
 
 	var card_mesh := make_crossed_card_mesh(target_height * (0.28 if is_pine else 0.36), target_height * (0.24 if is_pine else 0.34), true)
 	var xforms: Array[Transform3D] = []

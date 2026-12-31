@@ -35,7 +35,8 @@ void fragment() {
 	ALBEDO = c.rgb * tint_color;
 	ROUGHNESS = 0.66;
 	SPECULAR = 0.20;
-	BACKLIGHT = backlight_col;
+	BACKLIGHT = backlight_col * 0.26;
+	AO = mix(0.68, 1.0, clamp(1.0 - UV.y, 0.0, 1.0));
 }
 """
 
@@ -102,8 +103,8 @@ static func build_palm(
 	frond_mat.set_shader_parameter("wind_strength", 0.13)
 	frond_mat.set_shader_parameter("wind_speed", 1.30 + float(seed_val % 5) * 0.11)
 	frond_mat.set_shader_parameter("phase_offset", float(seed_val) * 1.7)
-	frond_mat.set_shader_parameter("tint_color", Vector3(1.02, 1.00, 0.92))
-	frond_mat.set_shader_parameter("backlight_col", Vector3(0.34, 0.36, 0.15))
+	frond_mat.set_shader_parameter("tint_color", Color(0.84, 0.84, 0.72))
+	frond_mat.set_shader_parameter("backlight_col", Color(0.16, 0.18, 0.07))
 
 	# Graceful long drooping arcs (authentic coconut palm silhouette!)
 	var frond_mesh_lower := _build_frond_ribbon_mesh(4.15, 1.42, 2.05, 0.58)

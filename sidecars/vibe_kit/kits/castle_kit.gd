@@ -113,18 +113,59 @@ void fragment() {
 	mat_iron.metallic = 0.85
 	mat_iron.roughness = 0.42
 
-	var mat_timber := StandardMaterial3D.new()
-	mat_timber.albedo_color = Color(0.24, 0.15, 0.09)
-	mat_timber.roughness = 0.88
+	var sh_timber := Shader.new()
+	sh_timber.code = """
+shader_type spatial;
+varying vec3 v_wp;
+void vertex() { v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float plank = floor(v_wp.y * 4.5);
+	float seam_y = smoothstep(0.0, 0.07, fract(v_wp.y * 4.5)) * smoothstep(0.0, 0.07, 1.0 - fract(v_wp.y * 4.5));
+	float seam_x = smoothstep(0.0, 0.028, fract((v_wp.x + v_wp.z) * 0.42 + mod(plank, 3.0) * 0.37));
+	float grain = sin((v_wp.x + v_wp.z) * 20.0 + sin(v_wp.y * 44.0) * 1.4) * 0.5 + 0.5;
+	float pvar = fract(sin(plank * 78.233) * 43758.5453);
+	vec3 oak_a = vec3(0.036, 0.022, 0.012);
+	vec3 oak_b = vec3(0.072, 0.046, 0.026);
+	vec3 col = mix(oak_a, oak_b, grain * 0.55 + pvar * 0.45) * mix(0.42, 1.0, seam_y * seam_x);
+	float moss = smoothstep(0.68, 0.92, sin(v_wp.x * 0.8 + v_wp.z * 0.7) * 0.5 + 0.5) * 0.16;
+	ALBEDO = mix(col, vec3(0.026, 0.040, 0.018), moss);
+	ROUGHNESS = mix(0.84, 0.96, grain);
+	SPECULAR = 0.12;
+}
+"""
+	var mat_timber := ShaderMaterial.new()
+	mat_timber.shader = sh_timber
 
 	var mat_plaster := StandardMaterial3D.new()
 	mat_plaster.albedo_color = Color(0.76, 0.71, 0.61)
 	mat_plaster.roughness = 0.90
 
-	var mat_banner := StandardMaterial3D.new()
-	mat_banner.albedo_color = Color(0.52, 0.10, 0.11)
-	mat_banner.roughness = 0.82
-	mat_banner.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var sh_banner := Shader.new()
+	sh_banner.code = """
+shader_type spatial;
+render_mode cull_disabled;
+varying vec2 v_uv;
+void vertex() {
+	v_uv = UV;
+	float flutter = sin(TIME * 2.1 + VERTEX.y * 2.8 + VERTEX.x * 1.4) * 0.035 * UV.y;
+	VERTEX.z += flutter;
+}
+void fragment() {
+	float weave = (sin(v_uv.x * 140.0) * sin(v_uv.y * 140.0)) * 0.5 + 0.5;
+	float border = step(0.07, v_uv.x) * step(v_uv.x, 0.93) * step(0.05, v_uv.y) * step(v_uv.y, 0.93);
+	float inner = step(0.11, v_uv.x) * step(v_uv.x, 0.89) * step(0.08, v_uv.y) * step(v_uv.y, 0.90);
+	float gold_trim = clamp(border - inner, 0.0, 1.0);
+	// Deep weathered medieval burgundy-crimson woven wool/linen with subtle grime toward hem
+	vec3 crimson = mix(vec3(0.095, 0.014, 0.014), vec3(0.165, 0.024, 0.022), weave);
+	vec3 gold = vec3(0.24, 0.16, 0.045);
+	vec3 col = mix(crimson, gold, gold_trim * 0.85) * mix(1.0, 0.66, v_uv.y * v_uv.y);
+	ALBEDO = col;
+	ROUGHNESS = 0.94;
+	SPECULAR = 0.05;
+}
+"""
+	var mat_banner := ShaderMaterial.new()
+	mat_banner.shader = sh_banner
 
 	var mat_window := StandardMaterial3D.new()
 	mat_window.albedo_color = Color(0.05, 0.05, 0.07)

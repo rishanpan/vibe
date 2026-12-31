@@ -244,8 +244,10 @@ static func build_surface_material(
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		mat.alpha_scissor_threshold = 0.42
 		mat.backlight_enabled = true
-		mat.backlight = Color(0.28, 0.36, 0.14)
-		mat.roughness = 0.72
+		mat.backlight = Color(0.07, 0.09, 0.035)
+		mat.roughness = 0.78
+		if tint == Color.WHITE:
+			mat.albedo_color = Color(0.82, 0.84, 0.76)
 	return mat
 
 static func _compute_unit_correction(mesh: Mesh, is_foliage: bool) -> Dictionary:
