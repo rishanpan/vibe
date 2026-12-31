@@ -301,10 +301,11 @@ func _build_parts() -> void:
 			var swing := 38.0
 			var twist := 16.0
 			if "LowerLeg" in spec[0]:
-				swing = 55.0
+				# Keep the knees from folding under the body into a kneel.
+				swing = 18.0
 				twist = 8.0
 			elif "UpperLeg" in spec[0]:
-				swing = 42.0
+				swing = 70.0
 				twist = 14.0
 			elif "LowerArm" in spec[0]:
 				swing = 48.0

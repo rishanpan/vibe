@@ -420,8 +420,8 @@ func _physics_process(dt: float) -> void:
 	if t >= 10.98 and not hit_done:
 		hit_done = true
 		var rock_dir := Vector3(-3.2, 0.0, -0.4).normalized()
-		ragdoll.call("die", rock_dir * 70.0 + Vector3.UP * 6.0, "Chest")
-		ragdoll.call("hit", rock_dir * 28.0 + Vector3.UP * 2.0, "Head")
+		ragdoll.call("die", rock_dir * 110.0 + Vector3.UP * 8.0, "Chest")
+		ragdoll.call("hit", rock_dir * 45.0 + Vector3.UP * 3.0, "Head")
 		events.append("ragdoll hit at %.2f" % t)
 	# Kick the yaw during the handbrake so the rear steps out into a visible drift.
 	if t >= 14.4 and t < 15.25:
