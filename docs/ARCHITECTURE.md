@@ -169,3 +169,22 @@ One-click and AI-selectable `WorldEnvironment` + post-processing + material pres
 | **Phase 3** | Native Forgen local Node sidecar integration (live progress, cancel, GLB+LOD auto-import) + Free Online Asset Finder (Poly Haven, ambientCG, Kenney, Sketchfab CC, Freesound, OpenGameArt) with automatic `CREDITS.md` license tracking and post-fetch material/scale modification. | Generate a custom 3D car & palm tree via built-in Forgen, fetch a CC0 wet-asphalt PBR texture from ambientCG, verify auto-import into `res://assets/` and license entry in `CREDITS.md`. |
 | **Phase 4** | Storyboard Editor (Acts/Scenes/Beats/Missions, sketch frames, dialogue, Storyboard -> Level/Cutscene/Quest compiler) + Audio Pipeline (Piper TTS, procedural SFX, CC0 audio, adaptive music) + Custom Entity AI (Behavior Trees, Utility AI, Navigation/Traffic/Crowds). | Author a 3-beat singleplayer mission in Storyboard; compile into playable level with voiced NPC dialogue (Piper TTS), patrolling AI entities, and adaptive music transitions. |
 | **Phase 5** | Visual Presets (Voxel -> Realistic Golden Hour / Wet Night), vehicle physics/suspension/particles/slow-mo kit, Clerk Google Sign-In desktop PKCE flow, Windows 10/11 installer packaging. | **Acceptance Suite**: (1) Playable Minecraft-style voxel world; (2) Realistic city block with drivable cars & traffic; (3) Playable beach-city drive featuring kitbashed buildings/palms/cars, clearcoat paint, crowds, traffic, golden hour -> wet reflective roads with police heli searchlight, suspension lean, crashes, particles, and slow-mo ramp jumps. |
+
+
+---
+
+## Upcoming Phase Additions — Photoreal Worldbuilding & External AI Control (UE 5.8 Parity)
+
+Inspired by modern Unreal Engine 5.8 workflows (Lumen GI, Master Materials, Landscape Sculpt + Foliage, Nanite LODs, MCP Editor Control, and Modular Castle Kitbashing), the following systems are scheduled for upcoming phases:
+
+1. **MIT Terrain3D Plugin Integration (AI-Drivable Landscape & Foliage):**
+   - Bundle the MIT-licensed `Terrain3D` GDExtension for heightmap sculpting, layered slope/height landscape materials, and GPU-instanced foliage painting.
+   - Expose AI tools (`sculpt_terrain`, `paint_landscape_layer`, `scatter_foliage`) so the Builder can craft hills, valleys, cliffs, and dense foliage automatically.
+2. **Vibe Master Material (`vibe_master_material.gdshader`):**
+   - Unified PBR master shader with clean parameter sliders: Albedo Tint, UV Scale / World Triplanar toggle, Roughness Min/Max, Normal Intensity, AO Strength, Wetness/Moss/Dust height blend, and Emissive Boost.
+3. **Auto LOD & Visibility Ranges (Nanite Substitute):**
+   - Automatic multi-LOD mesh decimation (`LOD0`/`LOD1`/`LOD2`) via Forgen/meshoptimizer + Godot `visibility_range_begin` / `visibility_range_end` / `visibility_range_fade_mode` + HLOD clustering for high-poly scenes.
+4. **Vibe MCP Server (`vibe-mcp`):**
+   - Local Model Context Protocol server bridging external AI clients (ChatGPT, Claude, Cursor) directly to `VibeEditorToolBridge` so external agents can inspect, build, and playtest Vibe projects live.
+5. **Modular Kitbash Castle Environment Builder:**
+   - Multi-pass procedural environment pipeline: (Pass 1) Macro blockout & hill terrain, (Pass 2) Modular architectural kitbashing (walls, towers, battlements, arches, gates), (Pass 3) Medium props (torches, banners, carts, barrels), (Pass 4) Small detail dressing (debris, foliage, moss, decals).

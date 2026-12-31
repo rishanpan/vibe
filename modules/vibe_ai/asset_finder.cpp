@@ -642,6 +642,90 @@ Dictionary VibeAssetFinder::download_asset(
 		return out;
 	}
 
+
+	// CASE 1B: Poly Haven photoscanned 3D GLTF model + all included .bin & textures/*.jpg
+	if (p_source == "polyhaven" && (p_type == "model" || p_type == "3d")) {
+		HttpResponse r_meta = _https_get("https://api.polyhaven.com/files/" + p_id);
+		if (r_meta.status != 200 || r_meta.body.is_empty()) {
+			out["error"] = "Poly Haven model metadata fetch failed for " + p_id;
+			return out;
+		}
+		Ref<JSON> json;
+		json.instantiate();
+		if (json->parse(String::utf8((const char *)r_meta.body.ptr(), r_meta.body.size())) != OK || json->get_data().get_type() != Variant::DICTIONARY) {
+			out["error"] = "Invalid Poly Haven model JSON";
+			return out;
+		}
+		Dictionary data = json->get_data();
+		if (!data.has("gltf") || data["gltf"].get_type() != Variant::DICTIONARY) {
+			out["error"] = "Poly Haven model has no gltf format: " + p_id;
+			return out;
+		}
+		Dictionary gltf_root = data["gltf"];
+		Dictionary fmt;
+		for (const String &res : Vector<String>({ "1k", "2k" })) {
+			if (gltf_root.has(res) && gltf_root[res].get_type() == Variant::DICTIONARY) {
+				Dictionary rd = gltf_root[res];
+				if (rd.has("gltf") && rd["gltf"].get_type() == Variant::DICTIONARY) {
+					fmt = rd["gltf"];
+					break;
+				}
+			}
+		}
+		String gltf_url = fmt.get("url", "");
+		if (gltf_url.is_empty()) {
+			out["error"] = "No 1k/2k gltf url for " + p_id;
+			return out;
+		}
+
+		HttpResponse gr = _https_get(gltf_url, Vector<String>(), 35000);
+		if (gr.status != 200 || gr.body.is_empty()) {
+			out["error"] = "Failed to download gltf for " + p_id;
+			return out;
+		}
+		String gltf_fn = gltf_url.get_file();
+		Ref<FileAccess> gfa = FileAccess::open(abs_dir.path_join(gltf_fn), FileAccess::WRITE);
+		if (gfa.is_null()) {
+			out["error"] = "Could not write gltf file";
+			return out;
+		}
+		gfa->store_buffer(gr.body);
+		gfa.unref();
+		int64_t total_bytes = gr.body.size();
+
+		if (fmt.has("include") && fmt["include"].get_type() == Variant::DICTIONARY) {
+			Dictionary inc = fmt["include"];
+			for (const Variant &k : inc.keys()) {
+				String rel_inc = String(k);
+				Dictionary idict = inc[k];
+				String iurl = idict.get("url", "");
+				if (iurl.is_empty()) {
+					continue;
+				}
+				HttpResponse ir = _https_get(iurl, Vector<String>(), 35000);
+				if (ir.status == 200 && !ir.body.is_empty()) {
+					String target_abs = abs_dir.path_join(rel_inc);
+					DirAccess::make_dir_recursive_absolute(target_abs.get_base_dir());
+					Ref<FileAccess> ifa = FileAccess::open(target_abs, FileAccess::WRITE);
+					if (ifa.is_valid()) {
+						ifa->store_buffer(ir.body);
+						total_bytes += ir.body.size();
+					}
+				}
+			}
+		}
+
+		String gltf_res = "res://" + rel_dir + "/" + gltf_fn;
+		_append_credit(p_project_dir, p_title.is_empty() ? slug : p_title, p_source, p_author, p_license, p_source_url, gltf_res);
+		out["ok"] = true;
+		out["res_path"] = gltf_res;
+		out["glb_path"] = gltf_res;
+		out["bytes"] = total_bytes;
+		out["license"] = p_license;
+		out["credits_path"] = "res://CREDITS.md";
+		return out;
+	}
+
 	// CASE 2: ambientCG 1K-JPG ZIP download + built-in ZIPReader extraction!
 	String dl_url = p_download_url;
 	if (dl_url.is_empty() && p_source == "polyhaven") {

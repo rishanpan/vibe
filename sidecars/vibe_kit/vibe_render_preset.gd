@@ -44,7 +44,8 @@ static func apply(root: Node, preset: String = "cinematic", hdri_res_path: Strin
 	env.ssao_enabled = true
 	env.ssao_radius = 1.2
 	env.ssao_intensity = 1.6
-	env.ssil_enabled = true
+	if RenderingServer.get_current_rendering_method() == "forward_plus":
+		env.ssil_enabled = true
 	env.glow_enabled = true
 
 	if preset == "horror":

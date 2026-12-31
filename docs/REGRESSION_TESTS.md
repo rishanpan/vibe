@@ -27,3 +27,12 @@ Run these prompts through Vibe's AI loop at every phase milestone to verify end-
   - Result: PASS (`ok=true`, 2 iterations, $0.0160 total spend)
   - Assets: Forgen `tropical_palm_tree` (8,560 tris, LOD0+LOD1) + Poly Haven CC0 `aerial_sand.jpg` logged in `CREDITS.md`
   - Screenshot: `docs/vibe-0.1.2-e2e-scene.png`
+
+
+## Test 3 — Photorealistic Medieval Castle & Exploration Game (Upcoming Worldbuilding Benchmark)
+- **Prompt:** `a photorealistic medieval castle on a hill with landscape, foliage and a small game where you explore it`
+- **Target capabilities (Terrain3D + Master Material + Auto LOD + Modular Kitbash phases):**
+  - Sculpted hill landscape with layered rock/grass/dirt landscape material and instanced foliage
+  - Photorealistic modular medieval castle (keep, curtain walls, towers, gatehouse) with medium & small detail passes
+  - Vibe Master Material PBR shaders + Poly Haven HDRI + ACES/GI lighting + Auto LOD visibility ranges
+  - Playable exploration loop with objectives/interactables and atmospheric spatial audio

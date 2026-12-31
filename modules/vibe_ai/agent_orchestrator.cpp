@@ -145,7 +145,7 @@ Dictionary VibeAgentOrchestrator::run_pipeline(const String &p_prompt, const Pac
 			"You are the Vibe Game Designer for Godot 4.8. Given the plan, output a concise technical spec (JSON) with: "
 			"main_scene (res://main.tscn), node_tree (brief hierarchy), lighting_and_camera (camera position looking at gameplay), "
 			"gameplay_logic (exact GDScript behaviors, physics, win/goal condition, HUD). "
-			"You can plan for Forgen-generated 3D GLB assets (generate_3d_asset) and CC0 online textures/HDRIs (search_online_assets + download_online_asset), plus procedural MeshInstance3D geometry for level blocks. Output ONLY JSON."));
+			"FAVOR CC0 photoscanned Poly Haven 3D models (rocks, boulders, cliffs, plants, barrels, lanterns, crates via search_online_assets/download_online_asset with type=\"model\") and full PBR texture sets + HDRIs for natural scenery and realistic props, and use Forgen (generate_3d_asset) for bespoke hero entities/trees/vehicles. Output ONLY JSON."));
 	design_msgs.push_back(_msg("user", "Idea: " + p_prompt + "\n\nPlan:\n" + plan_text));
 
 	Dictionary design_res = client->chat_complete(design_msgs, Array(), String(), true, 0.2, 1400);
@@ -197,7 +197,7 @@ Dictionary VibeAgentOrchestrator::run_pipeline(const String &p_prompt, const Pac
 				"6. USE THE PRE-INSTALLED VIBE KIT IN res://vibe_kit/ FOR HIGH VISUAL QUALITY:\n"
 				"   - Lighting/Environment: preload(\"res://vibe_kit/vibe_render_preset.gd\").apply(self, \"horror\" or \"sunny_beach\" or \"cinematic\", hdri_res_path) -> sets ACES tonemap, balanced exposure (no blown-out white!), SSAO, SSIL, Glow, volumetric fog, soft shadows, and HDRI sky.\n"
 				"   - Full PBR Materials: download_online_asset returns pbr_manifest (e.g. res://assets/online/.../pbr_manifest.json). Load it with preload(\"res://vibe_kit/vibe_pbr.gd\").load_material(pbr_manifest, Vector3(0.35, 0.35, 0.35)) -> applies albedo + normal + roughness + AO with world triplanar UVs! NEVER leave geometry untextured white!\n"
-				"   - Forgen 3D GLBs: load glb_path with preload(\"res://vibe_kit/vibe_glb.gd\").load_glb(glb_path) -> preserves baked PBR colors & boosts emissive eyes/lamps! Forgen GLBs are ALREADY upright Y-up standing on y=0 (do NOT rotate_x them sideways!).\n"
+				"   - 3D Models (Photoscanned Poly Haven GLTF & Forgen GLB): PREFER CC0 photoscanned Poly Haven 3D models (download_online_asset with source=\"polyhaven\", type=\"model\", e.g. boulder_01, Barrel_01, Lantern_01, ammo_box, anthurium_botany_01) for rocks, scenery, and props, and Forgen (generate_3d_asset) for bespoke hero creatures/palms. Load BOTH .gltf and .glb with preload(\"res://vibe_kit/vibe_glb.gd\").load_glb(path) -> preserves baked PBR colors & boosts emissive eyes/lamps! Forgen GLBs are ALREADY upright Y-up standing on y=0 (do NOT rotate_x them sideways!).\n"
 				"   - Horror/Ambient Audio: preload(\"res://vibe_kit/vibe_audio.gd\").start_horror_ambience(self), .attach_entity_sound(entity), .play_footstep(self, sprinting), .play_heartbeat(self, urgency), .play_stinger(self) -> procedural reverb + 3D spatial sound with zero API key.\n"
 				"   - Navigation AI (for hunting entities): wrap level floor+walls in a NavigationRegion3D with a NavigationMesh, call nav_region.bake_navigation_mesh(false), and use NavigationAgent3D on the entity with PATROL / INVESTIGATE (sprint noise) / CHASE (line-of-sight raycast) / LOSE_TRACK states.\n"
 				"7. Split complex games into 3-5 short modular GDScript files (each 45-90 lines so tool-call JSON never truncates), always call set_main_scene(\"res://main.tscn\") and validate_scripts() before finishing."));
@@ -208,7 +208,7 @@ Dictionary VibeAgentOrchestrator::run_pipeline(const String &p_prompt, const Pac
 		}
 		builder_msgs.push_back(_msg("user", builder_user));
 
-		const int max_tool_turns = 12;
+		const int max_tool_turns = 18;
 		for (int turn = 0; turn < max_tool_turns; turn++) {
 			if (cancel_flag.is_set()) {
 				break;

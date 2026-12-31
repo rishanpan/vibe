@@ -20,6 +20,7 @@ static func load_material(manifest_or_tex_path: String, uv_scale: Vector3 = Vect
 	mat.uv1_triplanar = true
 	mat.uv1_world_triplanar = true
 	mat.uv1_scale = uv_scale
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 
 	if manifest_or_tex_path.ends_with(".json"):
 		var abs_m := ProjectSettings.globalize_path(manifest_or_tex_path)
