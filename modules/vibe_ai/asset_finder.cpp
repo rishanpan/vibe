@@ -9,6 +9,7 @@
 #include "core/io/file_access.h"
 #include "core/io/http_client.h"
 #include "core/io/json.h"
+#include "modules/zip/zip_reader.h"
 #include "core/object/class_db.h"
 #include "core/os/os.h"
 
@@ -290,7 +291,7 @@ String VibeAssetFinder::_resolve_polyhaven_download_url(const String &p_id, cons
 Array VibeAssetFinder::_search_ambientcg(const String &p_query, int p_limit) {
 	Array out;
 	String q = p_query.uri_encode();
-	String url = "https://ambientcg.com/api/v2/full_json?q=" + q + "&type=Material&limit=" + itos(p_limit);
+	String url = "https://ambientcg.com/api/v2/full_json?q=" + q + "&type=Material&include=downloadData&limit=" + itos(p_limit);
 	HttpResponse r = _https_get(url);
 	if (r.status != 200 || r.body.is_empty()) {
 		return out;
@@ -315,14 +316,35 @@ Array VibeAssetFinder::_search_ambientcg(const String &p_query, int p_limit) {
 		if (id.is_empty()) {
 			continue;
 		}
-		String preview_url;
-		if (a.has("previewImage") && a["previewImage"].get_type() == Variant::DICTIONARY) {
-			Dictionary pi = a["previewImage"];
-			if (pi.has("512-JPG-FFFFFF")) {
-				preview_url = pi["512-JPG-FFFFFF"];
-			} else if (pi.has("256-JPG-FFFFFF")) {
-				preview_url = pi["256-JPG-FFFFFF"];
+		String zip_url;
+		if (a.has("downloadFolders") && a["downloadFolders"].get_type() == Variant::DICTIONARY) {
+			Dictionary df = a["downloadFolders"];
+			if (df.has("default") && df["default"].get_type() == Variant::DICTIONARY) {
+				Dictionary def_f = df["default"];
+				if (def_f.has("downloadFiletypeCategories") && def_f["downloadFiletypeCategories"].get_type() == Variant::DICTIONARY) {
+					Dictionary cats = def_f["downloadFiletypeCategories"];
+					if (cats.has("zip") && cats["zip"].get_type() == Variant::DICTIONARY) {
+						Dictionary zc = cats["zip"];
+						if (zc.has("downloads") && zc["downloads"].get_type() == Variant::ARRAY) {
+							Array dls = zc["downloads"];
+							for (int j = 0; j < dls.size(); j++) {
+								Dictionary d = dls[j];
+								String attr = String(d.get("attribute", ""));
+								if (attr == "1K-JPG" || (zip_url.is_empty() && attr == "2K-JPG")) {
+									zip_url = String(d.get("fullDownloadPath", ""));
+									if (attr == "1K-JPG") {
+										break;
+									}
+								}
+							}
+						}
+					}
+				}
 			}
+		}
+		if (zip_url.is_empty()) {
+			// Direct canonical ambientCG 1K-JPG zip endpoint
+			zip_url = "https://ambientcg.com/get?file=" + id + "_1K-JPG.zip";
 		}
 		Dictionary item;
 		item["id"] = id;
@@ -332,7 +354,7 @@ Array VibeAssetFinder::_search_ambientcg(const String &p_query, int p_limit) {
 		item["license"] = "CC0";
 		item["author"] = "ambientCG (Lennart Demes)";
 		item["source_url"] = a.get("shortLink", "https://ambientcg.com/view?id=" + id);
-		item["download_url"] = preview_url;
+		item["download_url"] = zip_url;
 		out.push_back(item);
 	}
 	return out;
@@ -524,23 +546,193 @@ Dictionary VibeAssetFinder::download_asset(
 	Dictionary out;
 	out["ok"] = false;
 
+	String slug = _af_slugify(p_id.is_empty() ? p_title : p_id);
+	String rel_dir = String("assets/online/") + _af_slugify(p_source) + "/" + slug;
+	String abs_dir = p_project_dir.path_join(rel_dir);
+	DirAccess::make_dir_recursive_absolute(abs_dir);
+
+	// CASE 1: Poly Haven full PBR texture set (albedo + normal + roughness + ao)
+	if (p_source == "polyhaven" && p_type == "texture") {
+		HttpResponse r_meta = _https_get("https://api.polyhaven.com/files/" + p_id);
+		if (r_meta.status != 200 || r_meta.body.is_empty()) {
+			out["error"] = "Poly Haven metadata fetch failed for " + p_id;
+			return out;
+		}
+		Ref<JSON> json;
+		json.instantiate();
+		if (json->parse(String::utf8((const char *)r_meta.body.ptr(), r_meta.body.size())) != OK || json->get_data().get_type() != Variant::DICTIONARY) {
+			out["error"] = "Invalid Poly Haven JSON";
+			return out;
+		}
+		Dictionary data = json->get_data();
+		auto pick_map_url = [&](const Vector<String> &p_keys) -> String {
+			for (const String &mk : p_keys) {
+				if (data.has(mk) && data[mk].get_type() == Variant::DICTIONARY) {
+					Dictionary md = data[mk];
+					for (const String &res : Vector<String>({ "1k", "2k" })) {
+						if (md.has(res) && md[res].get_type() == Variant::DICTIONARY) {
+							Dictionary rd = md[res];
+							for (const String &ext : Vector<String>({ "jpg", "png" })) {
+								if (rd.has(ext) && rd[ext].get_type() == Variant::DICTIONARY) {
+									Dictionary fd = rd[ext];
+									String u = fd.get("url", "");
+									if (!u.is_empty()) {
+										return u;
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+			return String();
+		};
+
+		Dictionary manifest;
+		int64_t total_bytes = 0;
+		struct MapSpec {
+			const char *slot;
+			Vector<String> keys;
+		};
+		Vector<MapSpec> specs;
+		specs.push_back({ "albedo", { "Diffuse", "col", "albedo", "BaseColor" } });
+		specs.push_back({ "normal", { "nor_gl", "Normal", "nor_dx" } });
+		specs.push_back({ "roughness", { "Rough", "roughness", "arm" } });
+		specs.push_back({ "ao", { "ao", "AO" } });
+
+		for (const MapSpec &sp : specs) {
+			String murl = pick_map_url(sp.keys);
+			if (murl.is_empty()) {
+				continue;
+			}
+			HttpResponse mr = _https_get(murl, Vector<String>(), 35000);
+			if (mr.status == 200 && !mr.body.is_empty()) {
+				String ext = murl.get_extension().to_lower();
+				if (ext.is_empty() || ext.length() > 5) {
+					ext = "jpg";
+				}
+				String fn = slug + "_" + String(sp.slot) + "." + ext;
+				Ref<FileAccess> fa = FileAccess::open(abs_dir.path_join(fn), FileAccess::WRITE);
+				if (fa.is_valid()) {
+					fa->store_buffer(mr.body);
+					total_bytes += mr.body.size();
+					manifest[String(sp.slot)] = "res://" + rel_dir + "/" + fn;
+				}
+			}
+		}
+
+		if (!manifest.has("albedo")) {
+			out["error"] = "No albedo texture found for Poly Haven " + p_id;
+			return out;
+		}
+		String man_res = "res://" + rel_dir + "/pbr_manifest.json";
+		Ref<FileAccess> mfa = FileAccess::open(abs_dir.path_join("pbr_manifest.json"), FileAccess::WRITE);
+		if (mfa.is_valid()) {
+			mfa->store_string(JSON::stringify(manifest, "\t"));
+		}
+		_append_credit(p_project_dir, p_title.is_empty() ? slug : p_title, p_source, p_author, p_license, p_source_url, man_res);
+
+		out["ok"] = true;
+		out["res_path"] = manifest["albedo"];
+		out["pbr_manifest"] = man_res;
+		out["maps"] = manifest;
+		out["bytes"] = total_bytes;
+		out["license"] = p_license;
+		out["credits_path"] = "res://CREDITS.md";
+		return out;
+	}
+
+	// CASE 2: ambientCG 1K-JPG ZIP download + built-in ZIPReader extraction!
 	String dl_url = p_download_url;
 	if (dl_url.is_empty() && p_source == "polyhaven") {
 		dl_url = _resolve_polyhaven_download_url(p_id, p_type);
 	}
-
+	if (dl_url.is_empty() && p_source == "ambientcg") {
+		dl_url = "https://ambientcg.com/get?file=" + p_id + "_1K-JPG.zip";
+	}
 	if (dl_url.is_empty()) {
-		out["error"] = "No direct download URL available for " + p_source + "/" + p_id + " (some sources like Sketchfab/Freesound require an API token or manual pack download).";
+		out["error"] = "No direct download URL available for " + p_source + "/" + p_id;
 		return out;
 	}
 
-	HttpResponse r = _https_get(dl_url, Vector<String>(), 35000);
+	HttpResponse r = _https_get(dl_url, Vector<String>(), 45000);
 	if (r.status != 200 || r.body.is_empty()) {
 		out["error"] = "Download failed (HTTP " + itos(r.status) + "): " + r.error;
 		return out;
 	}
 
-	String slug = _af_slugify(p_id.is_empty() ? p_title : p_id);
+	bool is_zip = dl_url.to_lower().contains(".zip") || (r.body.size() >= 4 && r.body[0] == 'P' && r.body[1] == 'K');
+	if (is_zip) {
+		String zip_abs = abs_dir.path_join(slug + ".zip");
+		{
+			Ref<FileAccess> zf = FileAccess::open(zip_abs, FileAccess::WRITE);
+			if (zf.is_null()) {
+				out["error"] = "Could not write zip " + zip_abs;
+				return out;
+			}
+			zf->store_buffer(r.body);
+		}
+		Ref<ZIPReader> zr;
+		zr.instantiate();
+		Dictionary manifest;
+		if (zr->open(zip_abs) == OK) {
+			PackedStringArray zfiles = zr->get_files();
+			for (int i = 0; i < zfiles.size(); i++) {
+				String fn = zfiles[i];
+				String fl = fn.to_lower();
+				if (!fl.ends_with(".jpg") && !fl.ends_with(".png")) {
+					continue;
+				}
+				String slot;
+				if (fl.contains("_color.")) {
+					slot = "albedo";
+				} else if (fl.contains("_normalgl.")) {
+					slot = "normal";
+				} else if (fl.contains("_roughness.")) {
+					slot = "roughness";
+				} else if (fl.contains("_ambientocclusion.")) {
+					slot = "ao";
+				} else if (fl.contains("_metalness.")) {
+					slot = "metallic";
+				} else {
+					continue;
+				}
+				PackedByteArray data = zr->read_file(fn, true);
+				if (!data.is_empty()) {
+					String out_fn = fn.get_file();
+					Ref<FileAccess> ef = FileAccess::open(abs_dir.path_join(out_fn), FileAccess::WRITE);
+					if (ef.is_valid()) {
+						ef->store_buffer(data);
+						manifest[slot] = "res://" + rel_dir + "/" + out_fn;
+					}
+				}
+			}
+			zr->close();
+		}
+		DirAccess::remove_absolute(zip_abs);
+
+		if (manifest.has("albedo")) {
+			String man_res = "res://" + rel_dir + "/pbr_manifest.json";
+			Ref<FileAccess> mfa = FileAccess::open(abs_dir.path_join("pbr_manifest.json"), FileAccess::WRITE);
+			if (mfa.is_valid()) {
+				mfa->store_string(JSON::stringify(manifest, "\t"));
+			}
+			_append_credit(p_project_dir, p_title.is_empty() ? slug : p_title, p_source, p_author, p_license, p_source_url, man_res);
+
+			out["ok"] = true;
+			out["res_path"] = manifest["albedo"];
+			out["pbr_manifest"] = man_res;
+			out["maps"] = manifest;
+			out["bytes"] = r.body.size();
+			out["license"] = p_license;
+			out["credits_path"] = "res://CREDITS.md";
+			return out;
+		}
+		out["error"] = "ZIP extracted no PBR maps for " + p_id;
+		return out;
+	}
+
+	// CASE 3: Single file (HDRI .hdr, single texture, etc.)
 	String ext = dl_url.get_extension().to_lower();
 	int qpos = ext.find("?");
 	if (qpos >= 0) {
@@ -549,15 +741,9 @@ Dictionary VibeAssetFinder::download_asset(
 	if (ext.is_empty() || ext.length() > 5) {
 		ext = (p_type == "hdri" || p_type == "sky") ? "hdr" : "jpg";
 	}
-
-	String rel_dir = String("assets/online/") + _af_slugify(p_source) + "/" + slug;
-	String abs_dir = p_project_dir.path_join(rel_dir);
-	DirAccess::make_dir_recursive_absolute(abs_dir);
-
 	String file_name = slug + "." + ext;
 	String abs_file = abs_dir.path_join(file_name);
 	String res_file = "res://" + rel_dir + "/" + file_name;
-
 	Ref<FileAccess> fa = FileAccess::open(abs_file, FileAccess::WRITE);
 	if (fa.is_null()) {
 		out["error"] = "Could not write " + abs_file;
@@ -567,7 +753,6 @@ Dictionary VibeAssetFinder::download_asset(
 	fa.unref();
 
 	_append_credit(p_project_dir, p_title.is_empty() ? slug : p_title, p_source, p_author, p_license, p_source_url, res_file);
-
 	out["ok"] = true;
 	out["res_path"] = res_file;
 	out["bytes"] = r.body.size();

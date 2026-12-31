@@ -22,8 +22,38 @@ VibeEditorToolBridge::VibeEditorToolBridge() {
 
 void VibeEditorToolBridge::set_project_root(const String &p_abs_path) {
 	project_root = p_abs_path.simplify_path();
-	while (project_root.ends_with("/") && project_root.length() > 1) {
+	if (project_root.ends_with("/") && project_root.length() > 1) {
 		project_root = project_root.substr(0, project_root.length() - 1);
+	}
+	if (project_root.is_empty()) {
+		return;
+	}
+	// Auto-install Vibe runtime kit (render presets, PBR loader, GLB loader, procedural spatial audio)
+	Vector<String> kit_dirs;
+	String exe_dir = OS::get_singleton()->get_executable_path().get_base_dir();
+	kit_dirs.push_back(exe_dir.path_join("sidecars/vibe_kit"));
+	kit_dirs.push_back(exe_dir.path_join("../sidecars/vibe_kit"));
+	kit_dirs.push_back("/workspace/vibe/sidecars/vibe_kit");
+	String src_kit;
+	for (const String &kd : kit_dirs) {
+		if (FileAccess::exists(kd.path_join("vibe_render_preset.gd"))) {
+			src_kit = kd;
+			break;
+		}
+	}
+	if (!src_kit.is_empty()) {
+		String dst_kit = project_root.path_join("vibe_kit");
+		DirAccess::make_dir_recursive_absolute(dst_kit);
+		const char *files[4] = { "vibe_render_preset.gd", "vibe_pbr.gd", "vibe_glb.gd", "vibe_audio.gd" };
+		for (int i = 0; i < 4; i++) {
+			String content = FileAccess::get_file_as_string(src_kit.path_join(files[i]));
+			if (!content.is_empty()) {
+				Ref<FileAccess> fa = FileAccess::open(dst_kit.path_join(files[i]), FileAccess::WRITE);
+				if (fa.is_valid()) {
+					fa->store_string(content);
+				}
+			}
+		}
 	}
 }
 

@@ -194,7 +194,13 @@ Dictionary VibeAgentOrchestrator::run_pipeline(const String &p_prompt, const Pac
 				"3. Handle WASD and Arrow keys directly via Input.is_key_pressed(KEY_W/A/S/D/UP/DOWN/LEFT/RIGHT) AND InputMap actions so controls always work.\n"
 				"4. Use generate_3d_asset(prompt, category, detail) to create hero 3D models (creature, palm tree, car, props) — load the returned glb_path at runtime with GLTFDocument.new().append_from_file(ProjectSettings.globalize_path(glb_path), state) + doc.generate_scene(state) so it never requires editor reimport!\n"
 				"5. Use search_online_assets + download_online_asset to fetch CC0 textures (.jpg/.png) or HDRIs (.hdr) from Poly Haven / ambientCG (auto-logged to CREDITS.md) — load downloaded images at runtime with Image.load_from_file(ProjectSettings.globalize_path(res_path)) -> ImageTexture.create_from_image(img) and assign to StandardMaterial3D.albedo_texture or PanoramaSkyMaterial.panorama!\n"
-				"6. Always call set_main_scene(\"res://main.tscn\") and validate_scripts() before finishing. Fix any script errors immediately."));
+				"6. USE THE PRE-INSTALLED VIBE KIT IN res://vibe_kit/ FOR HIGH VISUAL QUALITY:\n"
+				"   - Lighting/Environment: preload(\"res://vibe_kit/vibe_render_preset.gd\").apply(self, \"horror\" or \"sunny_beach\" or \"cinematic\", hdri_res_path) -> sets ACES tonemap, balanced exposure (no blown-out white!), SSAO, SSIL, Glow, volumetric fog, soft shadows, and HDRI sky.\n"
+				"   - Full PBR Materials: download_online_asset returns pbr_manifest (e.g. res://assets/online/.../pbr_manifest.json). Load it with preload(\"res://vibe_kit/vibe_pbr.gd\").load_material(pbr_manifest, Vector3(0.35, 0.35, 0.35)) -> applies albedo + normal + roughness + AO with world triplanar UVs! NEVER leave geometry untextured white!\n"
+				"   - Forgen 3D GLBs: load glb_path with preload(\"res://vibe_kit/vibe_glb.gd\").load_glb(glb_path) -> preserves baked PBR colors & boosts emissive eyes/lamps! Forgen GLBs are ALREADY upright Y-up standing on y=0 (do NOT rotate_x them sideways!).\n"
+				"   - Horror/Ambient Audio: preload(\"res://vibe_kit/vibe_audio.gd\").start_horror_ambience(self), .attach_entity_sound(entity), .play_footstep(self, sprinting), .play_heartbeat(self, urgency), .play_stinger(self) -> procedural reverb + 3D spatial sound with zero API key.\n"
+				"   - Navigation AI (for hunting entities): wrap level floor+walls in a NavigationRegion3D with a NavigationMesh, call nav_region.bake_navigation_mesh(false), and use NavigationAgent3D on the entity with PATROL / INVESTIGATE (sprint noise) / CHASE (line-of-sight raycast) / LOSE_TRACK states.\n"
+				"7. Split complex games into 3-5 short modular GDScript files (each 45-90 lines so tool-call JSON never truncates), always call set_main_scene(\"res://main.tscn\") and validate_scripts() before finishing."));
 
 		String builder_user = "Idea: " + p_prompt + "\n\nDesign:\n" + design_text;
 		if (!repair_feedback.is_empty()) {
@@ -303,7 +309,7 @@ Dictionary VibeAgentOrchestrator::run_pipeline(const String &p_prompt, const Pac
 		Dictionary files_res = bridge->list_files("res://");
 		Array check_msgs;
 		check_msgs.push_back(_msg("system",
-				"You are the Vibe Quality Checker. Evaluate whether the built Godot 4.8 game satisfies the user's idea, "
+				"You are the Vibe Visual & Gameplay Quality Checker. CRITICALLY inspect the attached playtest screenshots! You MUST set passed=false and give concrete fixes if you see ANY of: (1) blown-out white overexposure or unreadable pitch-black frames, (2) preview-sphere textures, stretched UVs, or untextured flat white primitives, (3) sideways/upside-down/floating 3D models, (4) invisible or unlit hero/entity/props, or (5) runtime/script errors. Evaluate whether the built Godot 4.8 game satisfies the user's idea, "
 				"runs without script/runtime errors, and meets visual & gameplay expectations. "
 				"Output ONLY valid JSON: {\"pass\": true|false, \"score\": 0-100, \"summary\": \"...\", \"fixes\": [\"...\"]}."));
 
