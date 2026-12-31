@@ -1,0 +1,15 @@
+Forgen
+Copyright (c) Forgen Contributors
+
+This product bundles compressed, watertight LOD derivatives of the following
+CC0 1.0 Universal (Public Domain) 3D base meshes (see THIRD_PARTY_ASSETS.md
+for exact source URLs and details):
+
+- MakeHuman Community Base Mesh (base.obj) — CC0 1.0 Universal
+  https://github.com/makehumancommunity/makehuman
+- Grab3D Arabian Horse, Golden Retriever, and Crow — CC0 1.0 Universal
+  (AI-assisted 3D models per Grab3D disclosure)
+  https://grab3d.com/models/animals/
+- Poly Haven Photoscanned Rocks & Cliffs (boulder_01, rock_07, rock_face_01,
+  namaqualand_cliff_01) — CC0 1.0 Universal
+  https://polyhaven.com/models

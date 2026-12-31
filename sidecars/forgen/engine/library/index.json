@@ -1,0 +1,3608 @@
+[
+  {
+    "id": "alpine-spine",
+    "title": "Alpine spine",
+    "prompt": "A rocky mountain ridge and a forest at the foot of the slopes.",
+    "category": "landscape",
+    "detail": "standard",
+    "tags": [
+      "mountain",
+      "hills",
+      "forest",
+      "terrain"
+    ],
+    "notes": "Perturb the ridge center along Y and plant a conifer belt on the shelf.",
+    "script": "seed = 21  # @param seed count 1..999 \"Seed\" step=1 group=\"Shape\"\nunits(\"m\")\n\nrangebody = mountain_ridge(30,56,10,seed)\n  | mat(\"stone\",color=(0.45,0.43,0.38),metallic=0,roughness=0.38) | group(\"alpine-spine/stone\")\nforest = pine_row(13,1.8,seed) | rot(0,0,90) | move(13,0,0.96)\n  | mat(\"pine\",color=(0.09,0.29,0.19),metallic=0,roughness=0.38) | group(\"alpine-spine/pine\")\nmeadow = box(3.94,29.94,1.38,at=(13,0,0.62))\n  | mat(\"moss\",color=(0.28,0.46,0.26),metallic=0,roughness=0.38) | group(\"alpine-spine/moss\")\n",
+    "parameters": [
+      {
+        "name": "seed",
+        "value": 21,
+        "unit": "count",
+        "min": 1,
+        "max": 999,
+        "step": 1,
+        "label": "Seed",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/alpine-spine.png",
+    "stats": {
+      "faces": 12443,
+      "tris": 12734,
+      "watertight": true,
+      "size": [
+        29.999999999999996,
+        29.999999999999996,
+        13.361996929746322
+      ],
+      "parts": 3
+    },
+    "units": "m"
+  },
+  {
+    "id": "amber-roadster",
+    "title": "Amber roadster",
+    "prompt": "Gold two-seat sports roadster with a low windscreen and exposed alloy rims.",
+    "category": "vehicle",
+    "detail": "ultra",
+    "tags": [
+      "roadster",
+      "gold",
+      "vehicle",
+      "wheels",
+      "sports car"
+    ],
+    "notes": "X forward, Z up. Adjust chassis dimensions together. Wheel clearances, steering track and axle contact follow the tire radius.",
+    "script": "wb = 2.55 # @param wb m 2.39..2.71 \"Wheelbase\" step=0.01 group=\"Chassis\"\ntrack = 1.59 # @param track m 1.51..1.67 \"Track width\" step=0.01 group=\"Chassis\"\nride = 0.115 # @param ride m 0.090..0.140 \"Ride height\" step=0.005 group=\"Chassis\"\nradius = 0.33 # @param radius m 0.32..0.34 \"Tire radius\" step=0.005 group=\"Wheels\"\nwing = 0 # @param wing count 0..1 \"Rear wing\" step=1 group=\"Aero\"\nunits(\"m\")\n# part body\nvehicle(style=\"roadster\",color=\"gold\",wheelbase=wb,track=track,radius=radius,ride=ride,spoiler=wing)",
+    "parameters": [
+      {
+        "name": "wb",
+        "value": 2.55,
+        "unit": "m",
+        "min": 2.39,
+        "max": 2.71,
+        "step": 0.01,
+        "label": "Wheelbase",
+        "group": "Chassis"
+      },
+      {
+        "name": "track",
+        "value": 1.59,
+        "unit": "m",
+        "min": 1.51,
+        "max": 1.67,
+        "step": 0.01,
+        "label": "Track width",
+        "group": "Chassis"
+      },
+      {
+        "name": "ride",
+        "value": 0.115,
+        "unit": "m",
+        "min": 0.09,
+        "max": 0.14,
+        "step": 0.005,
+        "label": "Ride height",
+        "group": "Chassis"
+      },
+      {
+        "name": "radius",
+        "value": 0.33,
+        "unit": "m",
+        "min": 0.32,
+        "max": 0.34,
+        "step": 0.005,
+        "label": "Tire radius",
+        "group": "Wheels"
+      },
+      {
+        "name": "wing",
+        "value": 0,
+        "unit": "count",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "label": "Rear wing",
+        "group": "Aero"
+      }
+    ],
+    "preview": "previews/amber-roadster.png",
+    "stats": {
+      "faces": 143234,
+      "tris": 253012,
+      "watertight": true,
+      "size": [
+        3.5822399999999996,
+        2.090796,
+        1.0725
+      ],
+      "parts": 67
+    },
+    "units": "m"
+  },
+  {
+    "id": "angle-cleat",
+    "title": "Angle cleat",
+    "prompt": "Give me an L bracket with two holes in each leaf and a web.",
+    "category": "mechanical",
+    "detail": "standard",
+    "tags": [
+      "brace",
+      "support",
+      "bracket"
+    ],
+    "notes": "Rotate the vertical cutters to follow the screw axes.",
+    "script": "rise = 47  # @param rise mm 40..75 \"Rise\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nfoot = box(56,40,5,z0=0) | bevel(vertical,2,3) | cut(cyl(3,10,at=[(i*17,-7,2) for i in [-1,1]]))\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"angle-cleat/steel\")\nback = box(56,5,rise,at=(0,17.5,5+rise/2)) | cut(cyl(3,12,axis=y,at=[(i*17,17,5+rise-9) for i in [-1,1]]))\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"angle-cleat/steel\")\nweb = extrude2d([(-14,5),(15,5),(15,36)],-2,2,plane=\"yz\")\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"angle-cleat/clay\")\n",
+    "parameters": [
+      {
+        "name": "rise",
+        "value": 47,
+        "unit": "mm",
+        "min": 40,
+        "max": 75,
+        "step": 1,
+        "label": "Rise",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/angle-cleat.png",
+    "stats": {
+      "faces": 613,
+      "tris": 616,
+      "watertight": true,
+      "size": [
+        56,
+        40,
+        52
+      ],
+      "parts": 3
+    },
+    "units": "mm"
+  },
+  {
+    "id": "ball-race",
+    "title": "Ball race",
+    "prompt": "Show an open ball bearing with polished balls between two races.",
+    "category": "mechanical",
+    "detail": "standard",
+    "tags": [
+      "bearing",
+      "balls",
+      "rolling",
+      "race"
+    ],
+    "notes": "Locate spheres on a constant pitch radius using radians.",
+    "script": "count = 12  # @param count count 6..14 \"Count\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nouter = standoff(30,24,10)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"ball-race/iron\")\ninner = standoff(16,10,10)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"ball-race/steel\")\nballs = sphere(4,at=[(20*cos(2*pi*i/count),20*sin(2*pi*i/count),5) for i in range(count)])\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"ball-race/brass\")\n",
+    "parameters": [
+      {
+        "name": "count",
+        "value": 12,
+        "unit": "count",
+        "min": 6,
+        "max": 14,
+        "step": 1,
+        "label": "Count",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/ball-race.png",
+    "stats": {
+      "faces": 7488,
+      "tris": 12160,
+      "watertight": true,
+      "size": [
+        60,
+        60,
+        10
+      ],
+      "parts": 3
+    },
+    "units": "mm"
+  },
+  {
+    "id": "banquet",
+    "title": "Banquet setting",
+    "prompt": "An oval walnut dining set with eight chairs, ceramic dishes and stemware.",
+    "category": "furniture",
+    "detail": "high",
+    "tags": [
+      "table",
+      "chairs",
+      "dining",
+      "oak"
+    ],
+    "notes": "An oval walnut dining set with eight chairs, ceramic dishes and stemware. Keep the material boundaries and named assemblies independently editable.",
+    "script": "span = 3.8 # @param span m 3.6..5 \"Table length\" step=0.1 group=\"Furniture\"\nunits(\"m\")\ntop = table(span,1.32,0.76) | color(0.48,0.29,0.16)\n_seat = chair(0.56,0.55,0.91) | color(0.32,0.41,0.39)\ninst(_seat,at=[(i*0.89,j*0.97,0) for i in [-1.5,-0.5,0.5,1.5] for j in [-1,1]],rot=[(0,0,90-90*j) for i in range(4) for j in [-1,1]],name=\"seats\")\n_dish = revolve([(0,0),(0.1,0),(0.15,0.026),(0.148,0.032),(0.09,0.012),(0,0.012)],segs=24*detail) | color(0.92,0.88,0.78)\ninst(_dish,at=[(i*0.89,j*0.42,0.76) for i in [-1.5,-0.5,0.5,1.5] for j in [-1,1]],name=\"plates\")\n_glass = revolve([(0,0),(0.04,0),(0.04,0.004),(0.005,0.012),(0.005,0.09),(0.05,0.13),(0.045,0.2),(0.041,0.2),(0.04,0.13),(0,0.1)],segs=24*detail) | mat(\"crystal\",color=(0.65,0.8,0.83),alpha=0.55)\ninst(_glass,at=[(i*0.89+0.21,j*0.38,0.76) for i in [-1.5,-0.5,0.5,1.5] for j in [-1,1]],name=\"glasses\")",
+    "parameters": [
+      {
+        "name": "span",
+        "value": 3.8,
+        "unit": "m",
+        "min": 3.6,
+        "max": 5,
+        "step": 0.1,
+        "label": "Table length",
+        "group": "Furniture"
+      }
+    ],
+    "preview": "previews/banquet.png",
+    "stats": {
+      "faces": 695,
+      "tris": 17596,
+      "watertight": true,
+      "size": [
+        3.8,
+        1.32,
+        0.76
+      ],
+      "parts": 1
+    },
+    "units": "m"
+  },
+  {
+    "id": "basalt-shore",
+    "title": "Basalt shore",
+    "prompt": "Create a steep sea cliff with dark boulders along the shoreline.",
+    "category": "landscape",
+    "detail": "standard",
+    "tags": [
+      "cliff",
+      "rocks",
+      "sea",
+      "landscape"
+    ],
+    "notes": "Use clamped noise for a sharp escarpment above a tide line.",
+    "script": "seed = 35  # @param seed count 1..999 \"Seed\" step=1 group=\"Shape\"\nunits(\"m\")\n\nbluff = cliff(26,52,7,seed)\n  | mat(\"stone\",color=(0.45,0.43,0.38),metallic=0,roughness=0.38) | group(\"basalt-shore/stone\")\nsea = water_plane(26.08,1.61,2.2)\n  | mat(\"water\",color=(0.13,0.47,0.59),metallic=0,roughness=0.38) | group(\"basalt-shore/water\")\nboulders = rock_bank(13,1.8,seed) | move(0,-5,1.65)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"basalt-shore/iron\")\n",
+    "parameters": [
+      {
+        "name": "seed",
+        "value": 35,
+        "unit": "count",
+        "min": 1,
+        "max": 999,
+        "step": 1,
+        "label": "Seed",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/basalt-shore.png",
+    "stats": {
+      "faces": 11654,
+      "tris": 11864,
+      "watertight": true,
+      "size": [
+        26.08,
+        26.08,
+        7.660651396535102
+      ],
+      "parts": 3
+    },
+    "units": "m"
+  },
+  {
+    "id": "bench-press",
+    "title": "Bench press",
+    "prompt": "A miniature two post arbor press with a central ram.",
+    "category": "assembly",
+    "detail": "standard",
+    "tags": [
+      "assembly",
+      "press",
+      "tool",
+      "workshop"
+    ],
+    "notes": "Locate the crossbar, ram and handle from the column height.",
+    "script": "height = 140  # @param height mm 110..180 \"Height\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nbase = mounting_plate(126,75,12,10,4)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"bench-press/iron\")\nposts = cyl(6,height,at=[(i*47,0,12+height/2) for i in [-1,1]])\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"bench-press/steel\")\nbridge = box(116,34,17,z0=height+12) | bevel(vertical,4)\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"bench-press/clay\")\nram = cyl(11,85,z0=height-34)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"bench-press/steel\")\nshoe = cyl(20,9,z0=height-43)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"bench-press/iron\")\nbar = cyl(3,72,axis=x,at=(0,0,height+46))\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"bench-press/brass\")\nanvil = cyl(27,14,z0=12) | bevel(top_rim,2)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"bench-press/steel\")\n",
+    "parameters": [
+      {
+        "name": "height",
+        "value": 140,
+        "unit": "mm",
+        "min": 110,
+        "max": 180,
+        "step": 1,
+        "label": "Height",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/bench-press.png",
+    "stats": {
+      "faces": 850,
+      "tris": 1440,
+      "watertight": true,
+      "size": [
+        125.99999999999999,
+        75,
+        191
+      ],
+      "parts": 7
+    },
+    "units": "mm"
+  },
+  {
+    "id": "brake-rotor",
+    "title": "Brake rotor",
+    "prompt": "Build a ventilated brake disc with two concentric bolt patterns.",
+    "category": "mechanical",
+    "detail": "standard",
+    "tags": [
+      "disc",
+      "rotor",
+      "brake",
+      "hub"
+    ],
+    "notes": "Separate the wheel stud pattern from the cooling perforations.",
+    "script": "count = 20  # @param count count 12..32 \"Count\" step=1 group=\"Shape\"\nunits(\"mm\")\n\ndisc = pipe(66,22,5,z0=0,segs=80) | cut(bolt_circle(count,58,3,5)) | cut(bolt_circle(5,31,3.5,5))\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"brake-rotor/steel\")\nhat = pipe(40,22,7,z0=5) | cut(bolt_circle(5,31,3.5,7) | move(0,0,5))\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"brake-rotor/iron\")\nring = pipe(25,22,2,z0=12)\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"brake-rotor/clay\")\n",
+    "parameters": [
+      {
+        "name": "count",
+        "value": 20,
+        "unit": "count",
+        "min": 12,
+        "max": 32,
+        "step": 1,
+        "label": "Count",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/brake-rotor.png",
+    "stats": {
+      "faces": 5256,
+      "tris": 5384,
+      "watertight": true,
+      "size": [
+        132,
+        132,
+        14
+      ],
+      "parts": 3
+    },
+    "units": "mm"
+  },
+  {
+    "id": "brass-desk-lamp",
+    "title": "Brass desk lamp",
+    "prompt": "A brass desk lamp with a weighted round base, a two-segment adjustable arm and a conical shade",
+    "category": "product",
+    "detail": "standard",
+    "tags": [
+      "lamp",
+      "desk",
+      "light",
+      "brass",
+      "adjustable",
+      "tube",
+      "hinge"
+    ],
+    "notes": "Join overlapping base solids with union, leave moving parts separate, and sweep the cable through long segments with clearance for miter joints. Apply materials after geometry.",
+    "script": "base_r = 78  # @param base_r mm 65..100 \"Base radius\" step=1 group=\"Base\"\nreach = 125  # @param reach mm 100..150 \"Reach\" step=1 group=\"Arm\"\nshade_r = 61  # @param shade_r mm 50..72 \"Shade radius\" step=1 group=\"Shade\"\nunits(\"mm\")\n\nbase = union([cyl(base_r,16,z0=0),cyl(base_r-7,9,z0=15)]) | mat(\"brass\",color=(0.78,0.49,0.18),metallic=0.86,roughness=0.33) | group(\"lamp/foot\")\nrim = pipe(base_r+0.6,base_r-1,4,z0=5) | mat(\"bronze\",color=(0.28,0.15,0.06),metallic=0.7) | group(\"lamp/foot\")\nsocket = cyl(18,34,z0=24) | mat(\"brass\",color=(0.78,0.49,0.18),metallic=0.86) | group(\"lamp/foot\")\nlower = tube([(0,0,54),(-84,0,222)],r=7) | mat(\"brass\",color=(0.78,0.49,0.18),metallic=0.86) | group(\"lamp/arm\")\nupper = tube([(-84,0,222),(reach,0,292)],r=7) | mat(\"brass\",color=(0.78,0.49,0.18),metallic=0.86) | group(\"lamp/arm\")\ncable = tube([(0,0,52),(-96,0,225),(reach,0,304),(reach,0,250)],r=2) | mat(\"braid\",color=(0.08,0.07,0.06)) | group(\"lamp/arm\")\nhinge = cyl(15,24,axis=y,at=[(0,0,54),(-84,0,222),(reach,0,292)]) | mat(\"bronze\",color=(0.28,0.15,0.06),metallic=0.7) | group(\"lamp/joints\")\nnut = cyl(8,29,axis=y,at=[(0,0,54),(-84,0,222),(reach,0,292)]) | mat(\"brass\",color=(0.78,0.49,0.18),metallic=0.86) | group(\"lamp/joints\")\nneck = cyl(16,38,at=(reach,0,269)) | mat(\"bronze\",color=(0.28,0.15,0.06),metallic=0.7) | group(\"lamp/head\")\nshade = cone(shade_r,19,73,z0=182) | cut(cone(shade_r-1,17,73,z0=180)) | move(reach,0,0) | mat(\"brass\",color=(0.78,0.49,0.18),metallic=0.86,roughness=0.31) | group(\"lamp/head\")\nbulb = sphere(23,at=(reach,0,201)) | mat(\"opal\",color=(1,0.91,0.71)) | group(\"lamp/head\")\n",
+    "parameters": [
+      {
+        "name": "base_r",
+        "value": 78,
+        "unit": "mm",
+        "min": 65,
+        "max": 100,
+        "step": 1,
+        "label": "Base radius",
+        "group": "Base"
+      },
+      {
+        "name": "reach",
+        "value": 125,
+        "unit": "mm",
+        "min": 100,
+        "max": 150,
+        "step": 1,
+        "label": "Reach",
+        "group": "Arm"
+      },
+      {
+        "name": "shade_r",
+        "value": 61,
+        "unit": "mm",
+        "min": 50,
+        "max": 72,
+        "step": 1,
+        "label": "Shade radius",
+        "group": "Shade"
+      }
+    ],
+    "preview": "previews/brass-desk-lamp.png",
+    "stats": {
+      "faces": 1482,
+      "tris": 2892,
+      "watertight": true,
+      "size": [
+        285,
+        157.2,
+        307
+      ],
+      "parts": 11
+    },
+    "units": "mm"
+  },
+  {
+    "id": "cable-spool",
+    "title": "Cable spool",
+    "prompt": "A bobbin with perforated end plates and a tubular core.",
+    "category": "mechanical",
+    "detail": "standard",
+    "tags": [
+      "spool",
+      "winding",
+      "reel",
+      "cable"
+    ],
+    "notes": "Offset a repeated flange cut along the height of the barrel.",
+    "script": "length = 45  # @param length mm 25..80 \"Length\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nlower = pipe(32,6,3,z0=0) | cut(bolt_circle(8,23,5,3))\n  | mat(\"moss\",color=(0.28,0.46,0.26),metallic=0,roughness=0.38) | group(\"cable-spool/moss\")\ndrum = pipe(15,6,length,z0=3)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"cable-spool/steel\")\nupper = pipe(32,6,3,z0=0) | cut(bolt_circle(8,23,5,3)) | move(0,0,length+3)\n  | mat(\"moss\",color=(0.28,0.46,0.26),metallic=0,roughness=0.38) | group(\"cable-spool/moss\")\nboss = standoff(10,6,3) | move(0,0,length+6)\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"cable-spool/brass\")\n",
+    "parameters": [
+      {
+        "name": "length",
+        "value": 45,
+        "unit": "mm",
+        "min": 25,
+        "max": 80,
+        "step": 1,
+        "label": "Length",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/cable-spool.png",
+    "stats": {
+      "faces": 3232,
+      "tris": 3456,
+      "watertight": true,
+      "size": [
+        64,
+        64,
+        54
+      ],
+      "parts": 4
+    },
+    "units": "mm"
+  },
+  {
+    "id": "caldera-lake",
+    "title": "Caldera lake",
+    "prompt": "A tundra lake lies in a volcanic crater below a broken rim.",
+    "category": "landscape",
+    "detail": "high",
+    "tags": [
+      "crater",
+      "tundra",
+      "terrain",
+      "erosion"
+    ],
+    "notes": "A tundra lake lies in a volcanic crater below a broken rim. Keep the material boundaries and named assemblies independently editable.",
+    "script": "extent = 120 # @param extent m 80..400 \"Site width\" step=5 group=\"Terrain\"\nrelief = 23 # @param relief m 5..50 \"Relief\" step=1 group=\"Terrain\"\nseed = 64 # @param seed count 0..10000 \"Noise seed\" step=1 group=\"Terrain\"\nwarp = 0.16 # @param warp ratio 0..0.6 \"Domain warp\" step=0.01 group=\"Terrain\"\nerosion = 0.8 # @param erosion ratio 0..1 \"Erosion\" step=0.05 group=\"Terrain\"\nlevel = 5 # @param level m 0..16 \"Water level\" step=0.25 group=\"Water\"\ndensity = 0.9 # @param density ratio 0..1 \"Ground cover\" step=0.05 group=\"Biomes\"\nunits(\"m\")\nlandscape(size=extent,height=relief,seed=seed,warp=warp,erosion=erosion,shape=\"crater\",palette=\"tundra\",lake=level,river=0,scatter=density)",
+    "parameters": [
+      {
+        "name": "extent",
+        "value": 120,
+        "unit": "m",
+        "min": 80,
+        "max": 400,
+        "step": 5,
+        "label": "Site width",
+        "group": "Terrain"
+      },
+      {
+        "name": "relief",
+        "value": 23,
+        "unit": "m",
+        "min": 5,
+        "max": 50,
+        "step": 1,
+        "label": "Relief",
+        "group": "Terrain"
+      },
+      {
+        "name": "seed",
+        "value": 64,
+        "unit": "count",
+        "min": 0,
+        "max": 10000,
+        "step": 1,
+        "label": "Noise seed",
+        "group": "Terrain"
+      },
+      {
+        "name": "warp",
+        "value": 0.16,
+        "unit": "ratio",
+        "min": 0,
+        "max": 0.6,
+        "step": 0.01,
+        "label": "Domain warp",
+        "group": "Terrain"
+      },
+      {
+        "name": "erosion",
+        "value": 0.8,
+        "unit": "ratio",
+        "min": 0,
+        "max": 1,
+        "step": 0.05,
+        "label": "Erosion",
+        "group": "Terrain"
+      },
+      {
+        "name": "level",
+        "value": 5,
+        "unit": "m",
+        "min": 0,
+        "max": 16,
+        "step": 0.25,
+        "label": "Water level",
+        "group": "Water"
+      },
+      {
+        "name": "density",
+        "value": 0.9,
+        "unit": "ratio",
+        "min": 0,
+        "max": 1,
+        "step": 0.05,
+        "label": "Ground cover",
+        "group": "Biomes"
+      }
+    ],
+    "preview": "previews/caldera-lake.png",
+    "stats": {
+      "faces": 205044,
+      "tris": 225760,
+      "watertight": true,
+      "size": [
+        120.00000002328767,
+        120.00000002328767,
+        22.327316200000002
+      ],
+      "parts": 5
+    },
+    "units": "m"
+  },
+  {
+    "id": "canal-crossing",
+    "title": "Canal crossing",
+    "prompt": "A simple road bridge on piers with rails and a blue canal.",
+    "category": "architecture",
+    "detail": "standard",
+    "tags": [
+      "bridge",
+      "canal",
+      "architecture",
+      "crossing"
+    ],
+    "notes": "Distribute piers along the span while keeping edge setbacks fixed.",
+    "script": "span = 18  # @param span m 12..24 \"Span\" step=0.1 group=\"Shape\"\nunits(\"m\")\n\nwater = water_plane(span,0,0.3)\n  | mat(\"water\",color=(0.13,0.47,0.59),metallic=0,roughness=0.38) | group(\"canal-crossing/water\")\npiers = box(0.9,4,3.1,at=[(i*span*0.21,0,1.55) for i in [-2,-1,0,1,2]]) | bevel(vertical,0.32,3)\n  | mat(\"stone\",color=(0.45,0.43,0.38),metallic=0,roughness=0.38) | group(\"canal-crossing/stone\")\nroad = box(span,4.8,0.45,z0=3.1)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"canal-crossing/iron\")\nrails = box(span,0.12,0.15,at=[(0,i*2.3,4.48) for i in [-1,1]])\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"canal-crossing/clay\")\nposts = cyl(0.06,0.92,at=[(span*(j/16-0.5),i*2.3,4) for i in [-1,1] for j in range(17)])\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"canal-crossing/clay\")\n",
+    "parameters": [
+      {
+        "name": "span",
+        "value": 18,
+        "unit": "m",
+        "min": 12,
+        "max": 24,
+        "step": 0.1,
+        "label": "Span",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/canal-crossing.png",
+    "stats": {
+      "faces": 1270,
+      "tris": 4564,
+      "watertight": true,
+      "size": [
+        18.12,
+        18,
+        4.855
+      ],
+      "parts": 5
+    },
+    "units": "m"
+  },
+  {
+    "id": "cargo-pickup",
+    "title": "Cargo pickup",
+    "prompt": "A toy pickup truck with an open load bed and chunky wheels.",
+    "category": "vehicle",
+    "detail": "standard",
+    "tags": [
+      "truck",
+      "car",
+      "vehicle",
+      "pickup"
+    ],
+    "notes": "Set wheel centers from wheelbase and place a hollow cargo tub aft.",
+    "script": "wheelbase = 3  # @param wheelbase m 2.8..3.4 \"Wheelbase\" step=0.1 group=\"Shape\"\nunits(\"m\")\n\ntires = cyl(0.43,0.31,axis=y,at=[(i*wheelbase/2,j*0.91,0.43) for i in [-1,1] for j in [-1,1]])\n  | mat(\"rubber\",color=(0.055,0.064,0.07),metallic=0,roughness=0.38) | group(\"cargo-pickup/rubber\")\nhubs = cyl(0.23,0.33,axis=y,at=[(i*wheelbase/2,j*0.91,0.43) for i in [-1,1] for j in [-1,1]])\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"cargo-pickup/steel\")\nbody = box(4.6,1.65,0.56,z0=0.54) | bevel(all,0.12,3)\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"cargo-pickup/clay\")\ncab = box(1.58,1.6,0.85,at=(0.56,0,1.52)) | bevel(top_rim,0.2,3)\n  | mat(\"glass\",color=(0.32,0.68,0.76),metallic=0,roughness=0.38) | group(\"cargo-pickup/glass\")\nroof = box(1.42,1.48,0.1,at=(0.56,0,1.96)) | bevel(all,0.04)\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"cargo-pickup/clay\")\nbed = enclosure(2.24,1.62,0.58,0.1) | move(-1.14,0,1.08)\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"cargo-pickup/clay\")\nlights = box(0.09,0.38,0.19,at=[(2.3,i*0.52,0.86) for i in [-1,1]])\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"cargo-pickup/ivory\")\n",
+    "parameters": [
+      {
+        "name": "wheelbase",
+        "value": 3,
+        "unit": "m",
+        "min": 2.8,
+        "max": 3.4,
+        "step": 0.1,
+        "label": "Wheelbase",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/cargo-pickup.png",
+    "stats": {
+      "faces": 534,
+      "tris": 1344,
+      "watertight": true,
+      "size": [
+        4.645,
+        2.1500000000000004,
+        2.01
+      ],
+      "parts": 7
+    },
+    "units": "m"
+  },
+  {
+    "id": "caster-fork",
+    "title": "Caster fork",
+    "prompt": "Model a swivel caster with a red wheel and exposed axle.",
+    "category": "assembly",
+    "detail": "standard",
+    "tags": [
+      "assembly",
+      "caster",
+      "wheel",
+      "trolley"
+    ],
+    "notes": "Center the tread and spacers between parallel fork plates.",
+    "script": "radius = 38  # @param radius mm 28..44 \"Radius\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nwheel = pipe(radius,20,26) | rot(90,0,0) | move(0,0,radius)\n  | mat(\"red\",color=(0.68,0.08,0.04),metallic=0,roughness=0.38) | group(\"caster-fork/red\")\nhub = pipe(20,6,28) | rot(90,0,0) | move(0,0,radius)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"caster-fork/iron\")\naxle = cyl(6,52,axis=y,at=(0,0,radius))\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"caster-fork/steel\")\nfork = box(32,5,radius+21,at=[(0,i*19,1.5*radius+1.5) for i in [-1,1]]) | bevel(vertical,2)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"caster-fork/steel\")\ncrown = box(32,43,6,z0=2*radius+12)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"caster-fork/iron\")\npivot = cyl(14,12,z0=2*radius+18)\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"caster-fork/brass\")\nplate = mounting_plate(64,54,5,7,3) | move(0,0,2*radius+30)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"caster-fork/steel\")\n",
+    "parameters": [
+      {
+        "name": "radius",
+        "value": 38,
+        "unit": "mm",
+        "min": 28,
+        "max": 44,
+        "step": 1,
+        "label": "Radius",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/caster-fork.png",
+    "stats": {
+      "faces": 954,
+      "tris": 1432,
+      "watertight": true,
+      "size": [
+        76,
+        54,
+        111
+      ],
+      "parts": 7
+    },
+    "units": "mm"
+  },
+  {
+    "id": "chess-rook",
+    "title": "Chess rook",
+    "prompt": "A tournament rook with a heavy foot and crenellated crown.",
+    "category": "prop",
+    "detail": "standard",
+    "tags": [
+      "chess",
+      "castle",
+      "rook",
+      "game"
+    ],
+    "notes": "Carve battlements with perpendicular slots across a turned blank.",
+    "script": "height = 54  # @param height mm 42..72 \"Height\" step=1 group=\"Shape\"\nunits(\"mm\")\n\ntower = revolve([(0,0),(19,0),(19,5),(14,9),(12,13),(9,height-12),(15,height-10),(15,height),(0,height)]) | cut(box(6,40,10,z0=height-6)) | cut(box(40,6,10,z0=height-6))\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"chess-rook/ivory\")\nband = torus(12,1.5,at=(0,0,13))\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"chess-rook/brass\")\nfelt = cyl(17,2,z0=-2)\n  | mat(\"pine\",color=(0.09,0.29,0.19),metallic=0,roughness=0.38) | group(\"chess-rook/pine\")\n",
+    "parameters": [
+      {
+        "name": "height",
+        "value": 54,
+        "unit": "mm",
+        "min": 42,
+        "max": 72,
+        "step": 1,
+        "label": "Height",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/chess-rook.png",
+    "stats": {
+      "faces": 932,
+      "tris": 1680,
+      "watertight": true,
+      "size": [
+        38,
+        38,
+        56
+      ],
+      "parts": 3
+    },
+    "units": "mm"
+  },
+  {
+    "id": "cirque",
+    "title": "Glacial cirque",
+    "prompt": "An alpine watershed with a cascading river, pine groves and snowy ridges.",
+    "category": "landscape",
+    "detail": "ultra",
+    "tags": [
+      "mountains",
+      "alpine",
+      "terrain",
+      "erosion"
+    ],
+    "notes": "An alpine watershed with a cascading river, pine groves and snowy ridges. Keep the material boundaries and named assemblies independently editable.",
+    "script": "extent = 120 # @param extent m 80..400 \"Site width\" step=5 group=\"Terrain\"\nrelief = 25 # @param relief m 5..50 \"Relief\" step=1 group=\"Terrain\"\nseed = 8 # @param seed count 0..10000 \"Noise seed\" step=1 group=\"Terrain\"\nwarp = 0.16 # @param warp ratio 0..0.6 \"Domain warp\" step=0.01 group=\"Terrain\"\nerosion = 0.8 # @param erosion ratio 0..1 \"Erosion\" step=0.05 group=\"Terrain\"\nlevel = 5 # @param level m 0..16 \"Water level\" step=0.25 group=\"Water\"\ndensity = 0.9 # @param density ratio 0..1 \"Ground cover\" step=0.05 group=\"Biomes\"\nunits(\"m\")\nlandscape(size=extent,height=relief,seed=seed,warp=warp,erosion=erosion,shape=\"mountains\",palette=\"alpine\",sea=level,river=1,scatter=density)",
+    "parameters": [
+      {
+        "name": "extent",
+        "value": 120,
+        "unit": "m",
+        "min": 80,
+        "max": 400,
+        "step": 5,
+        "label": "Site width",
+        "group": "Terrain"
+      },
+      {
+        "name": "relief",
+        "value": 25,
+        "unit": "m",
+        "min": 5,
+        "max": 50,
+        "step": 1,
+        "label": "Relief",
+        "group": "Terrain"
+      },
+      {
+        "name": "seed",
+        "value": 8,
+        "unit": "count",
+        "min": 0,
+        "max": 10000,
+        "step": 1,
+        "label": "Noise seed",
+        "group": "Terrain"
+      },
+      {
+        "name": "warp",
+        "value": 0.16,
+        "unit": "ratio",
+        "min": 0,
+        "max": 0.6,
+        "step": 0.01,
+        "label": "Domain warp",
+        "group": "Terrain"
+      },
+      {
+        "name": "erosion",
+        "value": 0.8,
+        "unit": "ratio",
+        "min": 0,
+        "max": 1,
+        "step": 0.05,
+        "label": "Erosion",
+        "group": "Terrain"
+      },
+      {
+        "name": "level",
+        "value": 5,
+        "unit": "m",
+        "min": 0,
+        "max": 16,
+        "step": 0.25,
+        "label": "Water level",
+        "group": "Water"
+      },
+      {
+        "name": "density",
+        "value": 0.9,
+        "unit": "ratio",
+        "min": 0,
+        "max": 1,
+        "step": 0.05,
+        "label": "Ground cover",
+        "group": "Biomes"
+      }
+    ],
+    "preview": "previews/cirque.png",
+    "stats": {
+      "faces": 385004,
+      "tris": 424836,
+      "watertight": true,
+      "size": [
+        120.0000000407767,
+        120.0000000407767,
+        26.5046832
+      ],
+      "parts": 6
+    },
+    "units": "m"
+  },
+  {
+    "id": "city-shuttle",
+    "title": "City shuttle",
+    "prompt": "Model a small electric bus with a long window band.",
+    "category": "vehicle",
+    "detail": "standard",
+    "tags": [
+      "bus",
+      "vehicle",
+      "shuttle",
+      "van"
+    ],
+    "notes": "Wrap the cabin with a dark belt and rhythmically spaced mullions.",
+    "script": "wheelbase = 3.8  # @param wheelbase m 3.1..4.1 \"Wheelbase\" step=0.1 group=\"Shape\"\nunits(\"m\")\n\ntires = cyl(0.43,0.31,axis=y,at=[(i*wheelbase/2,j*0.91,0.43) for i in [-1,1] for j in [-1,1]])\n  | mat(\"rubber\",color=(0.055,0.064,0.07),metallic=0,roughness=0.38) | group(\"city-shuttle/rubber\")\nhubs = cyl(0.23,0.33,axis=y,at=[(i*wheelbase/2,j*0.91,0.43) for i in [-1,1] for j in [-1,1]])\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"city-shuttle/steel\")\nbody = box(5.6,1.78,0.94,z0=0.45) | bevel(all,0.14,3)\n  | mat(\"moss\",color=(0.28,0.46,0.26),metallic=0,roughness=0.38) | group(\"city-shuttle/moss\")\nwindows = box(5.54,1.75,1,z0=1.39) | bevel(vertical,0.19,4)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"city-shuttle/iron\")\npillars = box(0.07,1.77,1,at=[(i*0.82,0,1.89) for i in range(6)]) | move(-2.05,0,0)\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"city-shuttle/ivory\")\nroof = box(5.6,1.78,0.22,z0=2.39) | bevel(all,0.09,3)\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"city-shuttle/ivory\")\nvent = box(2,1.2,0.18,z0=2.61) | bevel(all,0.06)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"city-shuttle/steel\")\n",
+    "parameters": [
+      {
+        "name": "wheelbase",
+        "value": 3.8,
+        "unit": "m",
+        "min": 3.1,
+        "max": 4.1,
+        "step": 0.1,
+        "label": "Wheelbase",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/city-shuttle.png",
+    "stats": {
+      "faces": 584,
+      "tris": 1496,
+      "watertight": true,
+      "size": [
+        5.6,
+        2.1500000000000004,
+        2.7899999999999996
+      ],
+      "parts": 7
+    },
+    "units": "m"
+  },
+  {
+    "id": "cobalt-tourer",
+    "title": "Cobalt grand tourer",
+    "prompt": "Long-wheelbase blue sports coupe with a fastback roof and twin exhausts.",
+    "category": "vehicle",
+    "detail": "ultra",
+    "tags": [
+      "gt",
+      "blue",
+      "vehicle",
+      "wheels",
+      "sports car"
+    ],
+    "notes": "X forward, Z up. Adjust chassis dimensions together. Wheel clearances, steering track and axle contact follow the tire radius.",
+    "script": "wb = 2.94 # @param wb m 2.78..3.10 \"Wheelbase\" step=0.01 group=\"Chassis\"\ntrack = 1.69 # @param track m 1.61..1.77 \"Track width\" step=0.01 group=\"Chassis\"\nride = 0.14 # @param ride m 0.115..0.165 \"Ride height\" step=0.005 group=\"Chassis\"\nradius = 0.36 # @param radius m 0.35..0.37 \"Tire radius\" step=0.005 group=\"Wheels\"\nwing = 0 # @param wing count 0..1 \"Rear wing\" step=1 group=\"Aero\"\nunits(\"m\")\n# part body\nvehicle(style=\"gt\",color=\"blue\",wheelbase=wb,track=track,radius=radius,ride=ride,spoiler=wing)",
+    "parameters": [
+      {
+        "name": "wb",
+        "value": 2.94,
+        "unit": "m",
+        "min": 2.78,
+        "max": 3.1,
+        "step": 0.01,
+        "label": "Wheelbase",
+        "group": "Chassis"
+      },
+      {
+        "name": "track",
+        "value": 1.69,
+        "unit": "m",
+        "min": 1.61,
+        "max": 1.77,
+        "step": 0.01,
+        "label": "Track width",
+        "group": "Chassis"
+      },
+      {
+        "name": "ride",
+        "value": 0.14,
+        "unit": "m",
+        "min": 0.115,
+        "max": 0.165,
+        "step": 0.005,
+        "label": "Ride height",
+        "group": "Chassis"
+      },
+      {
+        "name": "radius",
+        "value": 0.36,
+        "unit": "m",
+        "min": 0.35,
+        "max": 0.37,
+        "step": 0.005,
+        "label": "Tire radius",
+        "group": "Wheels"
+      },
+      {
+        "name": "wing",
+        "value": 0,
+        "unit": "count",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "label": "Rear wing",
+        "group": "Aero"
+      }
+    ],
+    "preview": "previews/cobalt-tourer.png",
+    "stats": {
+      "faces": 143266,
+      "tris": 253164,
+      "watertight": true,
+      "size": [
+        4.35408,
+        2.231512,
+        1.4058
+      ],
+      "parts": 68
+    },
+    "units": "m"
+  },
+  {
+    "id": "compound-gear",
+    "title": "Compound gear",
+    "prompt": "Stack a small pinion on a large driven wheel.",
+    "category": "gear-mechanism",
+    "detail": "standard",
+    "tags": [
+      "gear",
+      "compound",
+      "reduction",
+      "gearbox"
+    ],
+    "notes": "Keep the shaft bores coaxial while changing the reduction ratio.",
+    "script": "teeth = 38  # @param teeth count 30..50 \"Teeth\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nlarge = gear(teeth,m=2,h=6,bore=5)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"compound-gear/iron\")\nsmall = gear(16,m=2,h=9,bore=5) | move(0,0,7.5)\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"compound-gear/brass\")\ncollar = standoff(9,5,3) | move(0,0,12)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"compound-gear/steel\")\n",
+    "parameters": [
+      {
+        "name": "teeth",
+        "value": 38,
+        "unit": "count",
+        "min": 30,
+        "max": 50,
+        "step": 1,
+        "label": "Teeth",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/compound-gear.png",
+    "stats": {
+      "faces": 2360,
+      "tris": 3168,
+      "watertight": true,
+      "size": [
+        80,
+        79.83207649476074,
+        18
+      ],
+      "parts": 3
+    },
+    "units": "mm"
+  },
+  {
+    "id": "control-dial",
+    "title": "Control dial",
+    "prompt": "A fluted rotary knob with an index notch and contrasting center.",
+    "category": "mechanical",
+    "detail": "standard",
+    "tags": [
+      "knob",
+      "dial",
+      "control",
+      "encoder"
+    ],
+    "notes": "Subtract a ring of shallow finger scallops from the circumference.",
+    "script": "count = 18  # @param count count 10..22 \"Count\" step=1 group=\"Shape\"\nunits(\"mm\")\n\ngrip = cyl(22,17,z0=0,segs=64) | cut(bolt_circle(count,23,2.6,17))\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"control-dial/iron\")\ncap = cyl(18,2,z0=17) | bevel(top_rim,0.6,2)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"control-dial/steel\")\nindex = box(2,9,0.7,at=(0,12,19.35)) | bevel(vertical,0.5)\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"control-dial/clay\")\n",
+    "parameters": [
+      {
+        "name": "count",
+        "value": 18,
+        "unit": "count",
+        "min": 10,
+        "max": 22,
+        "step": 1,
+        "label": "Count",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/control-dial.png",
+    "stats": {
+      "faces": 1176,
+      "tris": 1348,
+      "watertight": true,
+      "size": [
+        43.73689054571424,
+        44,
+        19.700000000000003
+      ],
+      "parts": 3
+    },
+    "units": "mm"
+  },
+  {
+    "id": "court-loggia",
+    "title": "Court loggia",
+    "prompt": "A limestone courtyard with two rows of columns, copper canopies, planters and benches.",
+    "category": "architecture",
+    "detail": "high",
+    "tags": [
+      "plaza",
+      "courtyard",
+      "columns",
+      "benches"
+    ],
+    "notes": "A limestone courtyard with two rows of columns, copper canopies, planters and benches. Keep the material boundaries and named assemblies independently editable.",
+    "script": "span = 12 # @param span m 10..16 \"Court width\" step=0.5 group=\"Layout\"\nunits(\"m\")\npaving = ground_slab(span,10,0.28) | color(0.68,0.62,0.5)\n_pier = column(0.21,3.4) | color(0.87,0.81,0.68)\ninst(_pier,at=[(i*2.2,j,0) for i in [-2,-1,0,1,2] for j in [-4,-2.4,2.4,4]],name=\"piers\")\nroofs = box(span,2.5,0.3,at=[(0,i*3.2,3.55) for i in [-1,1]]) | bevel(all,0.09,detail) | color(0.36,0.46,0.36)\n_bench = table(1.8,0.52,0.46) | color(0.52,0.27,0.11)\ninst(_bench,at=[(i*2.2,j*3.2,0) for i in [-1,0,1] for j in [-1,1]],name=\"benches\")\n_planter = plant(0.36,1.32) | color(0.23,0.41,0.18)\ninst(_planter,at=[(i*4.4,j*1.4,0) for i in [-1,1] for j in [-1,1]],name=\"planters\")",
+    "parameters": [
+      {
+        "name": "span",
+        "value": 12,
+        "unit": "m",
+        "min": 10,
+        "max": 16,
+        "step": 0.5,
+        "label": "Court width",
+        "group": "Layout"
+      }
+    ],
+    "preview": "previews/court-loggia.png",
+    "stats": {
+      "faces": 290,
+      "tris": 14624,
+      "watertight": true,
+      "size": [
+        12,
+        10,
+        3.9799999999999995
+      ],
+      "parts": 2
+    },
+    "units": "m"
+  },
+  {
+    "id": "crank-wheel",
+    "title": "Crank wheel",
+    "prompt": "Make an eccentric crank drive with an offset pin.",
+    "category": "gear-mechanism",
+    "detail": "standard",
+    "tags": [
+      "crank",
+      "linkage",
+      "eccentric",
+      "wheel"
+    ],
+    "notes": "Position a crankpin and end retainer relative to the throw.",
+    "script": "throw = 22  # @param throw mm 15..27 \"Throw\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nwheel = gear(34,m=2,h=6,bore=5)\n  | mat(\"moss\",color=(0.28,0.46,0.26),metallic=0,roughness=0.38) | group(\"crank-wheel/moss\")\nbush = standoff(9,5,4) | move(0,0,3)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"crank-wheel/steel\")\npin = cyl(4,15,at=(throw,0,10.5))\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"crank-wheel/brass\")\nstop = cyl(6,2,at=(throw,0,19)) | bevel(top_rim,0.5)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"crank-wheel/iron\")\n",
+    "parameters": [
+      {
+        "name": "throw",
+        "value": 22,
+        "unit": "mm",
+        "min": 15,
+        "max": 27,
+        "step": 1,
+        "label": "Throw",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/crank-wheel.png",
+    "stats": {
+      "faces": 1644,
+      "tris": 2392,
+      "watertight": true,
+      "size": [
+        72,
+        71.80932047806435,
+        23
+      ],
+      "parts": 4
+    },
+    "units": "mm"
+  },
+  {
+    "id": "desk-clock",
+    "title": "Desk clock",
+    "prompt": "A round analog clock on a small rectangular stand.",
+    "category": "product",
+    "detail": "standard",
+    "tags": [
+      "clock",
+      "time",
+      "dial"
+    ],
+    "notes": "Use radial tick positions and rotate the face toward the viewer.",
+    "script": "radius = 65  # @param radius mm 55..86 \"Radius\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nshellbody = cyl(radius,30,axis=y,at=(0,0,radius+6))\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"desk-clock/clay\")\nface = cyl(radius-5,3,axis=y,at=(0,-16,radius+6))\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"desk-clock/ivory\")\nticks = cyl(1.7,2,axis=y,at=[((radius-12)*cos(i*pi/6),-18,radius+6+(radius-12)*sin(i*pi/6)) for i in range(12)])\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"desk-clock/iron\")\nminute = box(3,2,42,at=(0,-20,radius+26))\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"desk-clock/iron\")\nhour = box(30,2,4,at=(14,-22,radius+6))\n  | mat(\"red\",color=(0.68,0.08,0.04),metallic=0,roughness=0.38) | group(\"desk-clock/red\")\nbase = box(76,38,9,z0=0) | bevel(all,3)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"desk-clock/iron\")\n",
+    "parameters": [
+      {
+        "name": "radius",
+        "value": 65,
+        "unit": "mm",
+        "min": 55,
+        "max": 86,
+        "step": 1,
+        "label": "Radius",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/desk-clock.png",
+    "stats": {
+      "faces": 514,
+      "tris": 1804,
+      "watertight": true,
+      "size": [
+        130,
+        42,
+        136
+      ],
+      "parts": 6
+    },
+    "units": "mm"
+  },
+  {
+    "id": "drawer-cabinet",
+    "title": "Drawer cabinet",
+    "prompt": "A low credenza with three oak drawer fronts and brass pulls.",
+    "category": "furniture",
+    "detail": "standard",
+    "tags": [
+      "cabinet",
+      "drawer",
+      "storage"
+    ],
+    "notes": "Leave reveals around the stacked fronts.",
+    "script": "width = 820  # @param width mm 640..1020 \"Width\" step=1 group=\"Shape\"\nunits(\"mm\")\n\ncasebody = box(width,410,595,z0=80) | bevel(all,10,3)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"drawer-cabinet/iron\")\nfeet = cone(26,34,80,at=[(i*(width/2-53),j*155,40) for i in [-1,1] for j in [-1,1]])\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"drawer-cabinet/iron\")\nfronts = box(width-34,24,180,at=[(0,-217,190+i*188) for i in range(3)]) | bevel(all,5)\n  | mat(\"oak\",color=(0.64,0.36,0.17),metallic=0,roughness=0.38) | group(\"drawer-cabinet/oak\")\npulls = box(165,22,14,at=[(0,-240,231+i*188) for i in range(3)]) | bevel(all,5)\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"drawer-cabinet/brass\")\n",
+    "parameters": [
+      {
+        "name": "width",
+        "value": 820,
+        "unit": "mm",
+        "min": 640,
+        "max": 1020,
+        "step": 1,
+        "label": "Width",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/drawer-cabinet.png",
+    "stats": {
+      "faces": 406,
+      "tris": 916,
+      "watertight": true,
+      "size": [
+        820,
+        456,
+        675
+      ],
+      "parts": 4
+    },
+    "units": "mm"
+  },
+  {
+    "id": "dune-field",
+    "title": "Dune field",
+    "prompt": "Windswept sand dunes with a band of red stone.",
+    "category": "landscape",
+    "detail": "standard",
+    "tags": [
+      "desert",
+      "hills",
+      "dunes",
+      "sand"
+    ],
+    "notes": "Modulate low hills with a second noise octave and a narrow rock band.",
+    "script": "seed = 124  # @param seed count 1..999 \"Seed\" step=1 group=\"Shape\"\nunits(\"m\")\n\ndunes = heightfield(grid=[[0.53+0.24*sin(j*0.42+i*0.18+3*noise(i/16,j/16,0,seed))+0.18*noise(i/8,j/8,1,seed) for i in range(56)] for j in range(56)],cell=28/55,base=-0.72,z_scale=4)\n  | mat(\"sand\",color=(0.83,0.68,0.44),metallic=0,roughness=0.38) | group(\"dune-field/sand\")\noutcrop = rock_bank(9,2.2,seed) | move(0,-8,2.58)\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"dune-field/clay\")\nbase = ground_slab(28,28,0.65) | move(0,0,-0.72)\n  | mat(\"oak\",color=(0.64,0.36,0.17),metallic=0,roughness=0.38) | group(\"dune-field/oak\")\n",
+    "parameters": [
+      {
+        "name": "seed",
+        "value": 124,
+        "unit": "count",
+        "min": 1,
+        "max": 999,
+        "step": 1,
+        "label": "Seed",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/dune-field.png",
+    "stats": {
+      "faces": 13102,
+      "tris": 13352,
+      "watertight": true,
+      "size": [
+        28,
+        28,
+        5.025726158028238
+      ],
+      "parts": 3
+    },
+    "units": "m"
+  },
+  {
+    "id": "field-camera",
+    "title": "Field camera",
+    "prompt": "A compact retro camera with a stepped lens and shutter release.",
+    "category": "product",
+    "detail": "standard",
+    "tags": [
+      "camera",
+      "photography",
+      "lens"
+    ],
+    "notes": "Build the lens barrel from cylinders on the Y axis.",
+    "script": "width = 132  # @param width mm 115..164 \"Width\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nbody = box(width,41,77,z0=0) | bevel(all,5,3)\n  | mat(\"rubber\",color=(0.055,0.064,0.07),metallic=0,roughness=0.38) | group(\"field-camera/rubber\")\ntopplate = box(width,41,12,z0=76) | bevel(vertical,5,3)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"field-camera/steel\")\nlens = cyl(32,32,axis=y,at=(0,-36,39))\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"field-camera/iron\")\nring = pipe(33,28,6) | rot(90,0,0) | move(0,-52,39)\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"field-camera/brass\")\noptic = cyl(26,4,axis=y,at=(0,-53,39))\n  | mat(\"glass\",color=(0.32,0.68,0.76),metallic=0,roughness=0.38) | group(\"field-camera/glass\")\nshutter = cyl(8,5,at=(width/3,0,90.5))\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"field-camera/clay\")\nfinder = box(26,22,12,z0=88) | bevel(all,2)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"field-camera/iron\")\n",
+    "parameters": [
+      {
+        "name": "width",
+        "value": 132,
+        "unit": "mm",
+        "min": 115,
+        "max": 164,
+        "step": 1,
+        "label": "Width",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/field-camera.png",
+    "stats": {
+      "faces": 388,
+      "tris": 888,
+      "watertight": true,
+      "size": [
+        132,
+        75.5,
+        100
+      ],
+      "parts": 7
+    },
+    "units": "mm"
+  },
+  {
+    "id": "field-radio",
+    "title": "Field receiver",
+    "prompt": "A portable field radio with a recessed grille, bronze dials, carry handle and ridged tuning wheel.",
+    "category": "product",
+    "detail": "high",
+    "tags": [
+      "radio",
+      "product",
+      "speaker",
+      "vents",
+      "dial"
+    ],
+    "notes": "A portable field radio with a recessed grille, bronze dials, carry handle and ridged tuning wheel. Keep the material boundaries and named assemblies independently editable.",
+    "script": "radius = 30 # @param radius mm 28..36 \"Outer radius\" step=1 group=\"Profile\"\nunits(\"mm\")\n\nhousing = box(radius*5,50,90,z0=0) | bevel(all,6,2*detail) | color(0.16,0.33,0.31)\nface = box(130,76,4,z0=0) | bevel(vertical,4,detail) | cut(vent_slots(14,5,10) | scale(1,3.5,1) | move(-22,0,0)) | rot(90,0,0) | move(0,-25,45) | mat(\"bronze\",color=(0.74,0.43,0.18),metallic=0.76,roughness=0.31)\nedge = panel_groove(128,74,1) | rot(90,0,0) | move(0,-29,45) | mat(\"carbon\",color=(0.14,0.16,0.18),metallic=0.25,roughness=0.48)\ncarry = handle(96,26,6) | move(0,0,90) | mat(\"carbon\",color=(0.14,0.16,0.18),metallic=0.25,roughness=0.48)\ndial = knurled_band(13,9) | rot(90,0,0) | move(39,-29,60) | mat(\"carbon\",color=(0.14,0.16,0.18),metallic=0.25,roughness=0.48)\ncap = cyl(11,10,segs=24*detail) | rot(90,0,0) | move(39,-34,60) | mat(\"alloy\",color=(0.59,0.62,0.65),metallic=0.82,roughness=0.26)\nslider = rib_array(6,3,2) | rot(90,0,0) | move(39,-29,26) | mat(\"carbon\",color=(0.14,0.16,0.18),metallic=0.25,roughness=0.48)\n_fix = screw_head(1.8,1.3) | rot(90,0,0) | mat(\"alloy\",color=(0.59,0.62,0.65),metallic=0.82,roughness=0.26)\ninst(_fix,at=[(i*59,-30,45+j*32) for i in [-1,1] for j in [-1,1]],name=\"fixings\")",
+    "parameters": [
+      {
+        "name": "radius",
+        "value": 30,
+        "unit": "mm",
+        "min": 28,
+        "max": 36,
+        "step": 1,
+        "label": "Outer radius",
+        "group": "Profile"
+      }
+    ],
+    "preview": "previews/field-radio.png",
+    "stats": {
+      "faces": 2940,
+      "tris": 5336,
+      "watertight": true,
+      "size": [
+        150,
+        64,
+        116
+      ],
+      "parts": 7
+    },
+    "units": "mm"
+  },
+  {
+    "id": "flooded-foothills",
+    "title": "Flooded foothills",
+    "prompt": "Show a rolling valley partially flooded by a lake.",
+    "category": "landscape",
+    "detail": "standard",
+    "tags": [
+      "lake",
+      "valley",
+      "terrain",
+      "water"
+    ],
+    "notes": "Set a water plane at the middle contour to create separate inlets.",
+    "script": "seed = 63  # @param seed count 1..999 \"Seed\" step=1 group=\"Shape\"\nunits(\"m\")\n\nhills = terrain(32,52,6,seed,0.17)\n  | mat(\"moss\",color=(0.28,0.46,0.26),metallic=0,roughness=0.38) | group(\"flooded-foothills/moss\")\nlake = water_plane(32.06,3.1,3.5)\n  | mat(\"water\",color=(0.13,0.47,0.59),metallic=0,roughness=0.38) | group(\"flooded-foothills/water\")\nbase = ground_slab(32,32,0.7) | move(0,0,-1.08)\n  | mat(\"stone\",color=(0.45,0.43,0.38),metallic=0,roughness=0.38) | group(\"flooded-foothills/stone\")\n",
+    "parameters": [
+      {
+        "name": "seed",
+        "value": 63,
+        "unit": "count",
+        "min": 1,
+        "max": 999,
+        "step": 1,
+        "label": "Seed",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/flooded-foothills.png",
+    "stats": {
+      "faces": 10676,
+      "tris": 10916,
+      "watertight": true,
+      "size": [
+        32.06,
+        32.06,
+        6.584925145885462
+      ],
+      "parts": 3
+    },
+    "units": "m"
+  },
+  {
+    "id": "gallery-hall",
+    "title": "Gallery hall",
+    "prompt": "A small exhibition room with sculptures on three plinths.",
+    "category": "interior",
+    "detail": "standard",
+    "tags": [
+      "gallery",
+      "interior",
+      "exhibition",
+      "hall"
+    ],
+    "notes": "Vary sculpture heights across a regular line of pedestals.",
+    "script": "radius = 0.44  # @param radius m 0.2..0.6 \"Radius\" step=0.1 group=\"Shape\"\nunits(\"m\")\n\nfloor = ground_slab(6,5,0.16)\n  | mat(\"stone\",color=(0.45,0.43,0.38),metallic=0,roughness=0.38) | group(\"gallery-hall/stone\")\nback = box(6,0.2,3,z0=0) | move(0,2.4,0)\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"gallery-hall/ivory\")\nside = box(0.2,4.8,3,at=(-2.9,-0.1,1.5))\n  | mat(\"moss\",color=(0.28,0.46,0.26),metallic=0,roughness=0.38) | group(\"gallery-hall/moss\")\nplinths = box(0.95,0.95,1.05,at=[(i*1.7,0,0.525) for i in [-1,0,1]])\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"gallery-hall/ivory\")\norb = sphere(radius,at=(0,0,1.05+radius))\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"gallery-hall/brass\")\nring = torus(0.49,0.12) | rot(90,0,0) | move(-1.7,0,1.66)\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"gallery-hall/clay\")\ngem = icosphere(0.54,subdiv=0,at=(1.7,0,1.52))\n  | mat(\"pine\",color=(0.09,0.29,0.19),metallic=0,roughness=0.38) | group(\"gallery-hall/pine\")\n",
+    "parameters": [
+      {
+        "name": "radius",
+        "value": 0.44,
+        "unit": "m",
+        "min": 0.2,
+        "max": 0.6,
+        "step": 0.1,
+        "label": "Radius",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/gallery-hall.png",
+    "stats": {
+      "faces": 1136,
+      "tris": 2156,
+      "watertight": true,
+      "size": [
+        6,
+        5,
+        3.16
+      ],
+      "parts": 7
+    },
+    "units": "m"
+  },
+  {
+    "id": "garden-cabin",
+    "title": "Garden cabin",
+    "prompt": "A timber cabin with a gable roof, entry and chimney.",
+    "category": "architecture",
+    "detail": "standard",
+    "tags": [
+      "house",
+      "cabin",
+      "timber",
+      "building"
+    ],
+    "notes": "Split gable and facade geometry to keep the entrance editable.",
+    "script": "depth = 5  # @param depth m 4..7 \"Depth\" step=0.1 group=\"Shape\"\nunits(\"m\")\n\nfloor = ground_slab(6.6,depth+1,0.2)\n  | mat(\"stone\",color=(0.45,0.43,0.38),metallic=0,roughness=0.38) | group(\"garden-cabin/stone\")\nfront = open_wall(6,0.2,3,1.25,2.25) | move(0,-depth/2,0)\n  | mat(\"oak\",color=(0.64,0.36,0.17),metallic=0,roughness=0.38) | group(\"garden-cabin/oak\")\nsides = box(0.2,depth,3,at=[(i*2.9,0,1.5) for i in [-1,1]])\n  | mat(\"oak\",color=(0.64,0.36,0.17),metallic=0,roughness=0.38) | group(\"garden-cabin/oak\")\nback = box(6,0.2,3,at=(0,depth/2,1.5))\n  | mat(\"oak\",color=(0.64,0.36,0.17),metallic=0,roughness=0.38) | group(\"garden-cabin/oak\")\nroof = extrude2d([(-3.4,3),(3.4,3),(0,4.8)],-depth/2-0.4,depth/2+0.4,plane=\"xz\")\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"garden-cabin/iron\")\nchimney = box(0.6,0.6,2,at=(1.6,0.8,4.2))\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"garden-cabin/clay\")\nstep = box(2,0.6,0.17,at=(0,-depth/2-0.3,0.085))\n  | mat(\"stone\",color=(0.45,0.43,0.38),metallic=0,roughness=0.38) | group(\"garden-cabin/stone\")\n",
+    "parameters": [
+      {
+        "name": "depth",
+        "value": 5,
+        "unit": "m",
+        "min": 4,
+        "max": 7,
+        "step": 0.1,
+        "label": "Depth",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/garden-cabin.png",
+    "stats": {
+      "faces": 115,
+      "tris": 204,
+      "watertight": true,
+      "size": [
+        6.8,
+        6.1,
+        5.4
+      ],
+      "parts": 7
+    },
+    "units": "m"
+  },
+  {
+    "id": "hall-bench",
+    "title": "Hall bench",
+    "prompt": "An oak slat bench with square metal legs.",
+    "category": "furniture",
+    "detail": "standard",
+    "tags": [
+      "bench",
+      "seat",
+      "oak"
+    ],
+    "notes": "Array slats over a pair of transverse bearers.",
+    "script": "h = 420  # @param h mm 320..490 \"H\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nlegs = box(36,36,h,at=[(i*280,j*165,h/2) for i in [-1,1] for j in [-1,1]]) | bevel(vertical,4)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"hall-bench/iron\")\nrails = box(44,395,28,at=[(i*280,0,h+14) for i in [-1,1]])\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"hall-bench/iron\")\nseat = box(805,72,32,at=[(0,i*81,h+44) for i in range(5)]) | bevel(all,5,2) | move(0,-162,0)\n  | mat(\"oak\",color=(0.64,0.36,0.17),metallic=0,roughness=0.38) | group(\"hall-bench/oak\")\n",
+    "parameters": [
+      {
+        "name": "h",
+        "value": 420,
+        "unit": "mm",
+        "min": 320,
+        "max": 490,
+        "step": 1,
+        "label": "H",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/hall-bench.png",
+    "stats": {
+      "faces": 362,
+      "tris": 596,
+      "watertight": true,
+      "size": [
+        805,
+        396,
+        480
+      ],
+      "parts": 3
+    },
+    "units": "mm"
+  },
+  {
+    "id": "harbor-lantern",
+    "title": "Harbor lantern",
+    "prompt": "Make a vintage brass lantern with a wire cage and chimney.",
+    "category": "prop",
+    "detail": "standard",
+    "tags": [
+      "lantern",
+      "lamp",
+      "light"
+    ],
+    "notes": "Repeat the guard rods around the glass chimney.",
+    "script": "height = 94  # @param height mm 60..130 \"Height\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nfoot = cyl(40,12,z0=0) | bevel(top_rim,3,3)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"harbor-lantern/iron\")\nlamp = cyl(26,height,z0=12) | bevel(all,4,3)\n  | mat(\"glass\",color=(0.32,0.68,0.76),metallic=0,roughness=0.38) | group(\"harbor-lantern/glass\")\ncage = cyl(1.8,height,at=[(32*cos(i*pi/3),32*sin(i*pi/3),12+height/2) for i in range(6)])\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"harbor-lantern/brass\")\nhood = cone(41,15,20,z0=height+12)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"harbor-lantern/iron\")\nflue = pipe(15,12,13,z0=height+32)\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"harbor-lantern/brass\")\n",
+    "parameters": [
+      {
+        "name": "height",
+        "value": 94,
+        "unit": "mm",
+        "min": 60,
+        "max": 130,
+        "step": 1,
+        "label": "Height",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/harbor-lantern.png",
+    "stats": {
+      "faces": 1394,
+      "tris": 2716,
+      "watertight": true,
+      "size": [
+        82,
+        82,
+        139
+      ],
+      "parts": 5
+    },
+    "units": "mm"
+  },
+  {
+    "id": "harbor-tug",
+    "title": "Harbor tug",
+    "prompt": "A small workboat with a stack, cabin and rubber fenders.",
+    "category": "vehicle",
+    "detail": "standard",
+    "tags": [
+      "boat",
+      "tug",
+      "marine",
+      "ship"
+    ],
+    "notes": "Extrude a pointed waterline then repeat fenders along the rails.",
+    "script": "length = 7  # @param length m 6..9 \"Length\" step=0.1 group=\"Shape\"\nunits(\"m\")\n\nhull = extrude2d([(-length/2,-1.6),(length/2-1.4,-1.6),(length/2,0),(length/2-1.4,1.6),(-length/2,1.6)],0,1.3) | bevel(vertical,0.32,3)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"harbor-tug/iron\")\ncab = box(2.65,2.1,1.2,z0=1.3)\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"harbor-tug/ivory\")\nwindows = box(2.68,2.12,0.66,z0=2.5)\n  | mat(\"glass\",color=(0.32,0.68,0.76),metallic=0,roughness=0.38) | group(\"harbor-tug/glass\")\nroof = box(2.96,2.42,0.18,z0=3.16)\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"harbor-tug/clay\")\nstack = cyl(0.42,2.45,at=(-2,0,2.52))\n  | mat(\"red\",color=(0.68,0.08,0.04),metallic=0,roughness=0.38) | group(\"harbor-tug/red\")\nfenders = torus(0.34,0.1,at=[(i*1.35,0,j*1.65) for i in [-1,0,1] for j in [-1,1]]) | rot(90,0,0) | move(0,0,0.9)\n  | mat(\"rubber\",color=(0.055,0.064,0.07),metallic=0,roughness=0.38) | group(\"harbor-tug/rubber\")\n",
+    "parameters": [
+      {
+        "name": "length",
+        "value": 7,
+        "unit": "m",
+        "min": 6,
+        "max": 9,
+        "step": 0.1,
+        "label": "Length",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/harbor-tug.png",
+    "stats": {
+      "faces": 3146,
+      "tris": 6380,
+      "watertight": true,
+      "size": [
+        6.869316526973014,
+        3.5,
+        3.745
+      ],
+      "parts": 6
+    },
+    "units": "m"
+  },
+  {
+    "id": "heat-sink",
+    "title": "Heat sink",
+    "prompt": "Make a passive heatsink with thin parallel fins and four mounting holes.",
+    "category": "mechanical",
+    "detail": "standard",
+    "tags": [
+      "thermal",
+      "heatsink",
+      "cooling",
+      "fins"
+    ],
+    "notes": "Space the vertical fins between clear strips reserved for screws.",
+    "script": "fin_height = 22  # @param fin_height mm 8..40 \"Fin height\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nplate = mounting_plate(70,60,5,6,2.5)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"heat-sink/steel\")\nfins = box(2.2,56,fin_height,at=[((i-5)*4.6,0,5+fin_height/2) for i in range(11)]) | bevel(top_rim,0.5,2)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"heat-sink/iron\")\n",
+    "parameters": [
+      {
+        "name": "fin_height",
+        "value": 22,
+        "unit": "mm",
+        "min": 8,
+        "max": 40,
+        "step": 1,
+        "label": "Fin height",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/heat-sink.png",
+    "stats": {
+      "faces": 758,
+      "tris": 912,
+      "watertight": true,
+      "size": [
+        70,
+        60,
+        27
+      ],
+      "parts": 2
+    },
+    "units": "mm"
+  },
+  {
+    "id": "hill-pavilion",
+    "title": "Hill pavilion",
+    "prompt": "A classical open pavilion with columns and a triangular pediment.",
+    "category": "architecture",
+    "detail": "standard",
+    "tags": [
+      "architecture",
+      "temple",
+      "pavilion",
+      "columns"
+    ],
+    "notes": "Extrude the roof in the XZ plane across the colonnade.",
+    "script": "height = 4  # @param height m 3..6 \"Height\" step=0.1 group=\"Shape\"\nunits(\"m\")\n\nbase = ground_slab(9,6,0.45)\n  | mat(\"stone\",color=(0.45,0.43,0.38),metallic=0,roughness=0.38) | group(\"hill-pavilion/stone\")\npier0 = column(0.32,height) | move(-3.6,-2.2,0)\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"hill-pavilion/ivory\")\npier1 = column(0.32,height) | move(-3.6,2.2,0)\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"hill-pavilion/ivory\")\npier2 = column(0.32,height) | move(-1.2,-2.2,0)\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"hill-pavilion/ivory\")\npier3 = column(0.32,height) | move(-1.2,2.2,0)\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"hill-pavilion/ivory\")\npier4 = column(0.32,height) | move(1.2,-2.2,0)\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"hill-pavilion/ivory\")\npier5 = column(0.32,height) | move(1.2,2.2,0)\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"hill-pavilion/ivory\")\npier6 = column(0.32,height) | move(3.6,-2.2,0)\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"hill-pavilion/ivory\")\npier7 = column(0.32,height) | move(3.6,2.2,0)\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"hill-pavilion/ivory\")\nbeam = box(8.8,5.8,0.45,z0=height)\n  | mat(\"sand\",color=(0.83,0.68,0.44),metallic=0,roughness=0.38) | group(\"hill-pavilion/sand\")\nroof = extrude2d([(-4.7,0),(4.7,0),(0,1.8)],-3.1,3.1,plane=\"xz\") | move(0,0,height+0.45)\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"hill-pavilion/clay\")\n",
+    "parameters": [
+      {
+        "name": "height",
+        "value": 4,
+        "unit": "m",
+        "min": 3,
+        "max": 6,
+        "step": 0.1,
+        "label": "Height",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/hill-pavilion.png",
+    "stats": {
+      "faces": 1865,
+      "tris": 3184,
+      "watertight": true,
+      "size": [
+        9.4,
+        6.2,
+        6.7
+      ],
+      "parts": 11
+    },
+    "units": "m"
+  },
+  {
+    "id": "hinge-pair",
+    "title": "Hinge pair",
+    "prompt": "Build two hinge leaves with interlocking knuckles and a pin.",
+    "category": "assembly",
+    "detail": "standard",
+    "tags": [
+      "assembly",
+      "hinge",
+      "pin",
+      "joint"
+    ],
+    "notes": "Alternate knuckles on a shared Z axis with axial gaps.",
+    "script": "length = 72  # @param length mm 55..100 \"Length\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nleft = box(30,4,length,at=(-20,0,length/2)) | cut(cyl(3,9,axis=y,at=[(-24,0,length*i) for i in [0.22,0.78]]))\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"hinge-pair/steel\")\nright = box(30,4,length,at=(20,0,length/2)) | cut(cyl(3,9,axis=y,at=[(24,0,length*i) for i in [0.22,0.78]]))\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"hinge-pair/steel\")\nends = pipe(6,3,length/3-0.5,at=[(0,0,length*i/6) for i in [1,5]])\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"hinge-pair/iron\")\ncenter = pipe(6,3,length/3-0.5,z0=length/3+0.25)\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"hinge-pair/brass\")\npin = cyl(2.9,length+2,z0=-1)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"hinge-pair/steel\")\ncap = cyl(5,2,z0=length+1)\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"hinge-pair/brass\")\n",
+    "parameters": [
+      {
+        "name": "length",
+        "value": 72,
+        "unit": "mm",
+        "min": 55,
+        "max": 100,
+        "step": 1,
+        "label": "Length",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/hinge-pair.png",
+    "stats": {
+      "faces": 1012,
+      "tris": 1576,
+      "watertight": true,
+      "size": [
+        70,
+        12,
+        76
+      ],
+      "parts": 6
+    },
+    "units": "mm"
+  },
+  {
+    "id": "index-coupling",
+    "title": "Index coupling",
+    "prompt": "A machined flanged coupling with knurled collar, washers and six through bolts.",
+    "category": "mechanical",
+    "detail": "high",
+    "tags": [
+      "bearing",
+      "flange",
+      "coupling",
+      "bolts"
+    ],
+    "notes": "A machined flanged coupling with knurled collar, washers and six through bolts. Keep the material boundaries and named assemblies independently editable.",
+    "script": "radius = 30 # @param radius mm 28..36 \"Outer radius\" step=1 group=\"Profile\"\nunits(\"mm\")\n\nflange = pipe(radius,12,7,segs=32*detail,z0=0) | bevel(all,0.45,detail) | cut(bolt_circle(6,radius-5,1.8,7)) | mat(\"alloy\",color=(0.59,0.62,0.65),metallic=0.82,roughness=0.26)\nhub = pipe(18,12,19,segs=32*detail,z0=7) | bevel(top_rim,0.65,detail) | mat(\"alloy\",color=(0.59,0.62,0.65),metallic=0.82,roughness=0.26)\ngrip = knurled_band(21.4,10) | move(0,0,10) | mat(\"bronze\",color=(0.74,0.43,0.18),metallic=0.76,roughness=0.31)\n_bolt = bolt(1.7,11) | mat(\"carbon\",color=(0.14,0.16,0.18),metallic=0.25,roughness=0.48)\n_nut = hex_nut(1.75,3) | mat(\"alloy\",color=(0.59,0.62,0.65),metallic=0.82,roughness=0.26)\ninst(_bolt,at=[((radius-5)*cos(pi*i/3),(radius-5)*sin(pi*i/3),7) for i in range(6)],name=\"bolts\")\ninst(_nut,at=[((radius-5)*cos(pi*i/3),(radius-5)*sin(pi*i/3),-3) for i in range(6)],name=\"nuts\")\nseal = trim_ring(16,1.2) | move(0,0,26) | mat(\"carbon\",color=(0.14,0.16,0.18),metallic=0.25,roughness=0.48)",
+    "parameters": [
+      {
+        "name": "radius",
+        "value": 30,
+        "unit": "mm",
+        "min": 28,
+        "max": 36,
+        "step": 1,
+        "label": "Outer radius",
+        "group": "Profile"
+      }
+    ],
+    "preview": "previews/index-coupling.png",
+    "stats": {
+      "faces": 8744,
+      "tris": 14528,
+      "watertight": true,
+      "size": [
+        59.9836365647277,
+        59.9836365647277,
+        27.2
+      ],
+      "parts": 4
+    },
+    "units": "mm"
+  },
+  {
+    "id": "inspection-port",
+    "title": "Inspection port",
+    "prompt": "A hinged circular inspection hatch with concentric rims, rivets, sight glass and a lever.",
+    "category": "mechanical",
+    "detail": "high",
+    "tags": [
+      "mechanical",
+      "hinge",
+      "pressure",
+      "hatch"
+    ],
+    "notes": "A hinged circular inspection hatch with concentric rims, rivets, sight glass and a lever. Keep the material boundaries and named assemblies independently editable.",
+    "script": "radius = 30 # @param radius mm 28..36 \"Outer radius\" step=1 group=\"Profile\"\nunits(\"mm\")\n\nrim = pipe(radius,18,6,segs=32*detail,z0=0) | bevel(all,0.6,detail) | mat(\"alloy\",color=(0.59,0.62,0.65),metallic=0.82,roughness=0.26)\nglass = cyl(18,4,segs=32*detail,z0=1) | mat(\"glass\",color=(0.32,0.59,0.7),alpha=0.5)\njoint = hinge(3,16) | move(0,-radius-2,3) | mat(\"bronze\",color=(0.74,0.43,0.18),metallic=0.76,roughness=0.31)\nring = trim_ring(20,1.6) | move(0,0,6) | mat(\"bronze\",color=(0.74,0.43,0.18),metallic=0.76,roughness=0.31)\npull = handle(16,7,2) | move(0,radius-5,6) | mat(\"carbon\",color=(0.14,0.16,0.18),metallic=0.25,roughness=0.48)\n_pin = rivet(1.5,4) | mat(\"bronze\",color=(0.74,0.43,0.18),metallic=0.76,roughness=0.31)\ninst(_pin,at=[((radius-4)*cos(pi*i/12),(radius-4)*sin(pi*i/12),6) for i in range(24)],name=\"studs\")",
+    "parameters": [
+      {
+        "name": "radius",
+        "value": 30,
+        "unit": "mm",
+        "min": 28,
+        "max": 36,
+        "step": 1,
+        "label": "Outer radius",
+        "group": "Profile"
+      }
+    ],
+    "preview": "previews/inspection-port.png",
+    "stats": {
+      "faces": 6634,
+      "tris": 23376,
+      "watertight": true,
+      "size": [
+        59.9781820863036,
+        64.9890910431518,
+        13
+      ],
+      "parts": 5
+    },
+    "units": "mm"
+  },
+  {
+    "id": "instrument-pod",
+    "title": "Instrument pod",
+    "prompt": "Make a handheld instrument housing with a screen and three keys.",
+    "category": "enclosure",
+    "detail": "standard",
+    "tags": [
+      "panel",
+      "screen",
+      "case",
+      "handheld"
+    ],
+    "notes": "Layer a dark bezel and inset display on a rebated cover.",
+    "script": "height = 19  # @param height mm 12..32 \"Height\" step=1 group=\"Shape\"\nunits(\"mm\")\n\ncasebody = enclosure(70,116,height,3)\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"instrument-pod/clay\")\nface = lid(70,116,3) | move(0,0,height-3)\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"instrument-pod/ivory\")\nbezel = box(54,48,2,at=(0,20,height+1)) | bevel(vertical,4,4)\n  | mat(\"rubber\",color=(0.055,0.064,0.07),metallic=0,roughness=0.38) | group(\"instrument-pod/rubber\")\nscreen = box(46,39,1,at=(0,20,height+2.5)) | bevel(vertical,2)\n  | mat(\"glass\",color=(0.32,0.68,0.76),metallic=0,roughness=0.38) | group(\"instrument-pod/glass\")\nkeys = cyl(6,3,at=[(i*18,-27,height+1.5) for i in [-1,0,1]]) | bevel(top_rim,1)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"instrument-pod/iron\")\n",
+    "parameters": [
+      {
+        "name": "height",
+        "value": 19,
+        "unit": "mm",
+        "min": 12,
+        "max": 32,
+        "step": 1,
+        "label": "Height",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/instrument-pod.png",
+    "stats": {
+      "faces": 336,
+      "tris": 788,
+      "watertight": true,
+      "size": [
+        70,
+        116,
+        22
+      ],
+      "parts": 5
+    },
+    "units": "mm"
+  },
+  {
+    "id": "kitchen-bay",
+    "title": "Kitchen bay",
+    "prompt": "An L-shaped kitchen with an island and hanging lights.",
+    "category": "interior",
+    "detail": "standard",
+    "tags": [
+      "kitchen",
+      "island",
+      "counter",
+      "room"
+    ],
+    "notes": "Align the island worktop and pendants on a common centerline.",
+    "script": "width = 2.8  # @param width m 2..3.6 \"Width\" step=0.1 group=\"Shape\"\nunits(\"m\")\n\nfloor = ground_slab(6,5,0.16)\n  | mat(\"oak\",color=(0.64,0.36,0.17),metallic=0,roughness=0.38) | group(\"kitchen-bay/oak\")\nrear = open_wall(6,0.2,3,2.8,1.5,0.95) | move(0,2.4,0)\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"kitchen-bay/ivory\")\nside = box(0.2,4.8,3,at=(-2.9,-0.1,1.5))\n  | mat(\"moss\",color=(0.28,0.46,0.26),metallic=0,roughness=0.38) | group(\"kitchen-bay/moss\")\ncounter = box(5.6,0.8,0.9,at=(0,1.9,0.45))\n  | mat(\"pine\",color=(0.09,0.29,0.19),metallic=0,roughness=0.38) | group(\"kitchen-bay/pine\")\nreturnunit = box(0.8,3.4,0.9,at=(-2.4,-0.2,0.45))\n  | mat(\"pine\",color=(0.09,0.29,0.19),metallic=0,roughness=0.38) | group(\"kitchen-bay/pine\")\nislandbase = box(width,1,0.94,at=(0.5,-0.6,0.47))\n  | mat(\"oak\",color=(0.64,0.36,0.17),metallic=0,roughness=0.38) | group(\"kitchen-bay/oak\")\nstonework = box(width+0.2,1.2,0.09,at=(0.5,-0.6,0.985)) | bevel(all,0.03)\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"kitchen-bay/ivory\")\ncords = cyl(0.02,0.8,at=[(0.5+i*0.8,-0.6,2.6) for i in [-1,0,1]])\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"kitchen-bay/iron\")\nlamps = cone(0.23,0.05,0.28,at=[(0.5+i*0.8,-0.6,2.06) for i in [-1,0,1]])\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"kitchen-bay/brass\")\n",
+    "parameters": [
+      {
+        "name": "width",
+        "value": 2.8,
+        "unit": "m",
+        "min": 2,
+        "max": 3.6,
+        "step": 0.1,
+        "label": "Width",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/kitchen-bay.png",
+    "stats": {
+      "faces": 340,
+      "tris": 992,
+      "watertight": true,
+      "size": [
+        6,
+        5,
+        3.16
+      ],
+      "parts": 9
+    },
+    "units": "m"
+  },
+  {
+    "id": "linear-actuator",
+    "title": "Linear actuator",
+    "prompt": "A hydraulic cylinder assembly with a clevis eye.",
+    "category": "assembly",
+    "detail": "standard",
+    "tags": [
+      "assembly",
+      "actuator",
+      "cylinder",
+      "piston"
+    ],
+    "notes": "Drive the extension and rod eye from a single stroke parameter.",
+    "script": "stroke = 56  # @param stroke mm 24..120 \"Stroke\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nbarrel = pipe(22,12,100,z0=0)\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"linear-actuator/clay\")\nends = pipe(25,12,10,at=[(0,0,i) for i in [5,95]])\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"linear-actuator/iron\")\nrod = cyl(11.9,stroke+20,z0=80)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"linear-actuator/steel\")\neye = pipe(16,7,18) | rot(90,0,0) | move(0,0,stroke+112)\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"linear-actuator/brass\")\nbase = mounting_plate(74,74,8,9,3) | move(0,0,-8)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"linear-actuator/iron\")\n",
+    "parameters": [
+      {
+        "name": "stroke",
+        "value": 56,
+        "unit": "mm",
+        "min": 24,
+        "max": 120,
+        "step": 1,
+        "label": "Stroke",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/linear-actuator.png",
+    "stats": {
+      "faces": 1150,
+      "tris": 1752,
+      "watertight": true,
+      "size": [
+        74,
+        74,
+        192
+      ],
+      "parts": 5
+    },
+    "units": "mm"
+  },
+  {
+    "id": "linen-suite",
+    "title": "Linen suite",
+    "prompt": "A furnished suite with linen bedding, paired nightstands, sconces and an occasional chair.",
+    "category": "interior",
+    "detail": "high",
+    "tags": [
+      "room",
+      "bedroom",
+      "furniture",
+      "linen",
+      "oak"
+    ],
+    "notes": "A furnished suite with linen bedding, paired nightstands, sconces and an occasional chair. Keep the material boundaries and named assemblies independently editable.",
+    "script": "width = 7 # @param width m 6..12 \"Room width\" step=0.1 group=\"Layout\"\ndepth = 5 # @param depth m 5..10 \"Room depth\" step=0.1 group=\"Layout\"\nrise = 3 # @param rise m 2.8..4 \"Ceiling height\" step=0.1 group=\"Layout\"\nunits(\"m\")\nfloor = ground_slab(width,depth,0.15) | mat(\"limestone\",color=(0.72,0.68,0.57))\nrear = open_wall(width,0.14,rise,2.2,1.45,0.9) | move(0,depth/2,0) | color(0.85,0.82,0.74)\nsash = window_frame(2.2,0.16,1.45) | move(0,depth/2,0.9) | color(0.25,0.28,0.27)\nglass = box(2.12,0.02,1.37) | move(0,depth/2,1.62) | mat(\"glazing\",color=(0.6,0.79,0.86),alpha=0.36)\nside = open_wall(depth,0.14,rise,1,2.2) | rot(0,0,90) | move(-width/2,0,0) | color(0.72,0.68,0.6)\nentry = door(0.98,0.08,2.18) | rot(0,0,90) | move(-width/2,0,0) | color(0.36,0.2,0.12)\nrunner = rug(3.4,2.65,0.018) | move(0,-0.4,0) | color(0.27,0.43,0.43)\nlight = lamp(0.26,1.65) | move(-2.3,1.6,0) | color(0.92,0.66,0.34)\nfern = plant(0.28,1.15) | move(2.4,1.9,0) | color(0.25,0.42,0.23)\n\nframe = bed(1.9,2.3,1.1) | move(0,0.45,0.018) | color(0.82,0.74,0.58)\npillows = box(0.77,0.41,0.16,at=[(i*0.43,1.18,0.74) for i in [-1,1]]) | bevel(all,0.072,detail*2) | color(0.94,0.92,0.85)\nstand = cabinet(0.68,0.52,0.63) | move(-1.5,1.28,0) | color(0.45,0.27,0.16)\ninst(stand,at=[(3,0,0)],name=\"nightstand\")\n_reading = lamp(0.17,0.52) | color(0.92,0.74,0.48)\ninst(_reading,at=[(i*1.5,1.28,0.63) for i in [-1,1]],name=\"reading\")\nseat = chair(0.58,0.54,0.94) | rot(0,0,-35) | move(2.4,-1.46,0) | color(0.69,0.31,0.17)",
+    "parameters": [
+      {
+        "name": "width",
+        "value": 7,
+        "unit": "m",
+        "min": 6,
+        "max": 12,
+        "step": 0.1,
+        "label": "Room width",
+        "group": "Layout"
+      },
+      {
+        "name": "depth",
+        "value": 5,
+        "unit": "m",
+        "min": 5,
+        "max": 10,
+        "step": 0.1,
+        "label": "Room depth",
+        "group": "Layout"
+      },
+      {
+        "name": "rise",
+        "value": 3,
+        "unit": "m",
+        "min": 2.8,
+        "max": 4,
+        "step": 0.1,
+        "label": "Ceiling height",
+        "group": "Layout"
+      }
+    ],
+    "preview": "previews/linen-suite.png",
+    "stats": {
+      "faces": 3553,
+      "tris": 6416,
+      "watertight": true,
+      "size": [
+        7.07,
+        5.08,
+        3.15
+      ],
+      "parts": 13
+    },
+    "units": "m"
+  },
+  {
+    "id": "lock-nut",
+    "title": "Lock nut",
+    "prompt": "A chamfered hex nut with a nylon insert collar.",
+    "category": "mechanical",
+    "detail": "standard",
+    "tags": [
+      "nut",
+      "hex",
+      "lock",
+      "fastener"
+    ],
+    "notes": "Bore the across-flats blank after beveling its edges.",
+    "script": "thickness = 9  # @param thickness mm 6..18 \"Thickness\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nnut = cyl(13,thickness,segs=6,z0=0) | bevel(all,0.8) | cut(cyl(5.2,thickness+2,z0=-1))\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"lock-nut/steel\")\nlip = standoff(9.7,7.6,3) | move(0,0,thickness)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"lock-nut/steel\")\ninsert = pipe(7.6,5,3.2,z0=thickness)\n  | mat(\"moss\",color=(0.28,0.46,0.26),metallic=0,roughness=0.38) | group(\"lock-nut/moss\")\n",
+    "parameters": [
+      {
+        "name": "thickness",
+        "value": 9,
+        "unit": "mm",
+        "min": 6,
+        "max": 18,
+        "step": 1,
+        "label": "Thickness",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/lock-nut.png",
+    "stats": {
+      "faces": 552,
+      "tris": 776,
+      "watertight": true,
+      "size": [
+        25.199999999999996,
+        22.5166604983954,
+        12.2
+      ],
+      "parts": 3
+    },
+    "units": "mm"
+  },
+  {
+    "id": "loft-stairs",
+    "title": "Loft stairs",
+    "prompt": "A wood stair run to a mezzanine against a colored wall.",
+    "category": "interior",
+    "detail": "standard",
+    "tags": [
+      "loft",
+      "staircase",
+      "room",
+      "landing"
+    ],
+    "notes": "Calculate stair pitch from the available floor run.",
+    "script": "steps = 12  # @param steps count 10..16 \"Steps\" step=1 group=\"Shape\"\nunits(\"m\")\n\nfloor = ground_slab(6,5,0.16)\n  | mat(\"oak\",color=(0.64,0.36,0.17),metallic=0,roughness=0.38) | group(\"loft-stairs/oak\")\nside = box(0.2,4.8,3,at=(-2.9,-0.1,1.5))\n  | mat(\"moss\",color=(0.28,0.46,0.26),metallic=0,roughness=0.38) | group(\"loft-stairs/moss\")\nflight = stairs(steps,1.25,3.4/steps,2.35/steps) | move(-1.95,-1.8,0)\n  | mat(\"oak\",color=(0.64,0.36,0.17),metallic=0,roughness=0.38) | group(\"loft-stairs/oak\")\nlanding = box(5.6,1.1,0.18,at=(0,1.95,2.26))\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"loft-stairs/steel\")\nsupports = cyl(0.09,2.17,at=[(i*2.5,2,1.085) for i in [-1,1]])\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"loft-stairs/iron\")\nrail = box(4,0.08,0.08,at=(0.76,1.45,3.18))\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"loft-stairs/clay\")\nposts = cyl(0.032,0.83,at=[(-1.2+i*0.49,1.45,2.765) for i in range(9)])\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"loft-stairs/clay\")\n",
+    "parameters": [
+      {
+        "name": "steps",
+        "value": 12,
+        "unit": "count",
+        "min": 10,
+        "max": 16,
+        "step": 1,
+        "label": "Steps",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/loft-stairs.png",
+    "stats": {
+      "faces": 871,
+      "tris": 2064,
+      "watertight": true,
+      "size": [
+        6,
+        5,
+        3.3800000000000003
+      ],
+      "parts": 7
+    },
+    "units": "m"
+  },
+  {
+    "id": "motor-foot",
+    "title": "Motor foot",
+    "prompt": "A four bolt rectangular motor mount with a central clearance hole.",
+    "category": "mechanical",
+    "detail": "standard",
+    "tags": [
+      "mount",
+      "plate",
+      "motor",
+      "bracket"
+    ],
+    "notes": "Keep a constant edge margin when resizing the plate.",
+    "script": "width = 88  # @param width mm 76..120 \"Width\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nfoot = mounting_plate(width,64,7,8,3) | cut(cyl(18,18))\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"motor-foot/iron\")\nregister = standoff(22,18,3) | move(0,0,7)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"motor-foot/steel\")\nrails = box(width-24,3,2,at=[(0,i*26,8) for i in [-1,1]]) | bevel(all,0.4)\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"motor-foot/brass\")\n",
+    "parameters": [
+      {
+        "name": "width",
+        "value": 88,
+        "unit": "mm",
+        "min": 76,
+        "max": 120,
+        "step": 1,
+        "label": "Width",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/motor-foot.png",
+    "stats": {
+      "faces": 1012,
+      "tris": 1144,
+      "watertight": true,
+      "size": [
+        88,
+        64,
+        10
+      ],
+      "parts": 3
+    },
+    "units": "mm"
+  },
+  {
+    "id": "oak-library",
+    "title": "Oak reading room",
+    "prompt": "A reading room with an oak bookcase, teal rug, sofa and coffee table.",
+    "category": "interior",
+    "detail": "high",
+    "tags": [
+      "room",
+      "sofa",
+      "shelf",
+      "reading",
+      "lamp"
+    ],
+    "notes": "A reading room with an oak bookcase, teal rug, sofa and coffee table. Keep the material boundaries and named assemblies independently editable.",
+    "script": "width = 7 # @param width m 6..12 \"Room width\" step=0.1 group=\"Layout\"\ndepth = 5 # @param depth m 5..10 \"Room depth\" step=0.1 group=\"Layout\"\nrise = 3 # @param rise m 2.8..4 \"Ceiling height\" step=0.1 group=\"Layout\"\nunits(\"m\")\nfloor = ground_slab(width,depth,0.15) | mat(\"limestone\",color=(0.72,0.68,0.57))\nrear = open_wall(width,0.14,rise,2.2,1.45,0.9) | move(0,depth/2,0) | color(0.85,0.82,0.74)\nsash = window_frame(2.2,0.16,1.45) | move(0,depth/2,0.9) | color(0.25,0.28,0.27)\nglass = box(2.12,0.02,1.37) | move(0,depth/2,1.62) | mat(\"glazing\",color=(0.6,0.79,0.86),alpha=0.36)\nside = open_wall(depth,0.14,rise,1,2.2) | rot(0,0,90) | move(-width/2,0,0) | color(0.72,0.68,0.6)\nentry = door(0.98,0.08,2.18) | rot(0,0,90) | move(-width/2,0,0) | color(0.36,0.2,0.12)\nrunner = rug(3.4,2.65,0.018) | move(0,-0.4,0) | color(0.27,0.43,0.43)\nlight = lamp(0.26,1.65) | move(-2.3,1.6,0) | color(0.92,0.66,0.34)\nfern = plant(0.28,1.15) | move(2.4,1.9,0) | color(0.25,0.42,0.23)\n\nlounge = sofa(2.3,0.96,0.85) | move(0,0.8,0.018) | color(0.74,0.4,0.23)\ndesk = table(1.5,0.76,0.48) | move(0,-0.62,0.018) | color(0.47,0.28,0.17)\nbookcase = shelves(2,0.4,2.2) | rot(0,0,-90) | move(2.55,-0.3,0) | color(0.42,0.22,0.12)\n_book = box(0.27,0.064,0.32,z0=0) | bevel(all,0.01,detail) | color(0.51,0.19,0.11)\ninst(_book,at=[(2.55,i*0.086-1.1,0.127+j*0.4972) for i in range(15) for j in range(4)],name=\"books\")\n_cup = pipe(0.046,0.039,0.09,z0=0) | color(0.82,0.81,0.73)\nprops(_cup,4,0,-0.62,1.38,0.68,0.08,0.498,15)",
+    "parameters": [
+      {
+        "name": "width",
+        "value": 7,
+        "unit": "m",
+        "min": 6,
+        "max": 12,
+        "step": 0.1,
+        "label": "Room width",
+        "group": "Layout"
+      },
+      {
+        "name": "depth",
+        "value": 5,
+        "unit": "m",
+        "min": 5,
+        "max": 10,
+        "step": 0.1,
+        "label": "Room depth",
+        "group": "Layout"
+      },
+      {
+        "name": "rise",
+        "value": 3,
+        "unit": "m",
+        "min": 2.8,
+        "max": 4,
+        "step": 0.1,
+        "label": "Ceiling height",
+        "group": "Layout"
+      }
+    ],
+    "preview": "previews/oak-library.png",
+    "stats": {
+      "faces": 4134,
+      "tris": 15754,
+      "watertight": true,
+      "size": [
+        7.07,
+        5.08,
+        3.15
+      ],
+      "parts": 12
+    },
+    "units": "m"
+  },
+  {
+    "id": "open-bookcase",
+    "title": "Open bookcase",
+    "prompt": "A tall open shelf with adjustable shelf count.",
+    "category": "furniture",
+    "detail": "standard",
+    "tags": [
+      "shelf",
+      "storage",
+      "bookcase"
+    ],
+    "notes": "Compute shelf spacing from the number of bays.",
+    "script": "count = 5  # @param count count 3..8 \"Count\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nsides = box(32,300,1800,at=[(i*384,0,900) for i in [-1,1]]) | bevel(vertical,4)\n  | mat(\"oak\",color=(0.64,0.36,0.17),metallic=0,roughness=0.38) | group(\"open-bookcase/oak\")\nshelves = box(736,295,28,at=[(0,0,64+i*1710/(count-1)) for i in range(count)])\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"open-bookcase/ivory\")\nback = box(740,12,1730,at=(0,153,915))\n  | mat(\"moss\",color=(0.28,0.46,0.26),metallic=0,roughness=0.38) | group(\"open-bookcase/moss\")\n",
+    "parameters": [
+      {
+        "name": "count",
+        "value": 5,
+        "unit": "count",
+        "min": 3,
+        "max": 8,
+        "step": 1,
+        "label": "Count",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/open-bookcase.png",
+    "stats": {
+      "faces": 56,
+      "tris": 128,
+      "watertight": true,
+      "size": [
+        800,
+        309,
+        1800
+      ],
+      "parts": 3
+    },
+    "units": "mm"
+  },
+  {
+    "id": "orbital-rover",
+    "title": "Orbital rover",
+    "prompt": "A six wheel exploration rover with treaded wheels, optical mast, solar panels and sprung axles.",
+    "category": "vehicle",
+    "detail": "high",
+    "tags": [
+      "vehicle",
+      "rover",
+      "wheels",
+      "suspension"
+    ],
+    "notes": "A six wheel exploration rover with treaded wheels, optical mast, solar panels and sprung axles. Keep the material boundaries and named assemblies independently editable.",
+    "script": "radius = 30 # @param radius mm 28..36 \"Outer radius\" step=1 group=\"Profile\"\nunits(\"mm\")\n\nbody = box(226,105,46,z0=36) | bevel(all,9,detail*2) | color(0.8,0.52,0.18)\n_wheel = torus(radius-7,7,segs=24*detail,rings=12*detail) | rot(90,0,0) | mat(\"carbon\",color=(0.14,0.16,0.18),metallic=0.25,roughness=0.48)\n_hub = cyl(radius-11,17,segs=24*detail) | bevel(all,1.3,detail) | rot(90,0,0) | mat(\"alloy\",color=(0.59,0.62,0.65),metallic=0.82,roughness=0.26)\n\naxles = cyl(4,152,axis=y,at=[(i*80,0,radius) for i in [-1,0,1]]) | mat(\"alloy\",color=(0.59,0.62,0.65),metallic=0.82,roughness=0.26)\ninst(_wheel,at=[(80*i,68*j,radius) for i in [-1,0,1] for j in [-1,1]],name=\"wheels\")\ninst(_hub,at=[(80*i,68*j,radius) for i in [-1,0,1] for j in [-1,1]],name=\"hubs\")\nmast = cyl(4,60,z0=82,segs=24*detail) | move(80,0,0) | mat(\"alloy\",color=(0.59,0.62,0.65),metallic=0.82,roughness=0.26)\noptics = box(19,54,21,at=(80,0,143)) | bevel(all,3,detail) | mat(\"carbon\",color=(0.14,0.16,0.18),metallic=0.25,roughness=0.48)\ncells = box(18,30,3,at=[(i*20-96,j*32,83.5) for i in range(8) for j in [-1,0,1]]) | bevel(all,0.5,detail) | color(0.11,0.2,0.32)",
+    "parameters": [
+      {
+        "name": "radius",
+        "value": 30,
+        "unit": "mm",
+        "min": 28,
+        "max": 36,
+        "step": 1,
+        "label": "Outer radius",
+        "group": "Profile"
+      }
+    ],
+    "preview": "previews/orbital-rover.png",
+    "stats": {
+      "faces": 3392,
+      "tris": 53360,
+      "watertight": true,
+      "size": [
+        226,
+        152,
+        127.5
+      ],
+      "parts": 5
+    },
+    "units": "mm"
+  },
+  {
+    "id": "pedestal-table",
+    "title": "Pedestal table",
+    "prompt": "A circular cafe table with a flared foot.",
+    "category": "furniture",
+    "detail": "standard",
+    "tags": [
+      "table",
+      "cafe",
+      "pedestal"
+    ],
+    "notes": "Taper the support and match the edge band to the top radius.",
+    "script": "radius = 390  # @param radius mm 260..540 \"Radius\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nbase = cone(245,69,60,z0=0)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"pedestal-table/iron\")\nstem = cyl(48,620,z0=60)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"pedestal-table/iron\")\ntop = cyl(radius,39,z0=680,segs=64) | bevel(all,8,3)\n  | mat(\"oak\",color=(0.64,0.36,0.17),metallic=0,roughness=0.38) | group(\"pedestal-table/oak\")\nband = pipe(radius+1,radius,8,z0=694,segs=64)\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"pedestal-table/brass\")\n",
+    "parameters": [
+      {
+        "name": "radius",
+        "value": 390,
+        "unit": "mm",
+        "min": 260,
+        "max": 540,
+        "step": 1,
+        "label": "Radius",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/pedestal-table.png",
+    "stats": {
+      "faces": 2118,
+      "tris": 3316,
+      "watertight": true,
+      "size": [
+        782,
+        782,
+        719
+      ],
+      "parts": 4
+    },
+    "units": "mm"
+  },
+  {
+    "id": "pour-over-dripper",
+    "title": "Pour over dripper",
+    "prompt": "Make a ceramic filter cone with a perforated base ring.",
+    "category": "product",
+    "detail": "standard",
+    "tags": [
+      "coffee",
+      "kitchen",
+      "dripper"
+    ],
+    "notes": "Use a thin revolved wall with an open central drain.",
+    "script": "rise = 86  # @param rise mm 60..110 \"Rise\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nfunnel = revolve([(9,0),(14,0),(60,rise),(56,rise),(9,6)])\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"pour-over-dripper/ivory\")\nstand = pipe(51,12,5,z0=0) | bevel(top_rim,1)\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"pour-over-dripper/clay\")\nlip = torus(58,2,at=(0,0,rise))\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"pour-over-dripper/ivory\")\n",
+    "parameters": [
+      {
+        "name": "rise",
+        "value": 86,
+        "unit": "mm",
+        "min": 60,
+        "max": 110,
+        "step": 1,
+        "label": "Rise",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/pour-over-dripper.png",
+    "stats": {
+      "faces": 928,
+      "tris": 1664,
+      "watertight": true,
+      "size": [
+        120,
+        120,
+        88
+      ],
+      "parts": 3
+    },
+    "units": "mm"
+  },
+  {
+    "id": "rangefinder",
+    "title": "Rangefinder",
+    "prompt": "Design a burnt orange rangefinder camera with a knurled telescopic lens, a ribbed grip and machined dials.",
+    "category": "product",
+    "detail": "standard",
+    "tags": [
+      "camera",
+      "rangefinder",
+      "photography",
+      "optics"
+    ],
+    "notes": "Group concentric lens barrels around the Y axis and vary their offsets with the focus travel. Repeat narrow ribs around control dials.",
+    "script": "width = 144  # @param width mm 138..168 \"Body width\" step=1 group=\"Body\"\ndepth = 43  # @param depth mm 40..55 \"Body depth\" step=1 group=\"Body\"\nreach = 19  # @param reach mm 14..32 \"Focus travel\" step=1 group=\"Lens\"\ndial = 12  # @param dial mm 9..13 \"Dial radius\" step=0.5 group=\"Controls\"\nunits(\"mm\")\n\ncasework = box(width,depth,63,z0=0) | bevel(vertical,9,6) | bevel(top_rim,2,3) | bevel(bottom_rim,2,3)\n  | mat(\"enamel\", color=(0.86,0.21,0.052), metallic=0.24, roughness=0.32) | group(\"Body\")\nbase = box(width-1,depth-1,5,z0=-3) | bevel(vertical,9,6) | bevel(bottom_rim,1,2)\n  | mat(\"graphite\", color=(0.043,0.048,0.05), metallic=0.54, roughness=0.32) | group(\"Body\")\ngasket = box(width+0.2,depth+0.2,1.3,z0=62) | bevel(vertical,9,6)\n  | mat(\"rubber\", color=(0.007,0.008,0.009), metallic=0.12, roughness=0.42) | group(\"Body\")\ntop_panel = box(width+0.6,depth+0.6,19,z0=63) | bevel(vertical,9,6) | bevel(top_rim,3,4)\n  | mat(\"enamel\", color=(0.86,0.21,0.052), metallic=0.24, roughness=0.32) | group(\"Body\")\nhandgrip = box(34,depth+8,62,at=(width/2-15,0,31)) | bevel(vertical,10,8) | bevel(top_rim,3,3) | bevel(bottom_rim,3,3)\n  | mat(\"grip\", color=(0.018,0.021,0.021), metallic=0.13, roughness=0.57) | group(\"Body\")\ngrip_ribs = box(1.3,1.7,51,at=[(width/2-23+i*2.15,-depth/2-4,31) for i in range(8)]) | bevel(all,0.55,2)\n  | mat(\"rubber\", color=(0.007,0.008,0.009), metallic=0.12, roughness=0.42) | group(\"Body\")\nside_ribs = box(1.7,1.3,51,at=[(width/2+2,-12+i*2.15,31) for i in range(12)]) | bevel(all,0.55,2)\n  | mat(\"rubber\", color=(0.007,0.008,0.009), metallic=0.12, roughness=0.42) | group(\"Body\")\nfinder = box(29,depth+3,15,at=(-width/2+25,0,72)) | bevel(all,3,4)\n  | mat(\"graphite\", color=(0.043,0.048,0.05), metallic=0.54, roughness=0.32) | group(\"Optics\")\nfinder_rim = box(23,3,11,at=(-width/2+25,-depth/2-1.8,72)) | bevel(all,1.3,2)\n  | mat(\"titanium\", color=(0.42,0.42,0.38), metallic=0.78, roughness=0.28) | group(\"Optics\")\nfinder_glass = box(20,2,9,at=(-width/2+25,-depth/2-3,72)) | bevel(all,0.9,3)\n  | mat(\"glass\", color=(0.012,0.048,0.062), metallic=0.62, roughness=0.1) | group(\"Optics\")\nflash = box(21,2,8,at=(27,-depth/2-0.4,72)) | bevel(all,0.8,3)\n  | mat(\"ivory\", color=(0.84,0.76,0.56), metallic=0.12, roughness=0.27) | group(\"Controls\")\ndiffuser = box(0.38,0.6,7,at=[(18+i*1.1,-depth/2-1.4,72) for i in range(17)])\n  | mat(\"silver\", color=(0.72,0.7,0.61), metallic=0.8, roughness=0.23) | group(\"Controls\")\nshutter_seat = cyl(dial+1,2,z0=82,segs=64) | move(53,0,0)\n  | mat(\"graphite\", color=(0.043,0.048,0.05), metallic=0.54, roughness=0.32) | group(\"Controls\")\nshutter = cyl(dial,7,z0=84,segs=64) | bevel(top_rim,0.6,2) | move(53,0,0)\n  | mat(\"graphite\", color=(0.043,0.048,0.05), metallic=0.54, roughness=0.32) | group(\"Controls\")\nshutter_knurl = cyl(0.4,5,segs=6,at=[(53+dial*cos(i*pi/34),dial*sin(i*pi/34),87) for i in range(68)])\n  | mat(\"grip\", color=(0.018,0.021,0.021), metallic=0.13, roughness=0.57) | group(\"Controls\")\nshutter_cap = cyl(dial-3,1.8,z0=91,segs=48) | bevel(top_rim,0.55,2) | move(53,0,0)\n  | mat(\"enamel\", color=(0.86,0.21,0.052), metallic=0.24, roughness=0.32) | group(\"Controls\")\nspeed_seat = cyl(10+1,2,z0=82,segs=64) | move(26,0,0)\n  | mat(\"graphite\", color=(0.043,0.048,0.05), metallic=0.54, roughness=0.32) | group(\"Controls\")\nspeed = cyl(10,7,z0=84,segs=64) | bevel(top_rim,0.6,2) | move(26,0,0)\n  | mat(\"graphite\", color=(0.043,0.048,0.05), metallic=0.54, roughness=0.32) | group(\"Controls\")\nspeed_knurl = cyl(0.4,5,segs=6,at=[(26+10*cos(i*pi/34),10*sin(i*pi/34),87) for i in range(68)])\n  | mat(\"grip\", color=(0.018,0.021,0.021), metallic=0.13, roughness=0.57) | group(\"Controls\")\nspeed_cap = cyl(10-3,1.8,z0=91,segs=48) | bevel(top_rim,0.55,2) | move(26,0,0)\n  | mat(\"titanium\", color=(0.42,0.42,0.38), metallic=0.78, roughness=0.28) | group(\"Controls\")\nwind_seat = cyl(11+1,2,z0=82,segs=64) | move(-51,0,0)\n  | mat(\"graphite\", color=(0.043,0.048,0.05), metallic=0.54, roughness=0.32) | group(\"Controls\")\nwind = cyl(11,7,z0=84,segs=64) | bevel(top_rim,0.6,2) | move(-51,0,0)\n  | mat(\"graphite\", color=(0.043,0.048,0.05), metallic=0.54, roughness=0.32) | group(\"Controls\")\nwind_knurl = cyl(0.4,5,segs=6,at=[(-51+11*cos(i*pi/34),11*sin(i*pi/34),87) for i in range(68)])\n  | mat(\"grip\", color=(0.018,0.021,0.021), metallic=0.13, roughness=0.57) | group(\"Controls\")\nwind_cap = cyl(11-3,1.8,z0=91,segs=48) | bevel(top_rim,0.55,2) | move(-51,0,0)\n  | mat(\"titanium\", color=(0.42,0.42,0.38), metallic=0.78, roughness=0.28) | group(\"Controls\")\nshoe = box(23,20,4,z0=82) | bevel(all,1.1,2)\n  | mat(\"graphite\", color=(0.043,0.048,0.05), metallic=0.54, roughness=0.32) | group(\"Controls\")\nshoe_rails = box(4,20,2,at=[(i*9.5,0,86) for i in [-1,1]]) | bevel(all,0.4)\n  | mat(\"silver\", color=(0.72,0.7,0.61), metallic=0.8, roughness=0.23) | group(\"Controls\")\ntimer = cyl(4,3,axis=y,at=(-54,-depth/2,44))\n  | mat(\"graphite\", color=(0.043,0.048,0.05), metallic=0.54, roughness=0.32) | group(\"Controls\")\nsignal = cyl(2.4,4,axis=y,at=(-54,-depth/2,44))\n  | mat(\"red\", color=(0.92,0.07,0.012), metallic=0.37, roughness=0.25) | group(\"Controls\")\nmeter = cyl(3,3,axis=y,at=(-23,-depth/2,72))\n  | mat(\"graphite\", color=(0.043,0.048,0.05), metallic=0.54, roughness=0.32) | group(\"Controls\")\nsensor = cyl(1.7,4,axis=y,at=(-23,-depth/2,72))\n  | mat(\"glass\", color=(0.012,0.048,0.062), metallic=0.62, roughness=0.1) | group(\"Controls\")\nvent = cyl(1,2,axis=y,at=[(-59+i*2.9,-depth/2,16+j*3) for i in range(5) for j in range(3)])\n  | mat(\"rubber\", color=(0.007,0.008,0.009), metallic=0.12, roughness=0.42) | group(\"Body\")\nbayonet = cyl(36,5,segs=96) | bevel(top_rim,0.32,2) | rot(90,0,0) | move(-5,-depth/2-(2.5),39)\n  | mat(\"titanium\", color=(0.42,0.42,0.38), metallic=0.78, roughness=0.28) | group(\"Lens\")\nmount = cyl(35,7,segs=96) | bevel(top_rim,0.32,2) | rot(90,0,0) | move(-5,-depth/2-(8),39)\n  | mat(\"graphite\", color=(0.043,0.048,0.05), metallic=0.54, roughness=0.32) | group(\"Lens\")\nindex_band = cyl(34,2,segs=96) | bevel(top_rim,0.32,2) | rot(90,0,0) | move(-5,-depth/2-(12),39)\n  | mat(\"silver\", color=(0.72,0.7,0.61), metallic=0.8, roughness=0.23) | group(\"Lens\")\ntravel = cyl(32,reach,segs=96) | bevel(top_rim,0.32,2) | rot(90,0,0) | move(-5,-depth/2-(13+reach/2),39)\n  | mat(\"graphite\", color=(0.043,0.048,0.05), metallic=0.54, roughness=0.32) | group(\"Lens\")\nfocus = cyl(33,12,segs=96) | bevel(top_rim,0.32,2) | rot(90,0,0) | move(-5,-depth/2-(reach+13),39)\n  | mat(\"grip\", color=(0.018,0.021,0.021), metallic=0.13, roughness=0.57) | group(\"Lens\")\nknurl = cyl(0.62,11,segs=6,at=[(33*cos(i*pi/58),33*sin(i*pi/58),0) for i in range(116)]) | rot(90,0,0) | move(-5,-depth/2-13-reach,39)\n  | mat(\"rubber\", color=(0.007,0.008,0.009), metallic=0.12, roughness=0.42) | group(\"Lens\")\ncollar = pipe(32,26,8,segs=96) | bevel(top_rim,0.32,2) | rot(90,0,0) | move(-5,-depth/2-(reach+23),39)\n  | mat(\"graphite\", color=(0.043,0.048,0.05), metallic=0.54, roughness=0.32) | group(\"Lens\")\nbrass_ring = pipe(32.2,31,1,segs=96) | bevel(top_rim,0.32,2) | rot(90,0,0) | move(-5,-depth/2-(reach+24),39)\n  | mat(\"enamel\", color=(0.86,0.21,0.052), metallic=0.24, roughness=0.32) | group(\"Lens\")\nrim = pipe(30,25,5,segs=96) | bevel(top_rim,0.32,2) | rot(90,0,0) | move(-5,-depth/2-(reach+29),39)\n  | mat(\"graphite\", color=(0.043,0.048,0.05), metallic=0.54, roughness=0.32) | group(\"Lens\")\nbezel = pipe(25,24,1,segs=96) | bevel(top_rim,0.32,2) | rot(90,0,0) | move(-5,-depth/2-(reach+27),39)\n  | mat(\"titanium\", color=(0.42,0.42,0.38), metallic=0.78, roughness=0.28) | group(\"Lens\")\nrecess = pipe(24,19,6,segs=96) | bevel(top_rim,0.32,2) | rot(90,0,0) | move(-5,-depth/2-(reach+23),39)\n  | mat(\"rubber\", color=(0.007,0.008,0.009), metallic=0.12, roughness=0.42) | group(\"Lens\")\noptic = cyl(20,1,segs=96) | bevel(top_rim,0.32,2) | rot(90,0,0) | move(-5,-depth/2-(reach+20),39)\n  | mat(\"glass\", color=(0.012,0.048,0.062), metallic=0.62, roughness=0.1) | group(\"Lens\")\nelement = ellipsoid(18,5,18) | move(-5,-depth/2-20-reach,39)\n  | mat(\"glass\", color=(0.012,0.048,0.062), metallic=0.62, roughness=0.1) | group(\"Lens\")\npupil = ellipsoid(10,3,10) | move(-5,-depth/2-22.6-reach,39)\n  | mat(\"iris\", color=(0.007,0.012,0.014), metallic=0.65, roughness=0.06) | group(\"Lens\")\nindex_mark = box(1.1,6,1.2,at=(-5,-depth/2-5,74))\n  | mat(\"ivory\", color=(0.84,0.76,0.56), metallic=0.12, roughness=0.27) | group(\"Lens\")\n",
+    "parameters": [
+      {
+        "name": "width",
+        "value": 144,
+        "unit": "mm",
+        "min": 138,
+        "max": 168,
+        "step": 1,
+        "label": "Body width",
+        "group": "Body"
+      },
+      {
+        "name": "depth",
+        "value": 43,
+        "unit": "mm",
+        "min": 40,
+        "max": 55,
+        "step": 1,
+        "label": "Body depth",
+        "group": "Body"
+      },
+      {
+        "name": "reach",
+        "value": 19,
+        "unit": "mm",
+        "min": 14,
+        "max": 32,
+        "step": 1,
+        "label": "Focus travel",
+        "group": "Lens"
+      },
+      {
+        "name": "dial",
+        "value": 12,
+        "unit": "mm",
+        "min": 9,
+        "max": 13,
+        "step": 0.5,
+        "label": "Dial radius",
+        "group": "Controls"
+      }
+    ],
+    "preview": "previews/rangefinder.png",
+    "stats": {
+      "faces": 13876,
+      "tris": 28992,
+      "watertight": true,
+      "size": [
+        147.14999999999998,
+        97.5,
+        95.80000000000001
+      ],
+      "parts": 46
+    },
+    "units": "mm"
+  },
+  {
+    "id": "reading-chair",
+    "title": "Reading chair",
+    "prompt": "A wide chair with a moss cushion and oak backrest.",
+    "category": "furniture",
+    "detail": "standard",
+    "tags": [
+      "chair",
+      "seat",
+      "armchair"
+    ],
+    "notes": "Drive the height of back supports from the seat datum.",
+    "script": "h = 380  # @param h mm 320..460 \"H\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nlegs = box(36,36,h,at=[(i*280,j*165,h/2) for i in [-1,1] for j in [-1,1]]) | bevel(vertical,4)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"reading-chair/iron\")\nseat = box(650,440,78,z0=h) | bevel(all,26,4)\n  | mat(\"moss\",color=(0.28,0.46,0.26),metallic=0,roughness=0.38) | group(\"reading-chair/moss\")\nposts = box(42,40,404,at=[(i*280,220,h+202) for i in [-1,1]])\n  | mat(\"oak\",color=(0.64,0.36,0.17),metallic=0,roughness=0.38) | group(\"reading-chair/oak\")\nback = box(630,36,210,at=(0,200,h+302)) | bevel(all,15,4)\n  | mat(\"oak\",color=(0.64,0.36,0.17),metallic=0,roughness=0.38) | group(\"reading-chair/oak\")\n",
+    "parameters": [
+      {
+        "name": "h",
+        "value": 380,
+        "unit": "mm",
+        "min": 320,
+        "max": 460,
+        "step": 1,
+        "label": "H",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/reading-chair.png",
+    "stats": {
+      "faces": 416,
+      "tris": 608,
+      "watertight": true,
+      "size": [
+        650,
+        460,
+        787
+      ],
+      "parts": 4
+    },
+    "units": "mm"
+  },
+  {
+    "id": "reading-nook",
+    "title": "Reading nook",
+    "prompt": "A corner room with a window, daybed and side table.",
+    "category": "interior",
+    "detail": "standard",
+    "tags": [
+      "room",
+      "window",
+      "living",
+      "sofa"
+    ],
+    "notes": "Place a low seat under a wall opening with a clear sill.",
+    "script": "length = 3.2  # @param length m 2.4..4 \"Length\" step=0.1 group=\"Shape\"\nunits(\"m\")\n\nfloor = ground_slab(6,5,0.16)\n  | mat(\"oak\",color=(0.64,0.36,0.17),metallic=0,roughness=0.38) | group(\"reading-nook/oak\")\nrear = open_wall(6,0.2,3,2.8,1.5,0.95) | move(0,2.4,0)\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"reading-nook/ivory\")\nside = box(0.2,4.8,3,at=(-2.9,-0.1,1.5))\n  | mat(\"moss\",color=(0.28,0.46,0.26),metallic=0,roughness=0.38) | group(\"reading-nook/moss\")\nseat = box(length,1.3,0.46,at=(-0.5,1.3,0.23)) | bevel(all,0.11,3)\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"reading-nook/clay\")\nback = box(length,0.3,0.48,at=(-0.5,1.8,0.7)) | bevel(all,0.09,3)\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"reading-nook/clay\")\ntable = column(0.29,0.56) | move(1.9,1.3,0)\n  | mat(\"oak\",color=(0.64,0.36,0.17),metallic=0,roughness=0.38) | group(\"reading-nook/oak\")\ntop = cyl(0.52,0.08,at=(1.9,1.3,0.6))\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"reading-nook/ivory\")\n",
+    "parameters": [
+      {
+        "name": "length",
+        "value": 3.2,
+        "unit": "m",
+        "min": 2.4,
+        "max": 4,
+        "step": 0.1,
+        "label": "Length",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/reading-nook.png",
+    "stats": {
+      "faces": 578,
+      "tris": 988,
+      "watertight": true,
+      "size": [
+        6,
+        5,
+        3.16
+      ],
+      "parts": 7
+    },
+    "units": "m"
+  },
+  {
+    "id": "red-gorge",
+    "title": "Red gorge",
+    "prompt": "A river cuts through striated red canyon walls and scattered boulders.",
+    "category": "landscape",
+    "detail": "high",
+    "tags": [
+      "canyon",
+      "desert",
+      "terrain",
+      "erosion"
+    ],
+    "notes": "A river cuts through striated red canyon walls and scattered boulders. Keep the material boundaries and named assemblies independently editable.",
+    "script": "extent = 120 # @param extent m 80..400 \"Site width\" step=5 group=\"Terrain\"\nrelief = 18 # @param relief m 5..50 \"Relief\" step=1 group=\"Terrain\"\nseed = 18 # @param seed count 0..10000 \"Noise seed\" step=1 group=\"Terrain\"\nwarp = 0.16 # @param warp ratio 0..0.6 \"Domain warp\" step=0.01 group=\"Terrain\"\nerosion = 0.8 # @param erosion ratio 0..1 \"Erosion\" step=0.05 group=\"Terrain\"\nlevel = 0 # @param level m 0..16 \"Water level\" step=0.25 group=\"Water\"\ndensity = 0.9 # @param density ratio 0..1 \"Ground cover\" step=0.05 group=\"Biomes\"\nunits(\"m\")\nlandscape(size=extent,height=relief,seed=seed,warp=warp,erosion=erosion,shape=\"canyon\",palette=\"desert\",sea=level,river=1,scatter=density)",
+    "parameters": [
+      {
+        "name": "extent",
+        "value": 120,
+        "unit": "m",
+        "min": 80,
+        "max": 400,
+        "step": 5,
+        "label": "Site width",
+        "group": "Terrain"
+      },
+      {
+        "name": "relief",
+        "value": 18,
+        "unit": "m",
+        "min": 5,
+        "max": 50,
+        "step": 1,
+        "label": "Relief",
+        "group": "Terrain"
+      },
+      {
+        "name": "seed",
+        "value": 18,
+        "unit": "count",
+        "min": 0,
+        "max": 10000,
+        "step": 1,
+        "label": "Noise seed",
+        "group": "Terrain"
+      },
+      {
+        "name": "warp",
+        "value": 0.16,
+        "unit": "ratio",
+        "min": 0,
+        "max": 0.6,
+        "step": 0.01,
+        "label": "Domain warp",
+        "group": "Terrain"
+      },
+      {
+        "name": "erosion",
+        "value": 0.8,
+        "unit": "ratio",
+        "min": 0,
+        "max": 1,
+        "step": 0.05,
+        "label": "Erosion",
+        "group": "Terrain"
+      },
+      {
+        "name": "level",
+        "value": 0,
+        "unit": "m",
+        "min": 0,
+        "max": 16,
+        "step": 0.25,
+        "label": "Water level",
+        "group": "Water"
+      },
+      {
+        "name": "density",
+        "value": 0.9,
+        "unit": "ratio",
+        "min": 0,
+        "max": 1,
+        "step": 0.05,
+        "label": "Ground cover",
+        "group": "Biomes"
+      }
+    ],
+    "preview": "previews/red-gorge.png",
+    "stats": {
+      "faces": 194282,
+      "tris": 214016,
+      "watertight": true,
+      "size": [
+        120,
+        120,
+        16.3123632
+      ],
+      "parts": 5
+    },
+    "units": "m"
+  },
+  {
+    "id": "reduction-pair",
+    "title": "Reduction pair",
+    "prompt": "Two meshing spur gears with visible axle ends.",
+    "category": "gear-mechanism",
+    "detail": "standard",
+    "tags": [
+      "transmission",
+      "pair",
+      "gears",
+      "ratio"
+    ],
+    "notes": "Set centre distance from the module and tooth counts and phase the pinion.",
+    "script": "thickness = 8  # @param thickness mm 4..14 \"Thickness\" step=1 group=\"Shape\"\nunits(\"mm\")\n\ndriven = gear(32,m=2,h=thickness,bore=6)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"reduction-pair/steel\")\ndriver = gear(16,m=2,h=thickness,bore=4) | rot(0,0,11.25) | move(48,0,0)\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"reduction-pair/clay\")\nshaft = cyl(6,thickness+10) | bevel(top_rim,0.6)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"reduction-pair/iron\")\naxle = cyl(4,thickness+8,at=(48,0,0))\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"reduction-pair/brass\")\n",
+    "parameters": [
+      {
+        "name": "thickness",
+        "value": 8,
+        "unit": "mm",
+        "min": 4,
+        "max": 14,
+        "step": 1,
+        "label": "Thickness",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/reduction-pair.png",
+    "stats": {
+      "faces": 2020,
+      "tris": 2872,
+      "watertight": true,
+      "size": [
+        99.76470852107835,
+        68,
+        18
+      ],
+      "parts": 4
+    },
+    "units": "mm"
+  },
+  {
+    "id": "round-junction-box",
+    "title": "Round junction box",
+    "prompt": "A circular junction box with four radial conduit sockets.",
+    "category": "enclosure",
+    "detail": "standard",
+    "tags": [
+      "junction",
+      "electrical",
+      "cable",
+      "gland"
+    ],
+    "notes": "Turn the inner floor and wall together and rotate socket axes horizontally.",
+    "script": "radius = 40  # @param radius mm 32..52 \"Radius\" step=1 group=\"Shape\"\nunits(\"mm\")\n\ncup = revolve([(0,0),(radius,0),(radius,26),(radius-3,26),(radius-3,3),(0,3)])\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"round-junction-box/ivory\")\nrim = pipe(radius+1,radius-3,2,z0=26)\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"round-junction-box/clay\")\nends = pipe(7,4,12,at=[(0,0,i*(radius+5)) for i in [-1,1]]) | rot(0,90,0) | move(0,0,13)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"round-junction-box/iron\")\nsides = pipe(7,4,12,at=[(0,0,i*(radius+5)) for i in [-1,1]]) | rot(90,0,0) | move(0,0,13)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"round-junction-box/iron\")\n",
+    "parameters": [
+      {
+        "name": "radius",
+        "value": 40,
+        "unit": "mm",
+        "min": 32,
+        "max": 52,
+        "step": 1,
+        "label": "Radius",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/round-junction-box.png",
+    "stats": {
+      "faces": 800,
+      "tris": 1536,
+      "watertight": true,
+      "size": [
+        102,
+        102,
+        28
+      ],
+      "parts": 4
+    },
+    "units": "mm"
+  },
+  {
+    "id": "scarlet-midship",
+    "title": "Scarlet midship",
+    "prompt": "Red Corvette Stingray C8 style mid-engine sports car, ultra high detail, split lights, exhausts, ten-spoke alloys and rear wing.",
+    "category": "vehicle",
+    "detail": "ultra",
+    "tags": [
+      "sport",
+      "red",
+      "vehicle",
+      "wheels",
+      "sports car"
+    ],
+    "notes": "X forward, Z up. Adjust chassis dimensions together. Wheel clearances, steering track and axle contact follow the tire radius.",
+    "script": "wb = 2.72 # @param wb m 2.56..2.88 \"Wheelbase\" step=0.01 group=\"Chassis\"\ntrack = 1.65 # @param track m 1.57..1.73 \"Track width\" step=0.01 group=\"Chassis\"\nride = 0.125 # @param ride m 0.100..0.150 \"Ride height\" step=0.005 group=\"Chassis\"\nradius = 0.35 # @param radius m 0.34..0.36 \"Tire radius\" step=0.005 group=\"Wheels\"\nwing = 1 # @param wing count 0..1 \"Rear wing\" step=1 group=\"Aero\"\nunits(\"m\")\n# part body\nvehicle(style=\"sport\",color=\"red\",wheelbase=wb,track=track,radius=radius,ride=ride,spoiler=wing)",
+    "parameters": [
+      {
+        "name": "wb",
+        "value": 2.72,
+        "unit": "m",
+        "min": 2.56,
+        "max": 2.88,
+        "step": 0.01,
+        "label": "Wheelbase",
+        "group": "Chassis"
+      },
+      {
+        "name": "track",
+        "value": 1.65,
+        "unit": "m",
+        "min": 1.57,
+        "max": 1.73,
+        "step": 0.01,
+        "label": "Track width",
+        "group": "Chassis"
+      },
+      {
+        "name": "ride",
+        "value": 0.125,
+        "unit": "m",
+        "min": 0.1,
+        "max": 0.15,
+        "step": 0.005,
+        "label": "Ride height",
+        "group": "Chassis"
+      },
+      {
+        "name": "radius",
+        "value": 0.35,
+        "unit": "m",
+        "min": 0.34,
+        "max": 0.36,
+        "step": 0.005,
+        "label": "Tire radius",
+        "group": "Wheels"
+      },
+      {
+        "name": "wing",
+        "value": 1,
+        "unit": "count",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "label": "Rear wing",
+        "group": "Aero"
+      }
+    ],
+    "preview": "previews/scarlet-midship.png",
+    "stats": {
+      "faces": 143486,
+      "tris": 253448,
+      "watertight": true,
+      "size": [
+        4.094799999999999,
+        2.17722,
+        1.27225
+      ],
+      "parts": 71
+    },
+    "units": "m"
+  },
+  {
+    "id": "sensor-tray",
+    "title": "Sensor tray",
+    "prompt": "An open electronics case with a recessed rim and four board supports.",
+    "category": "enclosure",
+    "detail": "standard",
+    "tags": [
+      "sensor",
+      "tray",
+      "pcb",
+      "box"
+    ],
+    "notes": "Leave a half-wall ledge at the mouth and place bored supports inside.",
+    "script": "depth = 54  # @param depth mm 48..80 \"Depth\" step=1 group=\"Shape\"\nunits(\"mm\")\n\ncasebody = enclosure(84,depth,24,3)\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"sensor-tray/ivory\")\nposts = pipe(4,1.6,10,at=[(i*32,j*(depth/2-10),8) for i in [-1,1] for j in [-1,1]])\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"sensor-tray/brass\")\nport = box(18,3,9,at=(0,-depth/2-1.5,12)) | bevel(all,1)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"sensor-tray/iron\")\n",
+    "parameters": [
+      {
+        "name": "depth",
+        "value": 54,
+        "unit": "mm",
+        "min": 48,
+        "max": 80,
+        "step": 1,
+        "label": "Depth",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/sensor-tray.png",
+    "stats": {
+      "faces": 630,
+      "tris": 1160,
+      "watertight": true,
+      "size": [
+        84,
+        56.99999999999999,
+        23.999999999999996
+      ],
+      "parts": 3
+    },
+    "units": "mm"
+  },
+  {
+    "id": "shoulder-spacer",
+    "title": "Shoulder spacer",
+    "prompt": "A bored stepped standoff with a black insulating foot.",
+    "category": "mechanical",
+    "detail": "standard",
+    "tags": [
+      "spacer",
+      "standoff",
+      "pillar",
+      "pcb"
+    ],
+    "notes": "Use concentric pipes with the same inner diameter.",
+    "script": "rise = 20  # @param rise mm 10..36 \"Rise\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nfoot = standoff(12,3,4)\n  | mat(\"rubber\",color=(0.055,0.064,0.07),metallic=0,roughness=0.38) | group(\"shoulder-spacer/rubber\")\nshaft = standoff(7,3,rise) | move(0,0,4)\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"shoulder-spacer/brass\")\nneck = pipe(5,3,4,z0=rise+4)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"shoulder-spacer/steel\")\n",
+    "parameters": [
+      {
+        "name": "rise",
+        "value": 20,
+        "unit": "mm",
+        "min": 10,
+        "max": 36,
+        "step": 1,
+        "label": "Rise",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/shoulder-spacer.png",
+    "stats": {
+      "faces": 576,
+      "tris": 896,
+      "watertight": true,
+      "size": [
+        24,
+        24,
+        28
+      ],
+      "parts": 3
+    },
+    "units": "mm"
+  },
+  {
+    "id": "signal-buoy",
+    "title": "Signal buoy",
+    "prompt": "A floating channel marker with a lantern on top.",
+    "category": "prop",
+    "detail": "standard",
+    "tags": [
+      "marine",
+      "buoy",
+      "beacon"
+    ],
+    "notes": "Stack tapered solids and wrap the float with a rubbing strip.",
+    "script": "mast = 65  # @param mast mm 40..90 \"Mast\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nfloat = cone(38,31,28,z0=0) | bevel(top_rim,3)\n  | mat(\"red\",color=(0.68,0.08,0.04),metallic=0,roughness=0.38) | group(\"signal-buoy/red\")\ntrim = torus(36,3,at=(0,0,9))\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"signal-buoy/ivory\")\ntower = cone(19,10,mast,z0=28)\n  | mat(\"red\",color=(0.68,0.08,0.04),metallic=0,roughness=0.38) | group(\"signal-buoy/red\")\ncap = cyl(16,5,z0=28+mast)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"signal-buoy/iron\")\nbeacon = sphere(9,at=(0,0,40+mast))\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"signal-buoy/brass\")\n",
+    "parameters": [
+      {
+        "name": "mast",
+        "value": 65,
+        "unit": "mm",
+        "min": 40,
+        "max": 90,
+        "step": 1,
+        "label": "Mast",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/signal-buoy.png",
+    "stats": {
+      "faces": 1126,
+      "tris": 2356,
+      "watertight": true,
+      "size": [
+        78,
+        78,
+        114
+      ],
+      "parts": 5
+    },
+    "units": "mm"
+  },
+  {
+    "id": "signal-tower",
+    "title": "Signal tower",
+    "prompt": "Make a striped lighthouse with a gallery deck and lantern.",
+    "category": "architecture",
+    "detail": "standard",
+    "tags": [
+      "lighthouse",
+      "tower",
+      "seaside",
+      "architecture"
+    ],
+    "notes": "Continue the taper through two contrasting courses.",
+    "script": "height = 10  # @param height m 7..14 \"Height\" step=0.1 group=\"Shape\"\nunits(\"m\")\n\nlower = cone(3,2.4,height*0.5,z0=0)\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"signal-tower/ivory\")\nstripe = cone(2.4,2.1,height*0.25,z0=height/2)\n  | mat(\"red\",color=(0.68,0.08,0.04),metallic=0,roughness=0.38) | group(\"signal-tower/red\")\nupper = cone(2.1,1.8,height*0.25,z0=height*0.75)\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"signal-tower/ivory\")\ndeck = cyl(2.6,0.42,z0=height)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"signal-tower/iron\")\nlamp = cyl(1.45,2,z0=height+0.42,segs=12)\n  | mat(\"glass\",color=(0.32,0.68,0.76),metallic=0,roughness=0.38) | group(\"signal-tower/glass\")\nroof = cone(1.95,0.22,1,z0=height+2.42)\n  | mat(\"red\",color=(0.68,0.08,0.04),metallic=0,roughness=0.38) | group(\"signal-tower/red\")\n",
+    "parameters": [
+      {
+        "name": "height",
+        "value": 10,
+        "unit": "m",
+        "min": 7,
+        "max": 14,
+        "step": 0.1,
+        "label": "Height",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/signal-tower.png",
+    "stats": {
+      "faces": 184,
+      "tris": 664,
+      "watertight": true,
+      "size": [
+        6,
+        6,
+        13.42
+      ],
+      "parts": 6
+    },
+    "units": "m"
+  },
+  {
+    "id": "six-lug-flange",
+    "title": "Six lug flange",
+    "prompt": "Make a round pipe flange with six bolt holes and a raised neck.",
+    "category": "mechanical",
+    "detail": "standard",
+    "tags": [
+      "pipe",
+      "flange",
+      "fastener",
+      "bore"
+    ],
+    "notes": "Cut all holes through a chamfered annulus in a single batch.",
+    "script": "neck = 12  # @param neck mm 5..25 \"Neck\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nplate = pipe(40,15,7,z0=0) | bevel(top_rim,0.7,2) | cut(bolt_circle(6,31,3.5,7))\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"six-lug-flange/steel\")\nhub = standoff(21,15,neck) | move(0,0,7)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"six-lug-flange/iron\")\nseat = pipe(23,21,1.3,z0=7)\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"six-lug-flange/brass\")\n",
+    "parameters": [
+      {
+        "name": "neck",
+        "value": 12,
+        "unit": "mm",
+        "min": 5,
+        "max": 25,
+        "step": 1,
+        "label": "Neck",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/six-lug-flange.png",
+    "stats": {
+      "faces": 1597,
+      "tris": 1904,
+      "watertight": true,
+      "size": [
+        80,
+        80,
+        19
+      ],
+      "parts": 3
+    },
+    "units": "mm"
+  },
+  {
+    "id": "sleeve-bearing",
+    "title": "Sleeve bearing",
+    "prompt": "A bronze journal bushing with flange and an oil groove.",
+    "category": "mechanical",
+    "detail": "standard",
+    "tags": [
+      "bronze",
+      "sleeve",
+      "shaft",
+      "bearing"
+    ],
+    "notes": "Turn a stepped cross-section with a recessed outer band.",
+    "script": "length = 32  # @param length mm 24..55 \"Length\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nbush = revolve([(8,0),(12,0),(12,9),(11,10),(11,12),(12,13),(12,length),(17,length),(17,length+3),(16,length+4),(8,length+4)],segs=64)\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"sleeve-bearing/brass\")\nliner = pipe(8,7.5,length+4,z0=0)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"sleeve-bearing/iron\")\n",
+    "parameters": [
+      {
+        "name": "length",
+        "value": 32,
+        "unit": "mm",
+        "min": 24,
+        "max": 55,
+        "step": 1,
+        "label": "Length",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/sleeve-bearing.png",
+    "stats": {
+      "faces": 896,
+      "tris": 1664,
+      "watertight": true,
+      "size": [
+        34,
+        34,
+        36
+      ],
+      "parts": 2
+    },
+    "units": "mm"
+  },
+  {
+    "id": "snow-pass",
+    "title": "Snow pass",
+    "prompt": "A snow covered mountain chain with a line of exposed granite.",
+    "category": "landscape",
+    "detail": "standard",
+    "tags": [
+      "snow",
+      "mountains",
+      "ridge",
+      "winter"
+    ],
+    "notes": "Pair a white noise ridge with a low stone plinth.",
+    "script": "seed = 98  # @param seed count 1..999 \"Seed\" step=1 group=\"Shape\"\nunits(\"m\")\n\nsnow = mountain_ridge(22,48,7,seed)\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"snow-pass/ivory\")\nbase = ground_slab(22,22,0.75) | move(0,0,-0.84)\n  | mat(\"stone\",color=(0.45,0.43,0.38),metallic=0,roughness=0.38) | group(\"snow-pass/stone\")\nscree = rock_bank(10,1.6,seed) | rot(0,0,90) | move(-9.7,0,0.75)\n  | mat(\"stone\",color=(0.45,0.43,0.38),metallic=0,roughness=0.38) | group(\"snow-pass/stone\")\n",
+    "parameters": [
+      {
+        "name": "seed",
+        "value": 98,
+        "unit": "count",
+        "min": 1,
+        "max": 999,
+        "step": 1,
+        "label": "Seed",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/snow-pass.png",
+    "stats": {
+      "faces": 9886,
+      "tris": 10104,
+      "watertight": true,
+      "size": [
+        22.529817799293696,
+        22,
+        9.316333058888793
+      ],
+      "parts": 3
+    },
+    "units": "m"
+  },
+  {
+    "id": "socket-cap-bolt",
+    "title": "Socket cap bolt",
+    "prompt": "Model a short machine screw with a hex socket and captive washer.",
+    "category": "mechanical",
+    "detail": "standard",
+    "tags": [
+      "bolt",
+      "screw",
+      "socket",
+      "hardware"
+    ],
+    "notes": "Sink a six-sided cutter into the cap and turn the shank separately.",
+    "script": "length = 28  # @param length mm 15..60 \"Length\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nshank = cyl(5,length,z0=-length) | bevel(bottom_rim,0.7)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"socket-cap-bolt/steel\")\nhead = cyl(8,9,z0=0) | bevel(top_rim,0.8,3) | cut(cyl(4.1,6,segs=6,z0=4))\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"socket-cap-bolt/iron\")\nwasher = pipe(10,5.2,1.6,z0=-1.6)\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"socket-cap-bolt/brass\")\n",
+    "parameters": [
+      {
+        "name": "length",
+        "value": 28,
+        "unit": "mm",
+        "min": 15,
+        "max": 60,
+        "step": 1,
+        "label": "Length",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/socket-cap-bolt.png",
+    "stats": {
+      "faces": 409,
+      "tris": 784,
+      "watertight": true,
+      "size": [
+        20,
+        20,
+        37
+      ],
+      "parts": 3
+    },
+    "units": "mm"
+  },
+  {
+    "id": "spur-pinion",
+    "title": "Spur pinion",
+    "prompt": "An involute spur gear with a hub and lightening holes.",
+    "category": "gear-mechanism",
+    "detail": "standard",
+    "tags": [
+      "gear",
+      "pinion",
+      "involute",
+      "spur"
+    ],
+    "notes": "Size the web perforations inside the tooth roots.",
+    "script": "teeth = 28  # @param teeth count 26..42 \"Teeth\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nwheel = gear(teeth,m=2,h=8,bore=6) | cut(bolt_circle(6,17,4,8) | move(0,0,-4))\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"spur-pinion/steel\")\nhub = standoff(11,6,7) | move(0,0,4)\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"spur-pinion/brass\")\n",
+    "parameters": [
+      {
+        "name": "teeth",
+        "value": 28,
+        "unit": "count",
+        "min": 26,
+        "max": 42,
+        "step": 1,
+        "label": "Teeth",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/spur-pinion.png",
+    "stats": {
+      "faces": 3263,
+      "tris": 3592,
+      "watertight": true,
+      "size": [
+        60,
+        60,
+        15
+      ],
+      "parts": 2
+    },
+    "units": "mm"
+  },
+  {
+    "id": "studio-speaker",
+    "title": "Studio speaker",
+    "prompt": "A compact desktop loudspeaker with two drivers.",
+    "category": "product",
+    "detail": "standard",
+    "tags": [
+      "speaker",
+      "audio",
+      "woofer"
+    ],
+    "notes": "Rotate driver rings together toward the front panel.",
+    "script": "depth = 90  # @param depth mm 70..135 \"Depth\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nbody = box(110,depth,166,z0=0) | bevel(all,6,4)\n  | mat(\"oak\",color=(0.64,0.36,0.17),metallic=0,roughness=0.38) | group(\"studio-speaker/oak\")\npanel = box(100,6,154,at=(0,-depth/2,83)) | bevel(all,2)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"studio-speaker/iron\")\nwoofer = cyl(39,8,axis=y,at=(0,-depth/2-6,55))\n  | mat(\"rubber\",color=(0.055,0.064,0.07),metallic=0,roughness=0.38) | group(\"studio-speaker/rubber\")\nrim = torus(38,2) | rot(90,0,0) | move(0,-depth/2-10,55)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"studio-speaker/steel\")\ndome = sphere(15,at=(0,-depth/2-9,55))\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"studio-speaker/iron\")\ntweeter = cyl(19,7,axis=y,at=(0,-depth/2-6,126))\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"studio-speaker/brass\")\n",
+    "parameters": [
+      {
+        "name": "depth",
+        "value": 90,
+        "unit": "mm",
+        "min": 70,
+        "max": 135,
+        "step": 1,
+        "label": "Depth",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/studio-speaker.png",
+    "stats": {
+      "faces": 1300,
+      "tris": 2512,
+      "watertight": true,
+      "size": [
+        110,
+        114,
+        166
+      ],
+      "parts": 6
+    },
+    "units": "mm"
+  },
+  {
+    "id": "survey-drone",
+    "title": "Survey drone",
+    "prompt": "Make a four rotor drone with guard rings and a camera pod.",
+    "category": "vehicle",
+    "detail": "standard",
+    "tags": [
+      "drone",
+      "quadcopter",
+      "flight",
+      "rotor"
+    ],
+    "notes": "Mirror the four rotor assemblies about the fuselage.",
+    "script": "span = 1.4  # @param span m 1.2..1.8 \"Span\" step=0.1 group=\"Shape\"\nunits(\"m\")\n\nbody = box(0.6,0.44,0.24) | bevel(all,0.09,3)\n  | mat(\"ivory\",color=(0.91,0.87,0.75),metallic=0,roughness=0.38) | group(\"survey-drone/ivory\")\narmone = box(span*1.41,0.08,0.06) | rot(0,0,45)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"survey-drone/iron\")\narmtwo = box(span*1.41,0.08,0.06) | rot(0,0,-45)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"survey-drone/iron\")\nguards = torus(0.35,0.024,at=[(i*span/2,j*span/2,0.08) for i in [-1,1] for j in [-1,1]])\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"survey-drone/clay\")\nmotors = cyl(0.07,0.16,at=[(i*span/2,j*span/2,0.05) for i in [-1,1] for j in [-1,1]])\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"survey-drone/steel\")\nblades = box(0.62,0.055,0.014,at=[(i*span/2,j*span/2,0.14) for i in [-1,1] for j in [-1,1]]) | bevel(vertical,0.02)\n  | mat(\"rubber\",color=(0.055,0.064,0.07),metallic=0,roughness=0.38) | group(\"survey-drone/rubber\")\ncamera = sphere(0.13,at=(0.14,0,-0.15))\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"survey-drone/iron\")\n",
+    "parameters": [
+      {
+        "name": "span",
+        "value": 1.4,
+        "unit": "m",
+        "min": 1.2,
+        "max": 1.8,
+        "step": 0.1,
+        "label": "Span",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/survey-drone.png",
+    "stats": {
+      "faces": 2862,
+      "tris": 5844,
+      "watertight": true,
+      "size": [
+        2.1479999999999997,
+        2.1479999999999997,
+        0.42700000000000005
+      ],
+      "parts": 7
+    },
+    "units": "m"
+  },
+  {
+    "id": "survey-scope",
+    "title": "Survey scope",
+    "prompt": "Make a collapsible brass telescope with dark collars.",
+    "category": "prop",
+    "detail": "standard",
+    "tags": [
+      "scope",
+      "optical",
+      "spyglass",
+      "lens"
+    ],
+    "notes": "Align concentric tubes on the viewing axis.",
+    "script": "extension = 66  # @param extension mm 32..96 \"Extension\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nbody = pipe(25,20,100,z0=0) | rot(0,90,0)\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"survey-scope/brass\")\nslide = pipe(20,17,extension,z0=100) | rot(0,90,0)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"survey-scope/iron\")\neye = pipe(23,12,10,z0=100+extension) | rot(0,90,0)\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"survey-scope/brass\")\nrim = pipe(29,25,14,z0=0) | rot(0,90,0)\n  | mat(\"rubber\",color=(0.055,0.064,0.07),metallic=0,roughness=0.38) | group(\"survey-scope/rubber\")\nlens = cyl(20,3,z0=3) | rot(0,90,0)\n  | mat(\"glass\",color=(0.32,0.68,0.76),metallic=0,roughness=0.38) | group(\"survey-scope/glass\")\n",
+    "parameters": [
+      {
+        "name": "extension",
+        "value": 66,
+        "unit": "mm",
+        "min": 32,
+        "max": 96,
+        "step": 1,
+        "label": "Extension",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/survey-scope.png",
+    "stats": {
+      "faces": 546,
+      "tris": 1148,
+      "watertight": true,
+      "size": [
+        176,
+        58,
+        58
+      ],
+      "parts": 5
+    },
+    "units": "mm"
+  },
+  {
+    "id": "tidal-island",
+    "title": "Tidal island",
+    "prompt": "A forest island with a swept coastline and a timber lookout at its summit.",
+    "category": "landscape",
+    "detail": "high",
+    "tags": [
+      "island",
+      "forest",
+      "terrain",
+      "erosion"
+    ],
+    "notes": "A forest island with a swept coastline and a timber lookout at its summit. Keep the material boundaries and named assemblies independently editable.",
+    "script": "extent = 120 # @param extent m 80..400 \"Site width\" step=5 group=\"Terrain\"\nrelief = 17 # @param relief m 5..50 \"Relief\" step=1 group=\"Terrain\"\nseed = 41 # @param seed count 0..10000 \"Noise seed\" step=1 group=\"Terrain\"\nwarp = 0.16 # @param warp ratio 0..0.6 \"Domain warp\" step=0.01 group=\"Terrain\"\nerosion = 0.8 # @param erosion ratio 0..1 \"Erosion\" step=0.05 group=\"Terrain\"\nlevel = 4 # @param level m 0..16 \"Water level\" step=0.25 group=\"Water\"\ndensity = 0.9 # @param density ratio 0..1 \"Ground cover\" step=0.05 group=\"Biomes\"\nunits(\"m\")\nlandscape(size=extent,height=relief,seed=seed,warp=warp,erosion=erosion,shape=\"island\",palette=\"forest\",sea=level,river=0,scatter=density)\ndeck = box(6,4,1,z0=ground(0,0)) | mat(\"cedar\",color=(0.55,0.32,0.16))\nposts = cyl(0.18,3,at=[(i*2.65,j*1.66,ground(0,0)+2.5) for i in [-1,1] for j in [-1,1]]) | color(0.3,0.15,0.08)\ncanopy = box(7,5,0.35,z0=ground(0,0)+4) | bevel(all,0.08,detail) | color(0.79,0.32,0.15)",
+    "parameters": [
+      {
+        "name": "extent",
+        "value": 120,
+        "unit": "m",
+        "min": 80,
+        "max": 400,
+        "step": 5,
+        "label": "Site width",
+        "group": "Terrain"
+      },
+      {
+        "name": "relief",
+        "value": 17,
+        "unit": "m",
+        "min": 5,
+        "max": 50,
+        "step": 1,
+        "label": "Relief",
+        "group": "Terrain"
+      },
+      {
+        "name": "seed",
+        "value": 41,
+        "unit": "count",
+        "min": 0,
+        "max": 10000,
+        "step": 1,
+        "label": "Noise seed",
+        "group": "Terrain"
+      },
+      {
+        "name": "warp",
+        "value": 0.16,
+        "unit": "ratio",
+        "min": 0,
+        "max": 0.6,
+        "step": 0.01,
+        "label": "Domain warp",
+        "group": "Terrain"
+      },
+      {
+        "name": "erosion",
+        "value": 0.8,
+        "unit": "ratio",
+        "min": 0,
+        "max": 1,
+        "step": 0.05,
+        "label": "Erosion",
+        "group": "Terrain"
+      },
+      {
+        "name": "level",
+        "value": 4,
+        "unit": "m",
+        "min": 0,
+        "max": 16,
+        "step": 0.25,
+        "label": "Water level",
+        "group": "Water"
+      },
+      {
+        "name": "density",
+        "value": 0.9,
+        "unit": "ratio",
+        "min": 0,
+        "max": 1,
+        "step": 0.05,
+        "label": "Ground cover",
+        "group": "Biomes"
+      }
+    ],
+    "preview": "previews/tidal-island.png",
+    "stats": {
+      "faces": 193858,
+      "tris": 213944,
+      "watertight": true,
+      "size": [
+        120.00000002328767,
+        120.00000002328767,
+        22.23788014045091
+      ],
+      "parts": 8
+    },
+    "units": "m"
+  },
+  {
+    "id": "travel-trunk",
+    "title": "Travel trunk",
+    "prompt": "Model a leather travel chest with bands and a brass clasp.",
+    "category": "prop",
+    "detail": "standard",
+    "tags": [
+      "trunk",
+      "luggage",
+      "chest"
+    ],
+    "notes": "Pair strap positions about the center and soften the lid.",
+    "script": "width = 140  # @param width mm 110..180 \"Width\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nboxbody = box(width,78,60,z0=0) | bevel(all,4,3)\n  | mat(\"oak\",color=(0.64,0.36,0.17),metallic=0,roughness=0.38) | group(\"travel-trunk/oak\")\ncover = box(width,78,20,z0=60) | bevel(top_rim,8,4)\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"travel-trunk/clay\")\nstraps = box(8,80,82,at=[(i*width*0.31,0,40) for i in [-1,1]]) | bevel(all,2)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"travel-trunk/iron\")\nclasp = box(18,5,21,at=(0,-41,59)) | bevel(all,1)\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"travel-trunk/brass\")\npin = cyl(3,2,axis=y,at=(0,-44,56))\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"travel-trunk/iron\")\n",
+    "parameters": [
+      {
+        "name": "width",
+        "value": 140,
+        "unit": "mm",
+        "min": 110,
+        "max": 180,
+        "step": 1,
+        "label": "Width",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/travel-trunk.png",
+    "stats": {
+      "faces": 248,
+      "tris": 456,
+      "watertight": true,
+      "size": [
+        140,
+        85,
+        82
+      ],
+      "parts": 5
+    },
+    "units": "mm"
+  },
+  {
+    "id": "twin-rail-saddle",
+    "title": "Twin rail saddle",
+    "prompt": "Build a sliding saddle plate with parallel bearing sleeves.",
+    "category": "mechanical",
+    "detail": "standard",
+    "tags": [
+      "linear",
+      "rail",
+      "block",
+      "bearing"
+    ],
+    "notes": "Place both shaft guides on a common datum.",
+    "script": "span = 46  # @param span mm 36..64 \"Span\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nbase = mounting_plate(span+30,56,6,6,2.4)\n  | mat(\"clay\",color=(0.82,0.27,0.11),metallic=0,roughness=0.38) | group(\"twin-rail-saddle/clay\")\nguides = pipe(10,6,36) | rot(90,0,0) | move(-span/2,0,16)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"twin-rail-saddle/iron\")\nopposite = pipe(10,6,36) | rot(90,0,0) | move(span/2,0,16)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"twin-rail-saddle/iron\")\nsill = box(span+16,33,5,z0=6) | bevel(vertical,2)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"twin-rail-saddle/steel\")\n",
+    "parameters": [
+      {
+        "name": "span",
+        "value": 46,
+        "unit": "mm",
+        "min": 36,
+        "max": 64,
+        "step": 1,
+        "label": "Span",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/twin-rail-saddle.png",
+    "stats": {
+      "faces": 870,
+      "tris": 1144,
+      "watertight": true,
+      "size": [
+        76,
+        56,
+        26
+      ],
+      "parts": 4
+    },
+    "units": "mm"
+  },
+  {
+    "id": "utility-pickup",
+    "title": "Short-bed pickup",
+    "prompt": "Forest green pickup truck with a high cab, bed liner and six-spoke wheels.",
+    "category": "vehicle",
+    "detail": "ultra",
+    "tags": [
+      "truck",
+      "green",
+      "vehicle",
+      "wheels",
+      "truck"
+    ],
+    "notes": "X forward, Z up. Adjust chassis dimensions together. Wheel clearances, steering track and axle contact follow the tire radius.",
+    "script": "wb = 3.36 # @param wb m 3.20..3.52 \"Wheelbase\" step=0.01 group=\"Chassis\"\ntrack = 1.81 # @param track m 1.73..1.89 \"Track width\" step=0.01 group=\"Chassis\"\nride = 0.26 # @param ride m 0.235..0.285 \"Ride height\" step=0.005 group=\"Chassis\"\nradius = 0.41 # @param radius m 0.40..0.42 \"Tire radius\" step=0.005 group=\"Wheels\"\nwing = 0 # @param wing count 0..1 \"Rear wing\" step=1 group=\"Aero\"\nunits(\"m\")\n# part body\nvehicle(style=\"truck\",color=\"green\",wheelbase=wb,track=track,radius=radius,ride=ride,spoiler=wing)",
+    "parameters": [
+      {
+        "name": "wb",
+        "value": 3.36,
+        "unit": "m",
+        "min": 3.2,
+        "max": 3.52,
+        "step": 0.01,
+        "label": "Wheelbase",
+        "group": "Chassis"
+      },
+      {
+        "name": "track",
+        "value": 1.81,
+        "unit": "m",
+        "min": 1.73,
+        "max": 1.89,
+        "step": 0.01,
+        "label": "Track width",
+        "group": "Chassis"
+      },
+      {
+        "name": "ride",
+        "value": 0.26,
+        "unit": "m",
+        "min": 0.235,
+        "max": 0.285,
+        "step": 0.005,
+        "label": "Ride height",
+        "group": "Chassis"
+      },
+      {
+        "name": "radius",
+        "value": 0.41,
+        "unit": "m",
+        "min": 0.4,
+        "max": 0.42,
+        "step": 0.005,
+        "label": "Tire radius",
+        "group": "Wheels"
+      },
+      {
+        "name": "wing",
+        "value": 0,
+        "unit": "count",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "label": "Rear wing",
+        "group": "Aero"
+      }
+    ],
+    "preview": "previews/utility-pickup.png",
+    "stats": {
+      "faces": 138932,
+      "tris": 249460,
+      "watertight": true,
+      "size": [
+        4.6014800000000005,
+        2.414332,
+        2.15865
+      ],
+      "parts": 69
+    },
+    "units": "m"
+  },
+  {
+    "id": "v-belt-sheave",
+    "title": "V belt sheave",
+    "prompt": "A turned V-groove pulley with a projecting hub.",
+    "category": "mechanical",
+    "detail": "standard",
+    "tags": [
+      "pulley",
+      "sheave",
+      "belt",
+      "shaft"
+    ],
+    "notes": "The two sloping sides of the groove share a revolved profile.",
+    "script": "radius = 34  # @param radius mm 27..48 \"Radius\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nwheel = revolve([(7,0),(radius,0),(radius,3),(radius-7,7),(radius-7,10),(radius,14),(radius,17),(7,17)],segs=64)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"v-belt-sheave/iron\")\nboss = standoff(14,7,8) | move(0,0,17)\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"v-belt-sheave/brass\")\nrim = pipe(radius-2,radius-4,0.7,z0=17)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"v-belt-sheave/steel\")\n",
+    "parameters": [
+      {
+        "name": "radius",
+        "value": 34,
+        "unit": "mm",
+        "min": 27,
+        "max": 48,
+        "step": 1,
+        "label": "Radius",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/v-belt-sheave.png",
+    "stats": {
+      "faces": 928,
+      "tris": 1600,
+      "watertight": true,
+      "size": [
+        68,
+        68,
+        25
+      ],
+      "parts": 3
+    },
+    "units": "mm"
+  },
+  {
+    "id": "vacuum-flask",
+    "title": "Vacuum flask",
+    "prompt": "A matte water bottle with a brushed metal cap.",
+    "category": "product",
+    "detail": "standard",
+    "tags": [
+      "flask",
+      "bottle",
+      "insulated"
+    ],
+    "notes": "Revolve the shoulder and leave a contrasting gasket line.",
+    "script": "height = 178  # @param height mm 135..240 \"Height\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nbottle = revolve([(0,0),(31,0),(35,5),(35,height),(31,height+8),(21,height+16),(21,height+24),(0,height+24)],segs=64)\n  | mat(\"moss\",color=(0.28,0.46,0.26),metallic=0,roughness=0.38) | group(\"vacuum-flask/moss\")\nseal = cyl(23,3,z0=height+24)\n  | mat(\"rubber\",color=(0.055,0.064,0.07),metallic=0,roughness=0.38) | group(\"vacuum-flask/rubber\")\ncap = cyl(25,22,z0=height+27) | bevel(top_rim,3,3)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"vacuum-flask/steel\")\n",
+    "parameters": [
+      {
+        "name": "height",
+        "value": 178,
+        "unit": "mm",
+        "min": 135,
+        "max": 240,
+        "step": 1,
+        "label": "Height",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/vacuum-flask.png",
+    "stats": {
+      "faces": 612,
+      "tris": 1208,
+      "watertight": true,
+      "size": [
+        70,
+        70,
+        227
+      ],
+      "parts": 3
+    },
+    "units": "mm"
+  },
+  {
+    "id": "vacuum-port",
+    "title": "Vacuum port",
+    "prompt": "A barbed hose adapter on a hex wrench base.",
+    "category": "mechanical",
+    "detail": "standard",
+    "tags": [
+      "hose",
+      "pipe",
+      "pneumatic",
+      "barb"
+    ],
+    "notes": "Build three hose retention ramps into a hollow radial profile.",
+    "script": "bore = 4  # @param bore mm 2..5 \"Bore\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nhex = cyl(13,7,segs=6,z0=0) | bevel(all,0.6) | cut(cyl(bore,16))\n  | mat(\"brass\",color=(0.87,0.54,0.18),metallic=0.68,roughness=0.38) | group(\"vacuum-port/brass\")\ntube = revolve([(bore,7),(8,7),(8,12),(6,17),(8,17),(6,22),(8,22),(6,27),(bore,27)])\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"vacuum-port/steel\")\n",
+    "parameters": [
+      {
+        "name": "bore",
+        "value": 4,
+        "unit": "mm",
+        "min": 2,
+        "max": 5,
+        "step": 1,
+        "label": "Bore",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/vacuum-port.png",
+    "stats": {
+      "faces": 520,
+      "tris": 776,
+      "watertight": true,
+      "size": [
+        25.399999999999995,
+        22.516660498395403,
+        27
+      ],
+      "parts": 2
+    },
+    "units": "mm"
+  },
+  {
+    "id": "vented-controller",
+    "title": "Vented controller",
+    "prompt": "A low controller box with a slotted lid and a status light.",
+    "category": "enclosure",
+    "detail": "standard",
+    "tags": [
+      "electronics",
+      "case",
+      "ventilation",
+      "slots"
+    ],
+    "notes": "Use a clearance-fit cover and a batch of through cutters.",
+    "script": "count = 9  # @param count count 3..11 \"Count\" step=1 group=\"Shape\"\nunits(\"mm\")\n\nshellbase = enclosure(94,62,27,3)\n  | mat(\"iron\",color=(0.15,0.19,0.22),metallic=0.68,roughness=0.38) | group(\"vented-controller/iron\")\ncover = lid(94,62,3) | cut(box(3,32,7,at=[((i-(count-1)/2)*6,4,1) for i in range(count)])) | move(0,0,24)\n  | mat(\"steel\",color=(0.47,0.55,0.59),metallic=0.68,roughness=0.38) | group(\"vented-controller/steel\")\nlight = cyl(2,1,z0=27) | move(34,-22,0)\n  | mat(\"moss\",color=(0.28,0.46,0.26),metallic=0,roughness=0.38) | group(\"vented-controller/moss\")\n",
+    "parameters": [
+      {
+        "name": "count",
+        "value": 9,
+        "unit": "count",
+        "min": 3,
+        "max": 11,
+        "step": 1,
+        "label": "Count",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/vented-controller.png",
+    "stats": {
+      "faces": 334,
+      "tris": 424,
+      "watertight": true,
+      "size": [
+        94,
+        61.99999999999999,
+        28
+      ],
+      "parts": 3
+    },
+    "units": "mm"
+  },
+  {
+    "id": "volcanic-cay",
+    "title": "Volcanic cay",
+    "prompt": "A green island rising from shallow teal water with a rocky beach.",
+    "category": "landscape",
+    "detail": "standard",
+    "tags": [
+      "island",
+      "coast",
+      "ocean",
+      "terrain"
+    ],
+    "notes": "Submerge the base of a radial heightfield to expose an irregular shore.",
+    "script": "seed = 7  # @param seed count 1..999 \"Seed\" step=1 group=\"Shape\"\nunits(\"m\")\n\npeak = island(24,48,5,seed)\n  | mat(\"moss\",color=(0.28,0.46,0.26),metallic=0,roughness=0.38) | group(\"volcanic-cay/moss\")\nsea = water_plane(24.06,1.7,2.2)\n  | mat(\"water\",color=(0.13,0.47,0.59),metallic=0,roughness=0.38) | group(\"volcanic-cay/water\")\nrocks = rock_bank(8,1.2,seed) | move(0,-9.9,1.76)\n  | mat(\"stone\",color=(0.45,0.43,0.38),metallic=0,roughness=0.38) | group(\"volcanic-cay/stone\")\n",
+    "parameters": [
+      {
+        "name": "seed",
+        "value": 7,
+        "unit": "count",
+        "min": 1,
+        "max": 999,
+        "step": 1,
+        "label": "Seed",
+        "group": "Shape"
+      }
+    ],
+    "preview": "previews/volcanic-cay.png",
+    "stats": {
+      "faces": 9670,
+      "tris": 9864,
+      "watertight": true,
+      "size": [
+        24.06,
+        24.06,
+        6.448341303422062
+      ],
+      "parts": 3
+    },
+    "units": "m"
+  }
+]

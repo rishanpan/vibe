@@ -302,3 +302,97 @@ void fragment() {
 		mat.set_shader_parameter("sky_tint", Vector3(0.92, 0.62, 0.44))
 		mat.set_shader_parameter("foam_color", Vector3(0.96, 0.88, 0.80))
 	return mat
+
+
+## Natural river water for a carved valley river (see VibeTerrain.sculpt_valley_river).
+## Dark green-brown depth tint that follows the river centre line, sky/SSR reflections at
+## grazing angles, small flow ripples and a thin broken foam line where water meets the banks.
+## river_z / curve_amp must match the sculpt_valley_river call; water_y is the plane height.
+static func make_river_material(river_z: float = 22.0, half_width: float = 15.0, curve_amp: float = 9.0, water_y: float = -1.75) -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode cull_disabled, specular_schlick_ggx, depth_draw_opaque;
+
+uniform float river_z = 22.0;
+uniform float half_width = 15.0;
+uniform float curve_amp = 9.0;
+uniform float water_y = -1.75;
+uniform vec3 shallow_color : source_color = vec3(0.20, 0.25, 0.17);
+uniform vec3 deep_color : source_color = vec3(0.055, 0.11, 0.085);
+uniform vec3 sky_reflect : source_color = vec3(0.46, 0.58, 0.72);
+uniform sampler2D depth_tex : hint_depth_texture, filter_linear;
+uniform vec3 foam_color : source_color = vec3(0.78, 0.80, 0.76);
+
+varying vec3 v_world_pos;
+varying float v_view_z;
+
+float hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+void vertex() {
+	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_view_z = -(VIEW_MATRIX * MODEL_MATRIX * vec4(VERTEX, 1.0)).z;
+}
+
+void fragment() {
+	vec2 wp = v_world_pos.xz;
+	float t = TIME;
+	// Distance from the carved centre line, 0 in the middle, 1 at the bank top.
+	float rz = river_z + sin(wp.x * 0.032) * curve_amp;
+	float d = clamp(abs(wp.y - rz) / half_width, 0.0, 1.0);
+	float depth = 0.5 * (1.0 + cos(PI * d));
+
+	// Flowing ripples: stretched along the river (x), drifting downstream.
+	vec2 q = vec2(wp.x * 0.55 - t * 0.55, wp.y * 1.35);
+	float n1 = vnoise(q * 1.3);
+	float n2 = vnoise(q * 3.1 + vec2(t * 0.35, -t * 0.2));
+	float n3 = vnoise(vec2(wp.x * 2.6 - t * 0.9, wp.y * 4.2));
+	float nx = (n1 - 0.5) * 0.16 + (n2 - 0.5) * 0.10 + (n3 - 0.5) * 0.05;
+	float nz = (vnoise(q * 1.3 + 17.0) - 0.5) * 0.16 + (vnoise(q * 3.1 + 9.0) - 0.5) * 0.10;
+	NORMAL = normalize(vec3(nx, 1.0, nz));
+
+	vec3 water = mix(shallow_color, deep_color, smoothstep(0.05, 0.85, depth));
+	// Slight murk variation from the large flow noise.
+	water *= 0.90 + 0.20 * n1;
+
+	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float fresnel = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
+	// Let SSR add real reflections on top; the sky tint keeps grazing angles from going flat.
+	vec3 col = mix(water, sky_reflect * 0.55, clamp(fresnel, 0.0, 1.0) * 0.45);
+
+	// Water depth from the depth buffer: shallow where the riverbed or bank rises to the surface.
+	float raw_d = texture(depth_tex, SCREEN_UV).x;
+	vec4 vp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, raw_d, 1.0);
+	float scene_z = -vp.z / vp.w;
+	float wdepth = max(scene_z - v_view_z, 0.0);
+	// Thin broken foam at the banks, plus occasional streaks caught on the current.
+	float bank = 1.0 - smoothstep(0.02, 0.45, wdepth);
+	float foam_n = vnoise(vec2(wp.x * 1.1 - t * 0.4, wp.y * 2.2)) * 0.6 + vnoise(vec2(wp.x * 3.7 - t * 0.7, wp.y * 6.0)) * 0.4;
+	float foam = bank * smoothstep(0.40, 0.68, foam_n + bank * 0.22) * 0.8;
+	float streak = smoothstep(0.70, 0.86, n2) * smoothstep(0.55, 0.9, d) * 0.25;
+	foam = clamp(foam + streak, 0.0, 0.85);
+	water = mix(shallow_color * 1.15, water, smoothstep(0.0, 2.2, wdepth));
+	col = mix(water, sky_reflect * 0.55, clamp(fresnel, 0.0, 1.0) * 0.45);
+	col = mix(col, foam_color, foam);
+
+	ALBEDO = col;
+	ROUGHNESS = mix(0.06, 0.55, foam);
+	METALLIC = 0.0;
+	SPECULAR = 0.5;
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	mat.set_shader_parameter("river_z", river_z)
+	mat.set_shader_parameter("half_width", half_width)
+	mat.set_shader_parameter("curve_amp", curve_amp)
+	mat.set_shader_parameter("water_y", water_y)
+	return mat

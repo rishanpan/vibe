@@ -1,0 +1,18 @@
+Third-party assets bundled with Vibe
+===================================
+
+sidecars/vibe_kit/assets/trees/
+  Photoscanned tree models from Poly Haven (https://polyhaven.com/models),
+  released under CC0 1.0 Universal (public domain):
+    - island_tree_01, island_tree_02, island_tree_03
+    - jacaranda_tree
+    - fir_sapling_medium (variants a, b, c)
+  Changes: the separate leaf/twig opacity maps were baked into the alpha
+  channel of the leaf/twig base-color textures and the materials were set to
+  alpha mask, because the glTF downloads ship the diffuse as JPEG without
+  opacity. The geometry buffers are stored gzip-compressed (*.bin.gz) and are
+  unpacked on first load. The *_impostor.png images are orthographic renders
+  of these same models, used as distant billboards.
+
+Poly Haven assets are CC0, so attribution is not required, but it is given
+here with thanks to the Poly Haven team and the scanning authors.

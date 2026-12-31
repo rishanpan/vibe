@@ -402,3 +402,9 @@ megascans/
 assets/megascans/
 **/assets/megascans/
 *.megascans
+
+# Local tooling and other workstreams' scratch output (not part of Vibe)
+sidecars/forgen/node_modules/
+uv.lock
+docs/horror-kit/
+docs/themes-grid.png

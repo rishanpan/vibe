@@ -288,27 +288,115 @@ static func build_stone_bridge(parent: Node3D, p0: Vector3, p1: Vector3, width: 
 		_box(br, Vector3(width + 0.5, 6.5, 1.8), Vector3(0, -3.5, pz), mat_stone, true)
 	return br
 
-static func build_winding_road(parent: Node3D, points: Array, width: float, mat_cobble: Material, mat_curb: Material) -> Node3D:
+static func build_winding_road(parent: Node3D, points: Array, width: float, mat_cobble: Material, mat_curb: Material, height_fn: Callable = Callable(), lift: float = 0.05) -> Node3D:
+	# Terrain-following path: a thin cobble ribbon draped over the ground.
+	# When height_fn is given, the centre line is subdivided and every vertex is
+	# sampled from the terrain, so the path hugs slopes instead of floating as a slab.
 	var road := Node3D.new()
 	road.name = "WindingHillRoad"
 	parent.add_child(road)
-	for i in range(points.size() - 1):
-		var p0: Vector3 = points[i]
-		var p1: Vector3 = points[i + 1]
-		var seg := p1 - p0
-		var dist := seg.length()
-		if dist < 0.05:
-			continue
-		var mid := (p0 + p1) * 0.5
-		var yaw := atan2(seg.x, seg.z)
-		var horiz := Vector2(seg.x, seg.z).length()
-		var pitch := -atan2(seg.y, max(0.05, horiz))
-		var slab := _box(road, Vector3(width, 0.42, dist + 0.85), mid - Vector3(0, 0.12, 0), mat_cobble, true)
-		slab.rotation = Vector3(pitch, yaw, 0.0)
-		var right_vec := Vector3(cos(yaw), 0.0, -sin(yaw))
-		for side in [-1.0, 1.0]:
-			var curb := _box(road, Vector3(0.42, 0.52, dist + 0.45), mid + right_vec * (side * (width * 0.5 + 0.15)) - Vector3(0, 0.02, 0), mat_curb, false)
-			curb.rotation = Vector3(pitch, yaw, 0.0)
+	if points.size() < 2:
+		return road
+
+	# Smooth the control polyline (Catmull-Rom) and subdivide.
+	var ctrl: Array[Vector3] = []
+	for p in points:
+		ctrl.append(p)
+	var samples: Array[Vector3] = []
+	var steps := 8 if height_fn.is_valid() else 1
+	for i in range(ctrl.size() - 1):
+		var p0: Vector3 = ctrl[maxi(i - 1, 0)]
+		var p1: Vector3 = ctrl[i]
+		var p2: Vector3 = ctrl[i + 1]
+		var p3: Vector3 = ctrl[mini(i + 2, ctrl.size() - 1)]
+		for k in range(steps):
+			var t := float(k) / float(steps)
+			samples.append(p1.cubic_interpolate(p2, p0, p3, t))
+	samples.append(ctrl[ctrl.size() - 1])
+
+	var ground := func(x: float, z: float, fallback: float) -> float:
+		if height_fn.is_valid():
+			return float(height_fn.call(x, z))
+		return fallback
+
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var edge_l: Array[Vector3] = []
+	var edge_r: Array[Vector3] = []
+	var dist_acc := 0.0
+	var n := samples.size()
+	var rows: Array = []
+	for i in range(n):
+		var c: Vector3 = samples[i]
+		var prev: Vector3 = samples[maxi(i - 1, 0)]
+		var next: Vector3 = samples[mini(i + 1, n - 1)]
+		var dir := Vector2(next.x - prev.x, next.z - prev.z).normalized()
+		var side := Vector2(-dir.y, dir.x)
+		if i > 0:
+			dist_acc += Vector2(c.x - prev.x, c.z - prev.z).length()
+		# Slightly irregular edges so the path looks worn rather than machine cut
+		var wob_l := 1.0 + 0.07 * sin(dist_acc * 1.7 + 0.4) + 0.04 * sin(dist_acc * 4.1)
+		var wob_r := 1.0 + 0.07 * sin(dist_acc * 1.9 + 2.2) + 0.04 * sin(dist_acc * 3.7 + 1.0)
+		var hw := width * 0.5
+		var lx := c.x + side.x * hw * wob_l
+		var lz := c.z + side.y * hw * wob_l
+		var rx := c.x - side.x * hw * wob_r
+		var rz := c.z - side.y * hw * wob_r
+		var mx := c.x
+		var mz := c.z
+		var ly: float = ground.call(lx, lz, c.y) + lift
+		var ry: float = ground.call(rx, rz, c.y) + lift
+		var my: float = ground.call(mx, mz, c.y) + lift + 0.015
+		rows.append([Vector3(lx, ly, lz), Vector3(mx, my, mz), Vector3(rx, ry, rz), dist_acc])
+		edge_l.append(Vector3(lx, ly, lz))
+		edge_r.append(Vector3(rx, ry, rz))
+
+	var uv_scale := 0.32
+	for i in range(n - 1):
+		var a: Array = rows[i]
+		var b: Array = rows[i + 1]
+		for half in range(2):
+			var a0: Vector3 = a[half]
+			var a1: Vector3 = a[half + 1]
+			var b0: Vector3 = b[half]
+			var b1: Vector3 = b[half + 1]
+			var ua := float(half) * 0.5
+			var ub := float(half + 1) * 0.5
+			var va: float = float(a[3]) * uv_scale
+			var vb: float = float(b[3]) * uv_scale
+			st.set_uv(Vector2(ua, va)); st.add_vertex(a0)
+			st.set_uv(Vector2(ua, vb)); st.add_vertex(b0)
+			st.set_uv(Vector2(ub, vb)); st.add_vertex(b1)
+			st.set_uv(Vector2(ua, va)); st.add_vertex(a0)
+			st.set_uv(Vector2(ub, vb)); st.add_vertex(b1)
+			st.set_uv(Vector2(ub, va)); st.add_vertex(a1)
+	st.generate_normals()
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.name = "PathRibbon"
+	mi.mesh = st.commit()
+	var pm: Material = mat_cobble
+	if mat_cobble is BaseMaterial3D:
+		var dup := (mat_cobble as BaseMaterial3D).duplicate() as BaseMaterial3D
+		dup.cull_mode = BaseMaterial3D.CULL_DISABLED
+		pm = dup
+	mi.material_override = pm
+	road.add_child(mi)
+
+	# Flat, half-buried edging stones along both sides (no raised curbs).
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8123
+	for edges in [edge_l, edge_r]:
+		var arr: Array[Vector3] = edges
+		var travelled := 0.0
+		for i in range(arr.size() - 1):
+			var seg_len := arr[i].distance_to(arr[i + 1])
+			travelled += seg_len
+			if rng.randf() < 0.35:
+				continue
+			var q := arr[i].lerp(arr[i + 1], rng.randf())
+			var stone := _box(road, Vector3(rng.randf_range(0.28, 0.46), rng.randf_range(0.12, 0.2), rng.randf_range(0.34, 0.6)), q - Vector3(0, 0.05, 0), mat_curb, false)
+			stone.rotation = Vector3(0.0, rng.randf_range(0.0, TAU), 0.0)
 	return road
 
 static func _wooden_hoarding(parent: Node3D, center: Vector3, length: float, mat_timber: Material, mat_slate: Material, along_x: bool) -> void:

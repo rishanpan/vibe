@@ -21,7 +21,7 @@ static func has_terrain3d_extension() -> bool:
 func initialize(width: float = 160.0, depth: float = 160.0, resolution: int = 96) -> void:
 	size_x = width
 	size_z = depth
-	grid_res = clampi(resolution, 16, 180)
+	grid_res = clampi(resolution, 16, 512)
 	heights.resize((grid_res + 1) * (grid_res + 1))
 	heights.fill(0.0)
 
@@ -47,6 +47,35 @@ func sculpt_hill(cx: float, cz: float, radius: float, peak_height: float, flat_t
 					var u := (t - flat_top_ratio) / maxf(1.0 - flat_top_ratio, 0.001)
 					falloff = 0.5 * (1.0 + cos(PI * clampf(u, 0.0, 1.0)))
 				heights[_idx(ix, iz)] += peak_height * falloff
+
+func sculpt_ridged_range(cx: float, cz: float, radius: float, peak_height: float, seed_val: int = 7, ridge_freq: float = 0.035, elongation_x: float = 1.0) -> void:
+	# Jagged alpine massif: a broad falloff multiplied by ridged multifractal noise,
+	# so the silhouette breaks into peaks, ridges and gullies instead of smooth domes.
+	var fn := FastNoiseLite.new()
+	fn.seed = seed_val
+	fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	fn.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	fn.fractal_octaves = 4
+	fn.frequency = ridge_freq
+	var warp := FastNoiseLite.new()
+	warp.seed = seed_val + 91
+	warp.frequency = ridge_freq * 0.6
+	for iz in range(grid_res + 1):
+		for ix in range(grid_res + 1):
+			var w := _grid_to_world(ix, iz)
+			var d := Vector2((w.x - cx) / maxf(elongation_x, 0.01), w.y - cz).length()
+			if d >= radius:
+				continue
+			var t := d / radius
+			var falloff := pow(0.5 * (1.0 + cos(PI * t)), 1.25)
+			var wx := w.x + warp.get_noise_2d(w.x, w.y) * 18.0
+			var wz := w.y + warp.get_noise_2d(w.x + 311.0, w.y - 97.0) * 18.0
+			var r := clampf(fn.get_noise_2d(wx, wz) * 0.5 + 0.5, 0.0, 1.0)
+			# Keep the ridge tops rounded: raw ridged noise spikes read as icy shards from far away.
+			var rr := pow(r, 1.2)
+			rr = rr * rr * (3.0 - 2.0 * rr)
+			var shape := 0.58 + 0.42 * rr
+			heights[_idx(ix, iz)] += peak_height * falloff * shape
 
 func sculpt_valley_river(river_z: float, half_width: float, depth: float, curve_amp: float = 10.0) -> void:
 	for iz in range(grid_res + 1):
@@ -173,6 +202,9 @@ uniform float uv_scale = 0.18;
 uniform float rock_uv_scale = 0.10;
 uniform float wet_sand_y = -999.0;
 uniform float normal_strength = 1.25;
+uniform float mtn_rock_y = 99999.0;
+uniform float snow_y = 99999.0;
+uniform vec3 snow_tint : source_color = vec3(0.86, 0.88, 0.91);
 
 varying vec3 v_world_pos;
 varying vec3 v_world_norm;
@@ -223,6 +255,25 @@ void fragment() {
 	vec3 col = mix(g_col, d_col, dirt_w);
 	col = mix(col, r_col, clamp(rock_w, 0.0, 1.0));
 
+	// Alpine slopes: grass gives way to bare rock with altitude, broken up by noise
+	float alt_n = macro * 0.6 + micro_patch * 0.4;
+	float mtn_rock = smoothstep(mtn_rock_y - 7.0 + (alt_n - 0.5) * 9.0, mtn_rock_y + 9.0 + (alt_n - 0.5) * 9.0, v_world_pos.y);
+	// gentle faces keep some grass/scrub, steep faces are fully rock
+	mtn_rock *= mix(0.55, 1.0, 1.0 - smoothstep(0.55, 0.9, v_world_norm.y));
+	mtn_rock = clamp(max(mtn_rock, rock_w * step(mtn_rock_y - 14.0, v_world_pos.y)), 0.0, 1.0);
+	vec3 mtn_col = r_col * mix(vec3(0.92, 0.92, 0.94), vec3(1.06, 1.04, 1.0), alt_n);
+	col = mix(col, mtn_col, mtn_rock);
+
+	// Snow caps on the highest peaks, settling on flatter faces and in patches
+	float snow_line = snow_y + (alt_n - 0.5) * 12.0;
+	float snow_w = smoothstep(snow_line - 5.0, snow_line + 6.0, v_world_pos.y);
+	snow_w *= smoothstep(0.55, 0.82, v_world_norm.y);
+	snow_w = clamp(snow_w, 0.0, 1.0);
+	vec3 snow_col = snow_tint * mix(0.90, 1.0, micro_patch);
+	// Snow never fully hides the rock grain underneath.
+	snow_w *= 0.88;
+	col = mix(col, snow_col, snow_w);
+
 	// Roughness + AO from ORM (R=AO, G=Roughness) or single-channel roughness
 	float base_rough = 0.84;
 	float base_ao = 1.0;
@@ -243,6 +294,7 @@ void fragment() {
 		base_rough = mix(base_rough, rorm.g, rock_w);
 	}
 	base_rough = clamp(base_rough * mix(0.88, 1.08, macro), 0.32, 0.96);
+	base_rough = mix(base_rough, 0.62, snow_w);
 
 	// Normal map blend across primary, dirt, and cliff rock
 	vec3 nmap = vec3(0.5, 0.5, 1.0);
@@ -351,6 +403,12 @@ void fragment() {
 		mat.set_shader_parameter("normal_strength", float(extra_pbr["normal_strength"]))
 
 	mat.set_shader_parameter("rock_slope", rock_slope_threshold)
+	if extra_pbr.has("mountain_rock_y"):
+		mat.set_shader_parameter("mtn_rock_y", float(extra_pbr["mountain_rock_y"]))
+	if extra_pbr.has("snow_y"):
+		mat.set_shader_parameter("snow_y", float(extra_pbr["snow_y"]))
+	if extra_pbr.has("snow_tint"):
+		mat.set_shader_parameter("snow_tint", extra_pbr["snow_tint"])
 	mat.set_shader_parameter("dirt_max_y", dirt_height_max)
 	mat.set_shader_parameter("wet_sand_y", wet_sand_level)
 	mat.set_shader_parameter("uv_scale", uv_scale_val)
