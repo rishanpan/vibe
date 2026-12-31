@@ -246,3 +246,226 @@ static func scatter_grass_carpet(
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mmi)
 	return mmi
+
+static func scatter_megascan_multimesh(
+	parent: Node3D,
+	megascan_id: String,
+	count: int,
+	area_min: Vector2,
+	area_max: Vector2,
+	height_fn: Callable,
+	scale_min: float = 0.75,
+	scale_max: float = 1.35,
+	seed_val: int = 303,
+	min_y: float = -999.0,
+	max_y: float = 999.0,
+	clear_zones: Array = [],
+	y_offset: float = -0.04,
+	cast_shadows: bool = false,
+	target_root: String = "res://assets/megascans"
+) -> Array:
+	var VibeMegascansRef = preload("res://vibe_kit/vibe_megascans.gd")
+	var data: Dictionary = VibeMegascansRef.extract_meshes(megascan_id, target_root)
+	var meshes: Array = data.get("meshes", [])
+	var mat: Material = data.get("material", null)
+	var unit_scale: float = float(data.get("unit_scale", 1.0))
+	var rot_x: float = float(data.get("rot_x", 0.0))
+	if meshes.is_empty():
+		return []
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val
+	var buckets: Array = []
+	for _m in range(meshes.size()):
+		buckets.append([])
+
+	var placed := 0
+	var tries := 0
+	while placed < count and tries < count * 6:
+		tries += 1
+		var x := rng.randf_range(area_min.x, area_max.x)
+		var z := rng.randf_range(area_min.y, area_max.y)
+		var y: float = height_fn.call(x, z)
+		if y < min_y or y > max_y:
+			continue
+		var blocked := false
+		for cz in clear_zones:
+			if Vector2(x, z).distance_to(cz[0]) < float(cz[1]):
+				blocked = true
+				break
+		if blocked:
+			continue
+		var sc := rng.randf_range(scale_min, scale_max) * unit_scale
+		var b := Basis.from_euler(Vector3(rng.randf_range(-0.10, 0.10), rng.randf_range(0.0, TAU), rng.randf_range(-0.10, 0.10)))
+		if absf(rot_x) > 0.01:
+			b = b * Basis(Vector3.RIGHT, rot_x)
+		b = b.scaled(Vector3(sc, sc * rng.randf_range(0.85, 1.22), sc))
+		var mi_idx := placed % meshes.size()
+		(buckets[mi_idx] as Array).append(Transform3D(b, Vector3(x, y + y_offset, z)))
+		placed += 1
+
+	var created := []
+	for i in range(meshes.size()):
+		var xforms: Array = buckets[i]
+		if xforms.is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = meshes[i]
+		mm.instance_count = xforms.size()
+		for j in range(xforms.size()):
+			mm.set_instance_transform(j, xforms[j])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "MegascanScatter_%s_%d" % [megascan_id, i]
+		mmi.multimesh = mm
+		if mat != null:
+			mmi.material_override = mat
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(mmi)
+		created.append(mmi)
+	return created
+
+static func scatter_distant_forest(
+	parent: Node3D,
+	leaf_tex: Texture2D,
+	count: int,
+	area_min: Vector2,
+	area_max: Vector2,
+	height_fn: Callable,
+	scale_min: float = 4.2,
+	scale_max: float = 8.8,
+	seed_val: int = 707,
+	min_y: float = 0.0,
+	max_y: float = 999.0,
+	clear_zones: Array = [],
+	tint: Color = Color(0.56, 0.68, 0.46)
+) -> MultiMeshInstance3D:
+	# Populates distant mountain & hill slopes with lush multi-card forest canopies in 1 draw call!
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val
+	var sh := Shader.new()
+	sh.code = LEAF_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	mat.set_shader_parameter("leaf_tex", leaf_tex)
+	mat.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
+	mat.set_shader_parameter("wind_strength", 0.03)
+	mat.set_shader_parameter("backlight", Vector3(0.16, 0.22, 0.10))
+
+	var mesh := make_crossed_card_mesh(1.35, 1.45, false)
+	var xforms: Array[Transform3D] = []
+	var tries := 0
+	while xforms.size() < count and tries < count * 8:
+		tries += 1
+		var x := rng.randf_range(area_min.x, area_max.x)
+		var z := rng.randf_range(area_min.y, area_max.y)
+		var y: float = height_fn.call(x, z)
+		if y < min_y or y > max_y:
+			continue
+		var blocked := false
+		for cz in clear_zones:
+			if Vector2(x, z).distance_to(cz[0]) < float(cz[1]):
+				blocked = true
+				break
+		if blocked:
+			continue
+		var sc := rng.randf_range(scale_min, scale_max)
+		# Place 2 overlapping crown cards per tree for volumetric silhouette on distant ridges
+		for k in range(2):
+			var off := Vector3(rng.randf_range(-sc * 0.25, sc * 0.25), sc * (0.0 if k == 0 else 0.35), rng.randf_range(-sc * 0.25, sc * 0.25))
+			var b := Basis.from_euler(Vector3(rng.randf_range(-0.15, 0.15), rng.randf_range(0.0, TAU), rng.randf_range(-0.15, 0.15)))
+			var s2 := sc * (1.0 if k == 0 else 0.78)
+			b = b.scaled(Vector3(s2, s2 * rng.randf_range(0.85, 1.25), s2))
+			xforms.append(Transform3D(b, Vector3(x, y - 0.6, z) + off))
+
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = xforms.size()
+	for i in range(xforms.size()):
+		mm.set_instance_transform(i, xforms[i])
+
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "DistantForest_%d" % seed_val
+	mmi.multimesh = mm
+	mmi.material_override = mat
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mmi)
+	return mmi
+
+static func build_megaplant_tree(
+	parent: Node3D,
+	megascan_id: String,
+	pos: Vector3,
+	target_height: float,
+	bark_mat: Material,
+	leaf_tex: Texture2D,
+	seed_val: int = 1,
+	tint: Color = Color(0.86, 0.94, 0.78),
+	is_pine: bool = false,
+	target_root: String = "res://assets/megascans"
+) -> Node3D:
+	var VibeMegascansRef = preload("res://vibe_kit/vibe_megascans.gd")
+	var trunk_inst: Node3D = VibeMegascansRef.instantiate_3d(megascan_id, target_root)
+	if trunk_inst == null:
+		return build_lush_tree(parent, pos, target_height, bark_mat, leaf_tex, seed_val, tint)
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val * 6271 + 29
+	var root := Node3D.new()
+	root.name = "MegaplantTree_%s_%d" % [megascan_id, seed_val]
+	root.position = pos - Vector3(0.0, 0.35, 0.0)
+	root.rotation.y = rng.randf_range(0.0, TAU)
+	parent.add_child(root)
+
+	# Normalize Megaplants USD->GLB trunk height (Beech C is ~8.06m, Pine D is ~18.06m)
+	var native_h := 18.06 if is_pine else 8.06
+	var sc := target_height / native_h
+	trunk_inst.scale = Vector3.ONE * sc
+	var stack: Array = [trunk_inst]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is MeshInstance3D:
+			(n as MeshInstance3D).material_override = bark_mat
+			(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		for ch in n.get_children():
+			stack.append(ch)
+	root.add_child(trunk_inst)
+
+	# Clothe the sculpted Megaplants branches with dense backlit leaf/needle clusters!
+	var sh := Shader.new()
+	sh.code = LEAF_SHADER
+	var leaf_mat := ShaderMaterial.new()
+	leaf_mat.shader = sh
+	leaf_mat.set_shader_parameter("leaf_tex", leaf_tex)
+	leaf_mat.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
+	leaf_mat.set_shader_parameter("wind_strength", 0.05)
+	leaf_mat.set_shader_parameter("backlight", Vector3(0.22, 0.30, 0.12))
+
+	var card_mesh := make_crossed_card_mesh(target_height * (0.28 if is_pine else 0.36), target_height * (0.24 if is_pine else 0.34), true)
+	var xforms: Array[Transform3D] = []
+	var cluster_count := 48 if not is_pine else 40
+	for i in range(cluster_count):
+		var t := float(i) / float(cluster_count)
+		var y_frac := lerpf(0.42, 0.98, t) if is_pine else lerpf(0.46, 0.96, t)
+		var max_r := target_height * (lerpf(0.24, 0.06, t) if is_pine else (0.34 * sin(clampf((y_frac - 0.35) / 0.65, 0.05, 1.0) * PI)))
+		var ang := rng.randf_range(0.0, TAU)
+		var r := rng.randf_range(max_r * 0.25, max_r)
+		var cp := Vector3(cos(ang) * r, target_height * y_frac, sin(ang) * r)
+		var b := Basis.from_euler(Vector3(rng.randf_range(-0.42, 0.42), rng.randf_range(0.0, TAU), rng.randf_range(-0.42, 0.42)))
+		b = b.scaled(Vector3.ONE * rng.randf_range(0.76, 1.24))
+		xforms.append(Transform3D(b, cp))
+
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = card_mesh
+	mm.instance_count = xforms.size()
+	for idx in range(xforms.size()):
+		mm.set_instance_transform(idx, xforms[idx])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "MegaplantCanopy"
+	mmi.multimesh = mm
+	mmi.material_override = leaf_mat
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	root.add_child(mmi)
+	return root

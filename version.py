@@ -9,6 +9,6 @@ website = "https://github.com/rishanpan/vibe"
 docs = "4.8"
 vibe_major = 0
 vibe_minor = 1
-vibe_patch = 3
+vibe_patch = 7
 vibe_status = "dev"
 vibe_tagline = "The AI Game engine"

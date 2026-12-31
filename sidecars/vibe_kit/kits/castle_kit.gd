@@ -87,9 +87,26 @@ static func build_castle(parent: Node3D, origin: Vector3, mat_stone: Material, m
 
 	var mat_trim: Material = mat_dark_stone if mat_dark_stone != null else mat_stone
 
-	var mat_slate := StandardMaterial3D.new()
-	mat_slate.albedo_color = Color(0.16, 0.19, 0.24)
-	mat_slate.roughness = 0.76
+	var sh_slate := Shader.new()
+	sh_slate.code = """
+shader_type spatial;
+varying vec3 v_wp;
+void vertex() { v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float row = floor(v_wp.y * 5.2);
+	float tile = fract((v_wp.x + v_wp.z) * 2.6 + mod(row, 2.0) * 0.5);
+	float seam = smoothstep(0.0, 0.08, fract(v_wp.y * 5.2)) * smoothstep(0.0, 0.06, tile);
+	float var_n = fract(sin(dot(vec2(row, floor((v_wp.x + v_wp.z) * 2.6)), vec2(12.9898, 78.233))) * 43758.5453);
+	vec3 col = mix(vec3(0.022, 0.026, 0.036), vec3(0.048, 0.054, 0.068), var_n) * mix(0.58, 1.0, seam);
+	// Subtle green lichen on weathered roof tiles
+	float moss = smoothstep(0.62, 0.88, sin(v_wp.x * 0.7 + v_wp.z * 0.6) * 0.5 + 0.5) * 0.22;
+	ALBEDO = mix(col, vec3(0.035, 0.055, 0.025), moss);
+	ROUGHNESS = mix(0.72, 0.90, var_n);
+	SPECULAR = 0.35;
+}
+"""
+	var mat_slate := ShaderMaterial.new()
+	mat_slate.shader = sh_slate
 
 	var mat_iron := StandardMaterial3D.new()
 	mat_iron.albedo_color = Color(0.11, 0.12, 0.14)

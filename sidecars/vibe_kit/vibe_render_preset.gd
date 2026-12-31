@@ -263,10 +263,17 @@ void fragment() {
 	float caustic = pow(clamp((c1 + c2) * 0.5 + 0.5, 0.0, 1.0), 4.0) * (1.0 - smoothstep(0.0, 16.0, shore_dist));
 	water_col += vec3(0.12, 0.34, 0.32) * caustic * 0.65;
 
-	// Schlick Fresnel sky & horizon reflection
+	// Dampen normal perturbation at distance so horizon stays smooth and never aliases or blows out
+	float dist_fade = 1.0 - smoothstep(45.0, 260.0, shore_dist);
+	NORMAL = normalize(mix(vec3(0.0, 1.0, 0.0), NORMAL, 0.25 + 0.75 * dist_fade));
+
+	// Natural dielectric water Fresnel + calm coastal horizon blend (no white-out band!)
 	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float fresnel = pow(1.0 - ndv, 3.6);
-	vec3 col = mix(water_col, sky_tint, fresnel * 0.36);
+	float fresnel = pow(1.0 - ndv, 4.2);
+	vec3 col = mix(water_col, mix(deep_color * 1.35, sky_tint * 0.72, 0.45), fresnel * 0.32);
+	// Smooth atmospheric horizon blend far offshore
+	float horizon_t = smoothstep(140.0, 680.0, shore_dist);
+	col = mix(col, mix(deep_color * 1.45, sky_tint * 0.78, 0.52), horizon_t * 0.68);
 
 	// Animated breaking shore foam bands + organic lace where water meets wet sand
 	float foam_noise = sin(wp.x * 0.75 + sin(wp.y * 0.5)) * 0.5 + 0.5;
@@ -274,15 +281,16 @@ void fragment() {
 	float shore_wave = shore_dist + sin(wp.x * 0.22 + TIME * 0.9) * 1.35 + (foam_noise - 0.5) * 1.6;
 	float primary_foam = (1.0 - smoothstep(0.0, 2.8, shore_wave)) * (0.65 + 0.35 * foam_detail);
 	float surf_band = smoothstep(4.2, 5.2, shore_wave) * (1.0 - smoothstep(5.4, 7.2, shore_wave)) * smoothstep(0.32, 0.78, foam_detail) * 0.62;
-	// Subtle offshore wave-crest whitecaps
-	float crest = smoothstep(0.28, 0.46, abs(nx) + abs(nz)) * 0.16 * clamp(shore_dist / 18.0, 0.0, 1.0);
-	float total_foam = clamp(primary_foam + surf_band + crest, 0.0, 0.95);
+	// Subtle offshore wave-crest whitecaps (only in mid-distance, faded near horizon)
+	float crest = smoothstep(0.30, 0.48, abs(nx) + abs(nz)) * 0.14 * clamp(shore_dist / 18.0, 0.0, 1.0) * dist_fade;
+	float total_foam = clamp(primary_foam + surf_band + crest, 0.0, 0.92);
 	col = mix(col, foam_color, total_foam);
 
 	ALBEDO = col;
-	ROUGHNESS = mix(0.06, 0.52, total_foam);
-	METALLIC = mix(0.18, 0.0, total_foam);
-	SPECULAR = mix(0.92, 0.25, total_foam);
+	// Real dielectric water (IOR 1.33): slightly rougher offshore so grazing reflections stay deep azure, not white
+	ROUGHNESS = mix(mix(0.11, 0.36, horizon_t), 0.58, total_foam);
+	METALLIC = 0.02;
+	SPECULAR = mix(mix(0.48, 0.22, horizon_t), 0.18, total_foam);
 }
 """
 	var mat := ShaderMaterial.new()
