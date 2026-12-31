@@ -61,3 +61,15 @@
 - Audio: stinger node is created by trigger_jumpscare. Clip has a continuous drone, whisper and creak during the stalk, and a spike at the jumpscare. 10s MP4 with audio: docs/horror-kit/jumpscare_clip.mp4. Rendered on llvmpipe Vulkan Forward+, 1152x648, 24 fps.
 - Tests: failures=0.
 - Captures are llvmpipe Vulkan Forward+ on the box; the MSI was not used.
+
+## Pass: animated jumpscare clip, cleaner claws, level eyes (~04:10 Paramaribo)
+
+- The clip was a slideshow because clip mode turned off the creature's physics process, and the pose is only updated there. Clip mode now leaves the creature updating, and a scripted timeline drives the shot:
+  - 0-2.6 s the stalker leans out around the doorway jamb, holds, then pulls back behind it by about 6 s.
+  - The camera creeps slowly toward the doorway with a walking bob and handheld sway, and the flashlight dips now and then, more often after the creak.
+  - At 6.6 s the stalker lunges out of the dark toward the lens over about 0.55 s, the claws sweep in from a half-reached pose, and the camera shakes and settles.
+- Recorded with Movie Maker at fixed 24 fps, 1152x648 (the window stayed at the project size). The original audio track (drone, whisper, creak, stinger at 6.6 s) is copied over unchanged.
+- Frame-to-frame difference stays above zero for the whole clip (lowest 1.8), so there are no frozen stretches.
+- Screen-left hand: the extra -1.7 rad roll on that hand twisted the wrist. With the roll removed both hands use the same aim, and the replacement claws (4 long separated fingers per hand, built onto the Hand bones) read as clawed hands on both sides.
+- Eyes: the jumpscare head roll went from 14 degrees to 3, so the eyes sit level and the pupils line up. The eye shader was left as it was; moving the iris centre to u=0.25 put the pupils on the back of the eyeballs.
+- Re-captured 04_jumpscare_lunge.png. Tests: failures=0.

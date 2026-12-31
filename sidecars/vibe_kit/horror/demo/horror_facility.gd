@@ -25,6 +25,7 @@ var _auto_playtest: bool = false
 var _clip_mode: bool = false
 var _clip_time: float = 0.0
 var _clip_stage: int = 0
+var _clip_lunge_start: Vector3 = Vector3.ZERO
 var _shot_dir: String = "/workspace/vibe-horror/docs/horror-kit"
 var _pt_step: int = 0
 var _pt_timer: float = 0.0
@@ -58,7 +59,8 @@ func _ready() -> void:
 		if hud_label:
 			hud_label.get_parent().visible = false
 		_setup_shot_1_doorway_peek()
-		creature.set_physics_process(false)
+		creature.set_physics_process(true)
+		process_priority = 20 # run after the presence FX so the clip's camera sway is kept
 		director.set_physics_process(false)
 		director.set_process(false)
 		director.trigger_fakeout("footsteps_behind")
@@ -586,30 +588,7 @@ func _save_shot(filename: String) -> void:
 func _process(delta: float) -> void:
 	if _clip_mode:
 		_clip_time += delta
-		if _clip_stage == 0 and _clip_time >= 2.4:
-			_clip_stage = 1
-			director.trigger_fakeout("whisper")
-			print("[CLIP] whisper at ", _clip_time)
-		elif _clip_stage == 1 and _clip_time >= 4.6:
-			_clip_stage = 2
-			director.trigger_fakeout("door_creak")
-			print("[CLIP] creak at ", _clip_time)
-		elif _clip_stage == 2 and _clip_time >= 6.6:
-			_clip_stage = 3
-			_setup_shot_4_jumpscare()
-			director.set_physics_process(false)
-			director.set_process(false)
-			director._jumpscare_active_timer = 8.0
-			print("[CLIP] jumpscare at ", _clip_time, " stinger ", director.get_node_or_null("JumpscareStinger") != null)
-		elif _clip_stage == 3 and _clip_time >= 10.0:
-			_clip_stage = 4
-			print("[CLIP] done")
-			get_tree().quit(0)
-		if _clip_stage >= 3:
-			var hpc: Vector3 = creature.get_head_world_position() + Vector3(0.0, -0.10, 0.0)
-			camera.look_at(hpc, Vector3.UP)
-			camera.rotate_object_local(Vector3.FORWARD, deg_to_rad(-6.0))
-			_js_cam_basis = camera.global_transform.basis
+		_update_clip(delta)
 		return
 	if _js_hold:
 		camera.global_transform.basis = _js_cam_basis
@@ -663,6 +642,86 @@ func _process(delta: float) -> void:
 	hud_label.text = "PHASE: %s  |  TENSION: %d%%  |  [E] Hide  [F] Flashlight  [J] Test Jumpscare" % [
 		director.get_phase_name(), int(director.tension * 100.0)
 	]
+
+
+
+func _smooth(a: float, b: float, t: float) -> float:
+	var u := clampf((t - a) / maxf(b - a, 0.0001), 0.0, 1.0)
+	return u * u * (3.0 - 2.0 * u)
+
+
+## Scripted 10 s clip. The creature keeps its own physics/pose updates running, so
+## the peek, breathing and lunge are real animation rather than held frames.
+##  0.0-2.6  creature leans out around the doorway jamb
+##  2.6-4.4  it holds the peek (whisper at 2.4)
+##  4.4-6.0  it pulls back behind the jamb (creak at 4.6)
+##  0.0-6.6  slow camera creep toward the doorway, handheld sway, light flicker
+##  6.6-10   creature lunges out of the dark, jaw opens, claws sweep in, camera shakes
+func _update_clip(_delta: float) -> void:
+	var t := _clip_time
+	if _clip_stage == 0 and t >= 2.4:
+		_clip_stage = 1
+		director.trigger_fakeout("whisper")
+		print("[CLIP] whisper at ", t)
+	elif _clip_stage == 1 and t >= 4.6:
+		_clip_stage = 2
+		director.trigger_fakeout("door_creak")
+		director.presence_fx.trigger_flashlight_flicker(1.4)
+		print("[CLIP] creak at ", t)
+	elif _clip_stage == 2 and t >= 6.6:
+		_clip_stage = 3
+		_setup_shot_4_jumpscare()
+		director.set_physics_process(false)
+		director.set_process(false)
+		director._jumpscare_active_timer = 8.0
+		_clip_lunge_start = creature.global_position + Vector3(0.0, 0.0, -1.9)
+		creature.global_position = _clip_lunge_start
+		creature.jaw_scale = 0.12
+		creature.reach_blend = 0.45
+		director.presence_fx.shake_trauma = 1.0
+		print("[CLIP] jumpscare at ", t, " stinger ", director.get_node_or_null("JumpscareStinger") != null)
+	elif _clip_stage == 3 and t >= 10.0:
+		_clip_stage = 4
+		print("[CLIP] done")
+		get_tree().quit(0)
+
+	if _clip_stage < 3:
+		# Peek out around the jamb (toward +X, into the corridor) and withdraw again.
+		var out := _smooth(0.3, 2.6, t) * (1.0 - _smooth(4.4, 6.0, t))
+		var hidden := Vector3(-3.75, 0.0, -6.75)
+		var peeking := Vector3(-2.02, 0.0, -6.38)
+		creature.global_position = hidden.lerp(peeking, out)
+		creature.face_toward(player.global_position, 100.0, 1.0)
+		# Slow creep forward with a walking bob, plus handheld sway on top of the FX sway.
+		var creep := _smooth(0.0, 6.4, t)
+		var bob := sin(t * 5.2) * 0.018 * (0.4 + 0.6 * creep)
+		player.global_position = Vector3(0.05, 0.0, -4.1).lerp(Vector3(-0.35, 0.0, -5.35), creep)
+		var sway := Vector3(sin(t * 1.3) * 0.012 + sin(t * 3.7) * 0.005, bob + sin(t * 2.1) * 0.008, 0.0)
+		camera.position = Vector3(0.0, 1.62, 0.0) + sway
+		camera.rotation.z = sin(t * 0.9) * 0.018 + sin(t * 2.6) * 0.006
+		var look := creature.get_head_world_position() + Vector3(-0.25 + 0.1 * creep, -0.35, 0.0)
+		var want := camera.global_transform.looking_at(look, Vector3.UP).basis
+		camera.global_transform.basis = camera.global_transform.basis.slerp(want, 0.08)
+		camera.rotate_object_local(Vector3.FORWARD, sin(t * 0.9) * 0.018 + sin(t * 2.6) * 0.006)
+		# Light flicker: occasional dips, stronger after the creak.
+		var flick := 1.0
+		var n := sin(t * 31.0) * sin(t * 13.7) + sin(t * 7.3) * 0.4
+		if n > (0.95 if t < 4.6 else 0.55):
+			flick = 0.35
+		flashlight.light_energy = 6.0 * flick
+		director.presence_fx.base_flashlight_energy = 6.0 * flick
+	else:
+		var lt := t - 6.6
+		var lunge := 1.0 - pow(1.0 - clampf(lt / 0.55, 0.0, 1.0), 3.0)
+		creature.global_position = _clip_lunge_start.lerp(Vector3(0.0, 0.0, -11.35), lunge)
+		creature.jaw_scale = lerpf(0.12, 1.0, _smooth(0.05, 0.5, lt))
+		creature.reach_blend = lerpf(0.45, 1.0, _smooth(0.05, 0.6, lt))
+		var decay := exp(-maxf(lt - 0.45, 0.0) * 1.6)
+		director.presence_fx.shake_trauma = maxf(director.presence_fx.shake_trauma, 0.9 * decay)
+		var hpc: Vector3 = creature.get_head_world_position() + Vector3(0.0, -0.10, 0.0)
+		camera.look_at(hpc, Vector3.UP)
+		camera.rotate_object_local(Vector3.FORWARD, deg_to_rad(-6.0))
+		_js_cam_basis = camera.global_transform.basis
 
 
 func _unhandled_input(event: InputEvent) -> void:

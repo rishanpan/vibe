@@ -600,14 +600,19 @@ func _reach_arms_to_camera() -> void:
 		aim_l = inv * (cam.global_position + cb.z * 0.28 + cb.y * 0.26 + cb.x * 0.32)
 		aim_r = inv * (cam.global_position + cb.z * 0.35 + cb.y * 0.30 + cb.x * -0.10)
 	# Roll the screen-left hand so the open claws face the lens instead of the knuckles.
-	hand_roll = -1.7 if l_is_cam_left else 0.0
-	_aim_bone_dir("Hand_L", Vector3(0.043, -0.204, 0.177).normalized(), aim_l)
-	hand_roll = 0.0 if l_is_cam_left else -1.7
-	_aim_bone_dir("Hand_R", Vector3(-0.043, -0.204, 0.177).normalized(), aim_r)
+	# No extra roll on either hand: the -1.7 rad roll that used to be applied to the
+	# screen-left hand twisted its wrist and tangled the claws. With the roll at 0
+	# both palms face the lens and the four claws stay separated.
 	hand_roll = 0.0
+	_aim_bone_dir("Hand_L", Vector3(0.043, -0.204, 0.177).normalized(), aim_l)
+	_aim_bone_dir("Hand_R", Vector3(-0.043, -0.204, 0.177).normalized(), aim_r)
 
 var reach_to_camera: bool = true
 var hand_roll: float = 0.0
+## 0 = jaw shut, 1 = full pose opening. Used to animate the jaw opening during a lunge.
+var jaw_scale: float = 1.0
+## 0 = arms in the pose, 1 = arms fully reached to the camera. Lets the claws sweep in.
+var reach_blend: float = 1.0
 
 func _update_skeleton_pose(delta: float) -> void:
 	if not skeleton:
@@ -642,7 +647,7 @@ func _update_skeleton_pose(delta: float) -> void:
 		# Micro-twitch only
 		var micro := sin(_time * 41.0) * 1.8
 		_set_bone_euler("Head", _head_snap_cur * 0.4 + Vector3(0.0, micro, micro * 1.4))
-		_set_bone_euler("Jaw", Vector3(12.0 + absf(micro) * 2.0, 0.0, 0.0))
+		_set_bone_euler("Jaw", Vector3(12.0 + absf(micro) * 2.0, 0.0, 0.0) * jaw_scale)
 		return
 
 	if stutter_movement and anim_state == AnimState.WALK_STUTTER:
@@ -664,7 +669,7 @@ func _update_skeleton_pose(delta: float) -> void:
 			_set_bone_euler("Chest", Vector3(4.0 + breath * 2.5, 0.0, 0.0))
 			_set_bone_euler("Neck", Vector3(0.0, 0.0, _head_snap_cur.z * 0.35))
 			_set_bone_euler("Head", Vector3(-8.0, 0.0, 0.0) + snap * Vector3(0.2, 0.5, 0.7))
-			_set_bone_euler("Jaw", Vector3(8.0 + absf(sin(_time * 6.5)) * 10.0, 0.0, 0.0))
+			_set_bone_euler("Jaw", Vector3(8.0 + absf(sin(_time * 6.5)) * 10.0, 0.0, 0.0) * jaw_scale)
 			# Long arms hanging forward, twitching asymmetrically
 			var tw_l := sin(_time * 13.0) * 3.5
 			var tw_r := cos(_time * 17.0) * 4.0
@@ -688,7 +693,7 @@ func _update_skeleton_pose(delta: float) -> void:
 			_set_bone_euler("Chest", Vector3(3.0, s * 12.0, s * 18.0))
 			_set_bone_euler("Neck", Vector3(0.0, s * 14.0, s * 10.0))
 			_set_bone_euler("Head", Vector3(-8.0, -s * 10.0, s * 30.0 + sin(_time * 9.0) * 3.0))
-			_set_bone_euler("Jaw", Vector3(16.0 + breath * 4.0, 0.0, 0.0))
+			_set_bone_euler("Jaw", Vector3(16.0 + breath * 4.0, 0.0, 0.0) * jaw_scale)
 			# One hand gripping the doorframe edge
 			_set_bone_euler("UpperArm_L", Vector3(-52.0 if s > 0 else 18.0, 0.0, -28.0 if s > 0 else -10.0))
 			_set_bone_euler("Forearm_L", Vector3(-35.0 if s > 0 else 25.0, 0.0, 0.0))
@@ -708,7 +713,7 @@ func _update_skeleton_pose(delta: float) -> void:
 			_set_bone_euler("Chest", Vector3(6.0, -stride * 8.0, 0.0))
 			_set_bone_euler("Neck", Vector3(0.0, 0.0, _head_snap_cur.z * 0.4))
 			_set_bone_euler("Head", Vector3(-8.0, 0.0, 0.0) + snap * Vector3(0.2, 0.5, 0.7))
-			_set_bone_euler("Jaw", Vector3(18.0 + absf(stride) * 10.0, 0.0, 0.0))
+			_set_bone_euler("Jaw", Vector3(18.0 + absf(stride) * 10.0, 0.0, 0.0) * jaw_scale)
 			_set_bone_euler("Thigh_L", Vector3(stride * 34.0 - 10.0, 0.0, 3.0))
 			_set_bone_euler("Shin_L", Vector3(maxf(0.0, -stride * 42.0) + 12.0, 0.0, 0.0))
 			_set_bone_euler("Thigh_R", Vector3(opp * 34.0 - 10.0, 0.0, -3.0))
@@ -728,7 +733,7 @@ func _update_skeleton_pose(delta: float) -> void:
 			_set_bone_euler("Chest", Vector3(-12.0, 0.0, 0.0))
 			_set_bone_euler("Neck", Vector3(0.0, 0.0, 0.0))
 			_set_bone_euler("Head", Vector3(-12.0, sin(_time * 16.0) * 8.0, sin(_time * 11.0) * 16.0))
-			_set_bone_euler("Jaw", Vector3(44.0 + absf(g) * 10.0, 0.0, 0.0))
+			_set_bone_euler("Jaw", Vector3(44.0 + absf(g) * 10.0, 0.0, 0.0) * jaw_scale)
 			# Arms reaching far forward like front legs
 			_set_bone_euler("UpperArm_L", Vector3(-88.0 + g * 38.0, 0.0, -18.0))
 			_set_bone_euler("Forearm_L", Vector3(-25.0 + maxf(0.0, -g * 30.0), 0.0, 0.0))
@@ -756,7 +761,7 @@ func _update_skeleton_pose(delta: float) -> void:
 			_set_bone_euler("Spine", Vector3(-6.0, c * 8.0, 0.0))
 			_set_bone_euler("Neck", Vector3(0.0, 0.0, 0.0))
 			_set_bone_euler("Head", Vector3(-14.0, sin(_time * 8.0) * 10.0, 18.0 + _head_snap_cur.z * 0.4))
-			_set_bone_euler("Jaw", Vector3(32.0, 0.0, 0.0))
+			_set_bone_euler("Jaw", Vector3(32.0, 0.0, 0.0) * jaw_scale)
 			_set_bone_euler("UpperArm_L", Vector3(-75.0 + c * 32.0, 0.0, -42.0))
 			_set_bone_euler("Forearm_L", Vector3(-35.0, 0.0, 18.0))
 			_set_bone_euler("UpperArm_R", Vector3(-75.0 - c * 32.0, 0.0, 42.0))
@@ -775,8 +780,8 @@ func _update_skeleton_pose(delta: float) -> void:
 			_set_bone_euler("Spine", Vector3(6.0, 0.0, vib2 * 2.0))
 			_set_bone_euler("Chest", Vector3(4.0, 0.0, 0.0))
 			_set_bone_euler("Neck", Vector3(0.0, vib * 3.0, vib2 * 4.0))
-			_set_bone_euler("Head", Vector3(-6.0 + vib * 2.5, vib2 * 3.5, 14.0 + vib * 4.0))
-			_set_bone_euler("Jaw", Vector3(58.0 + absf(vib) * 8.0, 0.0, 0.0))
+			_set_bone_euler("Head", Vector3(-6.0 + vib * 2.5, vib2 * 3.5, 3.0 + vib * 2.0))
+			_set_bone_euler("Jaw", Vector3(58.0 + absf(vib) * 8.0, 0.0, 0.0) * jaw_scale)
 			# Arms flared out & reaching forward toward camera
 			# Arms come up beside the head and reach past the lens, claws spread
 			_set_bone_euler("UpperArm_L", Vector3(-96.0 + vib * 4.0, 34.0, -14.0))
@@ -791,4 +796,15 @@ func _update_skeleton_pose(delta: float) -> void:
 			_set_bone_euler("Shin_R", Vector3(26.0, 0.0, 0.0))
 
 	if anim_state == AnimState.JUMPSCARE_LUNGE and reach_to_camera:
-		_reach_arms_to_camera()
+		if reach_blend >= 0.999:
+			_reach_arms_to_camera()
+		elif reach_blend > 0.001:
+			var arm_names := ["UpperArm_L", "Forearm_L", "Hand_L", "UpperArm_R", "Forearm_R", "Hand_R"]
+			var before: Array[Quaternion] = []
+			for an in arm_names:
+				before.append(skeleton.get_bone_pose_rotation(skeleton.find_bone(an)))
+			_reach_arms_to_camera()
+			for k in arm_names.size():
+				var bi := skeleton.find_bone(arm_names[k])
+				skeleton.set_bone_pose_rotation(bi, before[k].slerp(skeleton.get_bone_pose_rotation(bi), reach_blend))
+			skeleton.force_update_all_bone_transforms()
