@@ -57,15 +57,17 @@ Core principles:
 ### 3.0 Dual Editor Modes: Vibe Mode & Advanced Mode
 Vibe provides two workspace modes with **identical underlying power** operating on the exact same Godot project files (`project.godot`, `.tscn`, `.gd`, `.tres`):
 
-1. **Vibe Mode (Default for new users / beginners)**:
-   - Hides standard Godot docks (Scene tree, FileSystem, Inspector, Node, History, Output) and standard main-screen tabs (`2D`, `3D`, `Script`, `AssetLib`).
-   - Presents a focused, uncluttered workspace built around four core surfaces:
-     - **AI Panel**: Natural-language prompt input, reference image attachments, and live `Planner -> Designer -> Builder -> Tester -> Checker` pipeline progress.
-     - **Game Viewer / Playtest View**: Large interactive viewport for previewing and playtesting the generated game immediately.
-     - **Storyboard**: Visual node-graph editor for Acts, Scenes, Beats, sketch frames, objectives, audio cues, and dialogue (see `docs/vibe-ui-2.png`).
-     - **Assets**: Unified Forgen 3D generator + Free Online Asset Finder with license tracking.
-2. **Advanced Mode**:
-   - Restores the full, unmodified Godot 4.8 editor UI — every Godot dock, inspector, shader editor, animation editor, and main-screen tab (`2D`, `3D`, `Script`, `Game`, `AssetLib`) — **plus** Vibe's AI dock, Storyboard tab, and Assets tab (see `docs/vibe-ui-1.png` and `docs/vibe-ui-2.png`).
+1. **Vibe Mode (Default — Fully AI-Driven, Zero Manual Editing)**:
+   - Designed for users who do not want to touch any manual game-engine controls.
+   - Hides all manual editing tools: standard Godot docks (Scene tree, FileSystem, Inspector, Node, History, Output), gizmos, and standard main-screen tabs (`2D`, `3D`, `Script`, `AssetLib`).
+   - The user only describes their idea, reviews and approves or redirects Storyboard beats and AI checkpoints, gives feedback in chat, and plays/watches the game; the AI performs all building and edits.
+   - Presents four focused surfaces:
+     - **AI Chat & Checkpoints**: Natural-language prompt & feedback chat, reference image attachments, Approve / Redirect checkpoint controls, and live `Planner -> Designer -> Builder -> Tester -> Checker` progress.
+     - **Game Viewer / Playtest View**: Large interactive viewport for watching and playtesting the generated game.
+     - **Storyboard (Review & Approve)**: Visual overview of Acts, Scenes, Beats, sketch frames, and dialogue where users approve or redirect story beats in plain language (see `docs/vibe-ui-2.png`).
+     - **Assets (Review & Request)**: Read-only gallery of AI-generated (Forgen) and free CC0/CC library assets with license badges and one-click "Ask AI to regenerate / swap" feedback.
+2. **Advanced Mode (Manual Editing + AI)**:
+   - All manual editing lives exclusively here. Restores the full, unmodified Godot 4.8 editor UI — every Godot dock, inspector, shader editor, animation editor, and main-screen tab (`2D`, `3D`, `Script`, `Game`, `AssetLib`) — **plus** Vibe's AI dock, Storyboard tab, and Assets tab (see `docs/vibe-ui-1.png` and `docs/vibe-ui-2.png`).
 3. **Instant Switching**:
    - Controlled by Editor Setting `vibe/ui/mode` (`"vibe"` | `"advanced"`, default `"vibe"`) and a prominent top-toolbar toggle button (`Vibe Mode` / `Advanced Mode`).
    - Switching modes never restarts the editor, never alters project files, and preserves the active AI run and scene state.

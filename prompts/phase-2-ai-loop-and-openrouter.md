@@ -44,8 +44,8 @@ Expose safe, atomic JSON-callable tools restricted strictly to `res://`:
 
 ### 4. Dual-Mode Workspace (Vibe Mode vs Advanced Mode) & Animated AI Dock UI
 - Reference `docs/vibe-ui-1.png` and `docs/vibe-ui-2.png` for visual layout, dark palette, and step-progress styling.
-- **Vibe Mode (default)**: Clean beginner workspace showing ONLY the large Game Viewer/Playtest canvas, the AI Chat + `Planner -> Designer -> Builder -> Tester -> Checker` step-progress sidebar, Storyboard tab, and Assets tab — hiding standard Godot docks and `2D`/`3D`/`Script`/`AssetLib` tabs.
-- **Advanced Mode**: Full unmodified Godot 4.8 editor UI plus the AI dock, Storyboard, and Assets tabs.
+- **Vibe Mode (default — fully AI-driven, zero manual editing)**: No manual editing tools, no gizmos, no scene tree, no inspector. The user ONLY describes their game, approves or redirects AI checkpoints & Storyboard beats, gives feedback in chat, and plays/watches the game in the large Game Viewer/Playtest canvas. The AI performs all building and edits.
+- **Advanced Mode**: All manual editing lives here — full unmodified Godot 4.8 editor UI plus the AI dock, Storyboard, and Assets tabs.
 - Instant toolbar toggle + `vibe/ui/mode` editor setting; identical project files and full power in both modes.
 
 ### 4b. Polished, Animated AI Dock UI (`modules/vibe_ai/vibe_ai_plugin.{h,cpp}`)

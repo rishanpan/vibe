@@ -104,7 +104,7 @@ void VibeAIPlugin::_apply_ui_mode() {
 		mode_toggle_button->set_text(vibe_mode ? TTR("Mode: Vibe") : TTR("Mode: Advanced"));
 		mode_toggle_button->set_tooltip_text(
 				vibe_mode
-						? TTR("Vibe Mode (beginner-friendly AI workspace). Click to switch to Advanced Mode (full Godot editor + AI).")
+						? TTR("Vibe Mode (100% AI-driven, no manual editing: describe, approve/redirect, give feedback, and play). Click for Advanced Mode.")
 						: TTR("Advanced Mode (full Godot editor + AI panels). Click to switch to Vibe Mode."));
 	}
 
@@ -228,7 +228,7 @@ VibeAIPlugin::VibeAIPlugin() {
 	assets_placeholder->set_name(TTR("Assets"));
 	assets_placeholder->set_horizontal_alignment(HORIZONTAL_ALIGNMENT_CENTER);
 	assets_placeholder->set_vertical_alignment(VERTICAL_ALIGNMENT_CENTER);
-	assets_placeholder->set_text(TTR("Assets: Built-in Forgen 3D Generator + Free Online Asset Finder (CC0 / CC)"));
+	assets_placeholder->set_text(TTR("Assets Gallery (Forgen 3D + Free CC0/CC Libraries)\\nPreview AI-selected assets, check licenses, and ask AI to swap or regenerate."));
 	vibe_workspace_tabs->add_child(assets_placeholder);
 
 	VBoxContainer *vibe_ai_sidebar = memnew(VBoxContainer);
@@ -241,7 +241,7 @@ VibeAIPlugin::VibeAIPlugin() {
 	vibe_ai_sidebar->add_child(sidebar_title);
 
 	TextEdit *prompt_box = memnew(TextEdit);
-	prompt_box->set_placeholder(TTR("Describe the game you want to build..."));
+	prompt_box->set_placeholder(TTR("Describe your game, approve a checkpoint, or give feedback..."));
 	prompt_box->set_custom_minimum_size(Size2(0, 110) * EDSCALE);
 	vibe_ai_sidebar->add_child(prompt_box);
 

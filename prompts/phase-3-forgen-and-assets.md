@@ -36,7 +36,8 @@ Integrate Forgen natively as a bundled local Node.js sidecar so Vibe's Builder (
   - Automatic collision shape generation (convex hull / trimesh / box).
 
 ### 4. Assets Workspace Tab (Shared Across Vibe Mode & Advanced Mode)
-- Accessible as a primary top-level view in **Vibe Mode** and as an integrated tab/drawer in **Advanced Mode** (matching `docs/vibe-ui-1.png` / `docs/vibe-ui-2.png`).
+- In **Vibe Mode**: read-only visual gallery of Forgen-generated and free CC0/CC assets with license badges and feedback actions ("Ask AI to regenerate / swap") — zero manual editing controls.
+- In **Advanced Mode**: full manual import/material/inspector controls alongside the AI drawer (matching `docs/vibe-ui-1.png` / `docs/vibe-ui-2.png`).
 - Tabbed browser inside the AI Dock: **Generate (Forgen)** | **Free Libraries** | **Project Credits**.
 - Shows live thumbnails, license badges (`CC0`, `CC-BY`), one-click "Import to Scene", and Forgen live progress bar.
 
