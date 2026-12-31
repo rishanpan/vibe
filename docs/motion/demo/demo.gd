@@ -13,6 +13,10 @@ var car: RigidBody3D
 var vehicle: Node
 var cam: Camera3D
 var cam_on_car := false
+var car_model: Node3D
+var car_prev_vel := Vector3.ZERO
+var body_roll := 0.0
+var body_pitch := 0.0
 var t := 0.0
 var hit_done := false
 var rock: RigidBody3D
@@ -21,7 +25,7 @@ var log_accum := 0.0
 var events: Array[String] = []
 var capture_dir := ""
 var next_shot := 0
-var shot_times := [2.4, 3.8, 6.2, 6.8, 8.5, 8.8, 9.2, 12.0, 13.4, 15.6]
+var shot_times := [2.2, 3.4, 5.4, 7.4, 7.9, 8.4, 9.0, 11.4, 14.6, 16.2]
 
 static func terrain_height(x: float, z: float) -> float:
 	# Rolling ground with a few bumps and a shallow dip; flat road strip for the car at x > 9.
@@ -51,8 +55,8 @@ func _build_environment() -> void:
 	var e := Environment.new()
 	var sky := Sky.new()
 	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color(0.28, 0.46, 0.75)
-	sm.sky_horizon_color = Color(0.72, 0.78, 0.84)
+	sm.sky_top_color = Color(0.22, 0.42, 0.78)
+	sm.sky_horizon_color = Color(0.78, 0.70, 0.58)
 	sm.ground_bottom_color = Color(0.32, 0.36, 0.30)
 	sm.ground_horizon_color = Color(0.62, 0.66, 0.62)
 	sky.sky_material = sm
@@ -60,12 +64,23 @@ func _build_environment() -> void:
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	e.ssao_enabled = false
+	e.ssao_enabled = true
+	e.ssao_radius = 1.4
+	e.ssao_intensity = 2.2
+	e.ssil_enabled = true
+	e.glow_enabled = false
+	e.tonemap_exposure = 1.05
+	e.fog_enabled = true
+	e.fog_light_color = Color(0.72, 0.78, 0.86)
+	e.fog_density = 0.0018
+	e.fog_sky_affect = 0.15
 	env.environment = e
 	add_child(env)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, -35, 0)
-	sun.light_energy = 1.3
+	sun.rotation_degrees = Vector3(-42, -40, 0)
+	sun.light_energy = 1.55
+	sun.light_color = Color(1.0, 0.93, 0.82)
+	sun.shadow_blur = 1.4
 	sun.shadow_enabled = true
 	add_child(sun)
 
@@ -181,26 +196,27 @@ func _build_character() -> void:
 	character = Locomotion.new()
 	character.name = "Character"
 	character.local_input = false
-	character.procedural_pose = true
+	character.procedural_pose = false
+	character.root_track = NodePath("Bip01/Skeleton3D:Root")
+	character.root_weight = 1.0
 	character.walk_speed = 1.25
 	character.jog_speed = 2.35
 	character.sprint_speed = 3.1
 	character.jump_height = 1.55
-	character.position = Vector3(0, terrain_height(0, 10) + 0.05, 10)
-	var model := (load("res://chars/quaternius_male.glb") as PackedScene).instantiate() as Node3D
-	# The base character faces +Z; turn it to the controller forward (-Z).
-	model.rotation.y = PI
+	character.position = Vector3(0, terrain_height(0, 10), 10)
+	var model := (load("res://chars/character_hd_male_casual.glb") as PackedScene).instantiate() as Node3D
+	# Rocketbox Bip01 is already turned to face -Z.
 	character.add_child(model)
-	_dress(model)
 	skeleton = model.find_children("*", "Skeleton3D", true, false)[0]
+	_prepare_hd_skeleton(skeleton)
 	character.skeleton = skeleton
 	var bones := {
-		"Hips": "pelvis", "Spine": "spine_01", "Chest": "spine_02", "UpperChest": "spine_03",
-		"Neck": "neck_01", "Head": "Head",
-		"LeftShoulder": "clavicle_l", "LeftUpperArm": "upperarm_l", "LeftLowerArm": "lowerarm_l", "LeftHand": "hand_l",
-		"RightShoulder": "clavicle_r", "RightUpperArm": "upperarm_r", "RightLowerArm": "lowerarm_r", "RightHand": "hand_r",
-		"LeftUpperLeg": "thigh_l", "LeftLowerLeg": "calf_l", "LeftFoot": "foot_l", "LeftToes": "ball_l",
-		"RightUpperLeg": "thigh_r", "RightLowerLeg": "calf_r", "RightFoot": "foot_r", "RightToes": "ball_r",
+		"Hips": "Hips", "Spine": "Spine", "Chest": "Chest", "UpperChest": "UpperChest",
+		"Neck": "Neck", "Head": "Head",
+		"LeftShoulder": "LeftShoulder", "LeftUpperArm": "LeftUpperArm", "LeftLowerArm": "LeftLowerArm", "LeftHand": "LeftHand",
+		"RightShoulder": "RightShoulder", "RightUpperArm": "RightUpperArm", "RightLowerArm": "RightLowerArm", "RightHand": "RightHand",
+		"LeftUpperLeg": "LeftUpperLeg", "LeftLowerLeg": "LeftLowerLeg", "LeftFoot": "LeftFoot", "LeftToes": "LeftToes",
+		"RightUpperLeg": "RightUpperLeg", "RightLowerLeg": "RightLowerLeg", "RightFoot": "RightFoot", "RightToes": "RightToes",
 	}
 	character.bone_map = bones
 	var ap := AnimationPlayer.new()
@@ -244,57 +260,55 @@ func _slice(src: Animation, from: float, to: float, loop: bool) -> Animation:
 func _build_car() -> void:
 	car = RigidBody3D.new()
 	car.name = "Car"
-	car.mass = 1250
+	car.mass = 1350
 	car.position = Vector3(15, 0.7, 22)
 	add_child(car)
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(1.6, 0.42, 3.4)
+	box.size = Vector3(1.8, 0.46, 4.2)
 	cs.shape = box
-	cs.position = Vector3(0, 0.48, 0)
+	cs.position = Vector3(0, 0.42, 0)
 	car.add_child(cs)
-	var model := (load("res://chars/roadster.glb") as PackedScene).instantiate() as Node3D
+	var model := (load("res://chars/car_sports_coupe.glb") as PackedScene).instantiate() as Node3D
 	model.name = "Model"
-	# The roadster faces +X; turn it to face -Z.
-	model.rotation.y = PI * 0.5
-	model.position.y = -0.53
+	# Sports coupe faces +Z; turn it to face -Z.
+	model.rotation.y = PI
 	car.add_child(model)
 	var visuals: Array[Node3D] = []
-	var names := ["front_left", "front_right", "rear_left", "rear_right"]
+	var names := ["Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR"]
 	for wn in names:
 		var src := model.find_child(wn, true, false) as Node3D
 		var pivot := Node3D.new()
-		pivot.name = "Wheel_" + wn
+		pivot.name = "Spin_" + wn
 		car.add_child(pivot)
-		var center := _wheel_center(src, wn)
-		# Wheel meshes are modelled with their axle along Z; the vehicle helper
-		# expects the axle along X, so turn each part a quarter turn.
-		var turn := Basis(Vector3.UP, PI * 0.5)
-		var model_inv := model.global_transform.affine_inverse()
-		for child in src.find_children("*", "MeshInstance3D", true, false):
-			var mc := child as MeshInstance3D
-			if not mc.name.begins_with(wn):
-				continue
-			var dup := MeshInstance3D.new()
-			dup.mesh = mc.mesh
-			pivot.add_child(dup)
-			var local := model_inv * mc.global_transform
-			dup.transform = Transform3D(turn, Vector3.ZERO) * Transform3D(local.basis, local.origin - center)
-		for child in src.find_children("*", "MeshInstance3D", true, false):
-			var mc := child as MeshInstance3D
-			if mc.name.begins_with(wn):
-				mc.visible = false
+		var center := car.to_local(src.global_position)
+		pivot.position = center
+		var keep := src.global_transform
+		src.get_parent().remove_child(src)
+		pivot.add_child(src)
+		src.global_transform = keep
 		visuals.append(pivot)
 	vehicle = PhysicsKit.new()
 	vehicle.name = "Vehicle"
 	vehicle.set("role", 2)
-	var mounts := PackedVector3Array([Vector3(-0.8, 0.05, -1.27), Vector3(0.8, 0.05, -1.27), Vector3(-0.8, 0.05, 1.28), Vector3(0.8, 0.05, 1.28)])
+	var mounts := PackedVector3Array([
+		car.to_local((visuals[0] as Node3D).global_position),
+		car.to_local((visuals[1] as Node3D).global_position),
+		car.to_local((visuals[2] as Node3D).global_position),
+		car.to_local((visuals[3] as Node3D).global_position),
+	])
+	# Mounts are wheel centres; suspension ray starts above the centre.
+	for i in mounts.size():
+		mounts[i].y += 0.28
 	vehicle.set("mounts", mounts)
-	vehicle.set("wheel_radius", 0.33)
-	vehicle.set("anti_roll", 1800.0)
+	vehicle.set("wheel_radius", 0.356)
+	vehicle.set("anti_roll", 180.0)
+	vehicle.set("spring_rate", 9000.0)
+	vehicle.set("damper", 1100.0)
+	vehicle.set("center_of_mass", Vector3(0, 0.22, 0))
+	car_model = model
 	vehicle.set("wheel_visuals", visuals)
 	car.add_child(vehicle)
-
 
 func _dress(model: Node3D) -> void:
 	var tex := load("res://chars/quaternius_male_clothed.png") as Texture2D
@@ -315,12 +329,21 @@ func _dress(model: Node3D) -> void:
 
 func _build_scenery() -> void:
 	var placements := [
-		["res://props/CommonTree_1.gltf", Vector3(-10.5, 0, 6.0), 1.15],
-		["res://props/CommonTree_3.gltf", Vector3(-11.0, 0, -2.0), 1.35],
-		["res://props/CommonTree_1.gltf", Vector3(-9.5, 0, -9.5), 1.05],
-						["res://props/CommonTree_3.gltf", Vector3(28.0, 0, 4.0), 1.25],
-		["res://props/CommonTree_1.gltf", Vector3(30.0, 0, -14.0), 1.4],
-			]
+		["res://props/CommonTree_1.gltf", Vector3(-8.5, 0, 8.0), 1.15],
+		["res://props/CommonTree_3.gltf", Vector3(-12.0, 0, 1.0), 1.45],
+		["res://props/CommonTree_1.gltf", Vector3(-9.0, 0, -8.0), 1.2],
+		["res://props/island_tree_01/island_tree_01_2k.gltf", Vector3(-16.0, 0, 4.0), 1.0],
+		["res://props/island_tree_01/island_tree_01_2k.gltf", Vector3(-18.0, 0, -12.0), 1.15],
+		["res://props/CommonTree_3.gltf", Vector3(-22.0, 0, -4.0), 1.6],
+		["res://props/CommonTree_1.gltf", Vector3(27.0, 0, 8.0), 1.3],
+		["res://props/island_tree_01/island_tree_01_2k.gltf", Vector3(32.0, 0, -6.0), 1.1],
+		["res://props/CommonTree_3.gltf", Vector3(29.0, 0, -18.0), 1.5],
+		["res://props/rock_07/rock_07_2k.gltf", Vector3(-5.5, 0, 3.5), 1.4],
+		["res://props/boulder_01/boulder_01_2k.gltf", Vector3(-6.8, 0, -5.0), 1.1],
+		["res://props/rock_07/rock_07_2k.gltf", Vector3(8.2, 0, -2.0), 0.9],
+		["res://props/boulder_01/boulder_01_2k.gltf", Vector3(24.5, 0, 2.0), 1.3],
+		["res://props/rock_07/rock_07_2k.gltf", Vector3(-4.0, 0, -14.0), 1.6],
+		]
 	for item in placements:
 		var packed := load(item[0]) as PackedScene
 		if packed == null:
@@ -374,45 +397,48 @@ func _wheel_center(node: Node3D, prefix: String) -> Vector3:
 func _physics_process(dt: float) -> void:
 	t += dt
 	# Character timeline
-	if t < 1.0:
+	if t < 0.8:
 		character.drive(Vector2.ZERO)
-	elif t < 4.5:
+	elif t < 4.4:
 		character.drive(Vector2.UP, "walk")
-	elif t < 7.5:
+	elif t < 6.15:
 		character.drive(Vector2.UP, "jog")
-	elif t < 8.3:
+	elif t < 6.55:
 		character.drive(Vector2.UP, "sprint")
-	elif t < 8.35:
+	elif t < 7.72:
+		# Hold the crouch long enough for the anticipation to reach full depth.
+		character.drive(Vector2.ZERO, "jog", false, true)
+	elif t < 7.78:
 		character.drive(Vector2.UP, "sprint", true)
-	elif t < 10.5:
+	elif t < 9.6:
 		character.drive(Vector2.UP, "sprint")
-	elif t < 11.2:
+	elif t < 10.6:
 		character.drive(Vector2.ZERO, "jog")
-	if t >= 11.15 and not rock_thrown:
+	if t >= 10.55 and not rock_thrown:
 		rock_thrown = true
 		_throw_rock()
-	if t >= 11.58 and not hit_done:
+	if t >= 10.98 and not hit_done:
 		hit_done = true
 		ragdoll.call("die", Vector3(-2.4, 1.6, 1.2) * 9.0, "Chest")
 		events.append("ragdoll hit at %.2f" % t)
 	# Car timeline
-	if t < 1.0:
-		vehicle.call("drive", 0.0, 0.0)
-	elif t < 5.0:
-		vehicle.call("drive", 0.8, 0.0)
-	elif t < 7.2:
-		vehicle.call("drive", 0.6, 0.75, 0.0, true)
-	elif t < 8.5:
-		vehicle.call("drive", 1.0, 0.35)
-	elif t < 11.0:
-		vehicle.call("drive", 0.2, -0.3)
+	if t < 12.6:
+		vehicle.call("drive", 0.0, 0.0, 1.0)
+	elif t < 14.4:
+		vehicle.call("drive", 1.0, 0.0)
+	elif t < 15.3:
+		vehicle.call("drive", 0.9, 1.0, 0.0, true)
+	elif t < 17.6:
+		vehicle.call("drive", 0.75, 0.7, 0.0, false)
+	elif t < 18.0:
+		vehicle.call("drive", 0.8, -0.45)
 	else:
 		vehicle.call("drive", 0.0, 0.0, 1.0)
 	log_accum += dt
 	if log_accum >= 0.25:
 		log_accum = 0.0
-		var lf := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone("foot_l")).origin)
-		var rf := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone("foot_r")).origin)
+		var lf := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone("LeftFoot")).origin)
+		var rf := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone("RightFoot")).origin)
 		var fwd := -car.global_basis.z
 		var vel := car.linear_velocity
 		var slip := rad_to_deg(absf(fwd.signed_angle_to(Vector3(vel.x, 0, vel.z), Vector3.UP))) if Vector2(vel.x, vel.z).length() > 1.0 else 0.0
@@ -421,19 +447,35 @@ func _physics_process(dt: float) -> void:
 			lf.x, lf.y - terrain_height(lf.x, lf.z), lf.z, rf.x, rf.y - terrain_height(rf.x, rf.z), rf.z,
 			str(car.global_position.snapped(Vector3.ONE * 0.1)), vel.length(), slip, vehicle.get("grounded_wheels")])
 
-func _process(_dt: float) -> void:
+func _visual_body(dt: float) -> void:
+	if car_model == null or car == null or dt <= 0.0:
+		return
+	var vel := car.linear_velocity
+	var accel := (vel - car_prev_vel) / dt
+	car_prev_vel = vel
+	var local := car.global_basis.inverse() * accel
+	# Positive local x is the car's right. Lean the body out of the turn.
+	var roll_goal := clampf(-local.x * 0.035, -0.22, 0.22)
+	var pitch_goal := clampf(local.z * 0.022, -0.14, 0.14)
+	body_roll = lerpf(body_roll, roll_goal, 1.0 - exp(-6.0 * dt))
+	body_pitch = lerpf(body_pitch, pitch_goal, 1.0 - exp(-5.0 * dt))
+	var yaw := car_model.rotation.y
+	car_model.basis = Basis.from_euler(Vector3(body_pitch, yaw, body_roll))
+
+func _process(dt: float) -> void:
+	_visual_body(dt)
 	if capture_dir != "" and next_shot < shot_times.size() and t >= shot_times[next_shot]:
 		get_viewport().get_texture().get_image().save_png("%s/shot_%04.1f.png" % [capture_dir, shot_times[next_shot]])
 		next_shot += 1
 	# Hard cuts between the character and the car. Blending the look target
 	# used to pass almost straight under the camera and fill the frame with road.
-	var drift_w := smoothstep(4.6, 5.2, t) * (1.0 - smoothstep(7.3, 7.9, t))
-	var car_w := maxf(drift_w, smoothstep(14.2, 14.8, t))
-	var on_car := car_w > 0.5
+	# Stay on the character through walk, anticipation, jump, landing and ragdoll.
+	# Cut to the car only after the ragdoll has settled.
+	var on_car := t >= 13.4
 	var target := car.global_position if on_car else character.global_position
-	# Side view on the character so foot plants, the jump and the landing read.
-	# Rear three-quarter, slightly high, on the car so the drift angle reads.
-	var offset := Vector3(-4.8, 3.2, 6.2) if on_car else Vector3(4.2, 1.35, 0.6)
+	# Side / three-quarter on the character so planted feet stay readable.
+	# Low rear three-quarter on the car so drift angle and body roll read.
+	var offset := Vector3(-7.2, 2.6, 1.2) if on_car else Vector3(3.4, 1.15, 0.15)
 	var desired := target + offset
 	if cam.global_position == Vector3.ZERO or on_car != cam_on_car or cam.global_position.distance_to(desired) > 12.0:
 		cam.global_position = desired
@@ -444,3 +486,18 @@ func _process(_dt: float) -> void:
 	if cam.global_position.y < floor_y:
 		cam.global_position.y = floor_y
 	cam.look_at(target + Vector3.UP * (0.55 if on_car else 0.95))
+
+func _prepare_hd_skeleton(sk: Skeleton3D) -> void:
+	if sk.find_bone("Root") < 0:
+		var idx := sk.add_bone("Root")
+		sk.set_bone_rest(idx, Transform3D.IDENTITY)
+		sk.set_bone_parent(sk.find_bone("Hips"), idx)
+	var hips := sk.find_bone("Hips")
+	for leg_name in ["LeftUpperLeg", "RightUpperLeg", "LeftShoulder", "RightShoulder"]:
+		var leg := sk.find_bone(leg_name)
+		var want := hips if leg_name.ends_with("UpperLeg") else sk.find_bone("UpperChest")
+		if sk.get_bone_parent(leg) == want:
+			continue
+		var global_rest := sk.get_bone_global_rest(leg)
+		sk.set_bone_parent(leg, want)
+		sk.set_bone_rest(leg, sk.get_bone_global_rest(want).affine_inverse() * global_rest)
