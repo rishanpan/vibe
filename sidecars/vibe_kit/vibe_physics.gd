@@ -531,7 +531,7 @@ func _vehicle_tick(dt: float) -> void:
 			var lateral := -_grip(atan2(vy, maxf(2.5, absf(vx))) / 0.15, lateral_curve) * limit
 			lateral = clampf(lateral, -absf(vy) * _body.mass * 0.23 / dt, absf(vy) * _body.mass * 0.23 / dt)
 			if locked:
-				lateral *= 0.32
+				lateral *= 0.06
 			# Substep wheel inertia. Clamp traction at the rolling speed
 			# crossing to avoid a reversing slip oscillator at low speed.
 			var substeps := clampi(ceili(dt * 480), 1, 32)
