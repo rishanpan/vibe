@@ -24,6 +24,7 @@ import json
 import os
 import re
 import shutil
+import struct
 import sys
 import time
 import urllib.error
@@ -220,32 +221,34 @@ def fetch_polyhaven_texture(asset_id, dest, res):
 def fetch_ambientcg(asset_id, dest, res):
     attr = res.upper() + "-JPG"
     url = "https://ambientcg.com/get?file=%s_%s.zip" % (asset_id, attr)
-    zpath = os.path.join(dest, "_%s.zip" % asset_id)
-    download(url, zpath)
-    with zipfile.ZipFile(zpath) as z:
-        for n in z.namelist():
-            if n.endswith("/") or "_NormalDX" in n:
-                continue
-            # Skip the bundled source/engine files; only the texture maps are needed.
-            if n.lower().endswith((".blend", ".usdc", ".mtlx", ".tres", ".usd", ".usda")) or n.lower() == (asset_id + ".png").lower():
-                continue
-            z.extract(n, dest)
-    os.remove(zpath)
+    marker = os.path.join(dest, ".complete_" + attr)
+    legacy = os.path.join(dest, "%s_%s_Color.jpg" % (asset_id, attr))
+    if not os.path.exists(marker) and not os.path.exists(legacy):
+        zpath = os.path.join(dest, "_%s.zip" % asset_id)
+        download(url, zpath)
+        with zipfile.ZipFile(zpath) as z:
+            for n in z.namelist():
+                if n.endswith("/") or "_NormalDX" in n:
+                    continue
+                # Skip the bundled source/engine files; only the texture maps are needed.
+                if n.lower().endswith((".blend", ".usdc", ".mtlx", ".tres", ".usd", ".usda")) or n.lower() == (asset_id + ".png").lower():
+                    continue
+                z.extract(n, dest)
+        os.remove(zpath)
+        with open(marker, "w") as f:
+            f.write(attr + "\n")
     maps = {}
+    suffixes = (("color", "diff"), ("normalgl", "nor_gl"), ("roughness", "rough"),
+                ("ambientocclusion", "ao"), ("displacement", "disp"), ("metalness", "metal"),
+                ("opacity", "opacity"))
     for f in rel_files(dest):
         low = f.lower()
-        if low.endswith("color.jpg"):
-            maps["diff"] = f
-        elif low.endswith("normalgl.jpg"):
-            maps["nor_gl"] = f
-        elif low.endswith("roughness.jpg"):
-            maps["rough"] = f
-        elif low.endswith("ambientocclusion.jpg"):
-            maps["ao"] = f
-        elif low.endswith("displacement.jpg"):
-            maps["disp"] = f
-        elif low.endswith("metalness.jpg"):
-            maps["metal"] = f
+        if not low.endswith(".jpg") or ("_" + attr.lower() + "_") not in low:
+            continue
+        stem = low[:-4]
+        for suffix, key in suffixes:
+            if stem.endswith("_" + suffix):
+                maps[key] = f
     return maps
 
 
@@ -337,6 +340,63 @@ def zip_assets(folder, kind_tags):
                 rel = os.path.relpath(os.path.join(base, f), folder).replace(os.sep, "/")
                 entries.append(rel)
     return sorted(entries)
+
+
+def read_gltf(path):
+    with open(path, "rb") as f:
+        if path.lower().endswith(".gltf"):
+            return json.load(f)
+        h = f.read(20)
+        if len(h) < 20 or h[:4] != b"glTF":
+            return {}
+        n = struct.unpack("<I", h[12:16])[0]
+        return json.loads(f.read(n))
+
+
+def add_metadata(pack_dir, assets):
+    """Add consistent metadata and reference the transparency maps and existing tree impostors."""
+    all_tags = set()
+    for a in assets:
+        a["source_url"] = a["source"]
+        full = os.path.join(pack_dir, a["file"])
+        res = a.get("lods", [None])[0] if a.get("lods") and isinstance(a["lods"][0], str) else None
+        if a.get("lods") and isinstance(a["lods"][0], dict):
+            continue
+        a["texture_resolution"] = res
+        lods = [{"level": 0, "file": a["file"], "texture_resolution": res}]
+        if full.lower().endswith((".gltf", ".glb")):
+            d = read_gltf(full)
+            tris = 0
+            acc = d.get("accessors", [])
+            for mesh in d.get("meshes", []):
+                for prim in mesh.get("primitives", []):
+                    if prim.get("mode", 4) != 4:
+                        continue
+                    idx = prim.get("indices", prim.get("attributes", {}).get("POSITION"))
+                    if idx is not None and idx < len(acc):
+                        tris += acc[idx].get("count", 0) // 3
+            lods[0]["triangles"] = tris
+            if d.get("animations"):
+                a["animations"] = [an.get("name", "") for an in d["animations"]]
+            folder = os.path.dirname(full)
+            alpha = [os.path.relpath(os.path.join(folder, f), pack_dir).replace(os.sep, "/")
+                     for f in rel_files(folder)
+                     if ("_alpha_" in os.path.basename(f).lower()) and f.lower().endswith(".png")] if a["id"].startswith("polyhaven/") else []
+            if alpha:
+                a["opacity_maps"] = alpha
+        if a["id"].startswith("polyhaven/"):
+            aid = a["id"].split("/", 1)[1]
+            trees = os.path.join(ROOT, "sidecars", "vibe_kit", "assets", "trees")
+            if os.path.isdir(trees):
+                impostors = sorted(f for f in os.listdir(trees) if f.startswith(aid) and f.endswith("_impostor.png"))
+                if impostors:
+                    tail = lambda f: re.fullmatch(re.escape(aid) + r"(_[a-z])?_impostor\.png", f)
+                    impostors = [f for f in impostors if tail(f)]
+                for f in impostors:
+                    lods.append({"level": 1, "type": "impostor", "file": "res://vibe_kit/assets/trees/" + f})
+        a["lods"] = lods
+        all_tags.update(a.get("tags", []))
+    return sorted(all_tags)
 
 
 # ---------------------------------------------------------------- packs
@@ -461,6 +521,7 @@ def build_pack(pack_id, spec, out_root, res, include_optional, cache_dir):
             errors.append("%s: %s" % (stype, e))
             log("  !! %s" % e)
 
+    tags = add_metadata(pack_dir, assets)
     counts = {}
     for a in assets:
         counts[a["type"]] = counts.get(a["type"], 0) + 1
@@ -471,6 +532,9 @@ def build_pack(pack_id, spec, out_root, res, include_optional, cache_dir):
         "license": "CC0-1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "authors": sorted({a["author"].split(" (")[0] for a in assets}),
+        "author": ", ".join(sorted({a["author"].split(" (")[0] for a in assets})),
+        "source_urls": sorted({a["source"] for a in assets}),
+        "tags": tags,
         "asset_count": len(assets),
         "counts_by_type": counts,
         "bytes": folder_size(pack_dir),
@@ -511,6 +575,7 @@ def main():
     ap.add_argument("--include-optional", action="store_true", help="also fetch optional very large assets")
     ap.add_argument("--list", action="store_true", help="list available packs and exit")
     ap.add_argument("--keep-cache", action="store_true", help="keep downloaded zip archives")
+    ap.add_argument("--save-manifests", action="store_true", help="copy generated manifests into sidecars/vibe_kit/packs/manifests")
     args = ap.parse_args()
 
     with open(SOURCES) as f:
@@ -528,6 +593,10 @@ def main():
     out_root = os.path.abspath(args.out)
     cache_dir = os.path.join(out_root, ".cache")
     os.makedirs(cache_dir, exist_ok=True)
+    # Packs are loaded directly from disk; keep the editor from importing gigabytes of files.
+    ignore = os.path.join(out_root, ".gdignore")
+    if not os.path.exists(ignore):
+        open(ignore, "w").close()
     failed = False
     for pid in wanted:
         log("pack %s" % pid)
@@ -536,6 +605,11 @@ def main():
         failed = failed or bool(m.get("errors"))
     if not args.keep_cache:
         shutil.rmtree(cache_dir, ignore_errors=True)
+    if args.save_manifests:
+        dest_dir = os.path.join(os.path.dirname(SOURCES), "manifests")
+        os.makedirs(dest_dir, exist_ok=True)
+        for pid in wanted:
+            shutil.copyfile(os.path.join(out_root, pid, "manifest.json"), os.path.join(dest_dir, pid + ".json"))
     for p in write_index(out_root):
         log("%-12s %4d assets %8.1f MB" % (p["id"], p["asset_count"], p["bytes"] / 1e6))
     return 1 if failed else 0

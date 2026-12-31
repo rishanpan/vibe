@@ -53,9 +53,9 @@ Each `manifest.json` has the pack `id`, `name`, `license`, `authors` and an
 | maps    | for materials: `diff`, `nor_gl`, `arm` or `rough`/`ao`, `disp` |
 | license | `CC0-1.0` |
 | author  | creator, with scanning authors where the source lists them |
-| source  | page of the asset at the original source |
+| source, source_url | page of the asset at the original source |
 | tags    | search tags |
-| lods    | texture resolution, e.g. `["2k"]` |
+| lods    | level 0 is the downloaded file; scanned trees also reference existing distant impostors |
 
 ## Using the packs
 
@@ -86,3 +86,9 @@ and finally `user://vibe-packs`.
 - **materials**: 2K PBR materials from ambientCG and Poly Haven.
 
 Credits are listed in `THIRD_PARTY_ASSETS/NOTICE`.
+
+Copies of the generated manifests are stored in sidecars/vibe_kit/packs/manifests/.
+Pass --save-manifests to the fetch script to refresh them after downloading.
+
+The download folder contains an empty .gdignore file because packs are loaded
+directly from disk. This prevents the editor from importing every downloaded file.

@@ -16,3 +16,50 @@ sidecars/vibe_kit/assets/trees/
 
 Poly Haven assets are CC0, so attribution is not required, but it is given
 here with thanks to the Poly Haven team and the scanning authors.
+
+Downloadable asset packs (vibe-packs/)
+=====================================
+Downloaded on demand by scripts/fetch_packs.py; not stored in the repository.
+All assets in these packs are released under Creative Commons Zero 1.0 Universal
+(CC0 1.0): https://creativecommons.org/publicdomain/zero/1.0/
+Attribution is not required and is given here as a courtesy.
+
+  nature (462 assets)
+    ambientCG (Lennart Demes) https://ambientcg.com: 8 assets
+    Kenney: https://kenney.nl/assets/nature-kit
+    Poly Haven https://polyhaven.com: 57 assets
+    Quaternius: https://quaternius.itch.io/stylized-nature-megakit
+  castle (622 assets)
+    ambientCG (Lennart Demes) https://ambientcg.com: 4 assets
+    Kenney: https://kenney.nl/assets/castle-kit
+    Kenney: https://kenney.nl/assets/fantasy-town-kit
+    Kenney: https://kenney.nl/assets/graveyard-kit
+    Poly Haven https://polyhaven.com: 14 assets
+    Quaternius: https://quaternius.itch.io/medieval-village-megakit
+    Quaternius: https://quaternius.itch.io/fantasy-props-megakit
+  city (573 assets)
+    ambientCG (Lennart Demes) https://ambientcg.com: 5 assets
+    Kenney: https://kenney.nl/assets/city-kit-commercial
+    Kenney: https://kenney.nl/assets/city-kit-suburban
+    Kenney: https://kenney.nl/assets/city-kit-industrial
+    Kenney: https://kenney.nl/assets/city-kit-roads
+    Kenney: https://kenney.nl/assets/car-kit
+    Kenney: https://kenney.nl/assets/furniture-kit
+    Poly Haven https://polyhaven.com: 12 assets
+    Quaternius: https://quaternius.itch.io/downtown-city-megakit
+  characters (47 assets)
+    Kenney: https://kenney.nl/assets/mini-characters
+    Quaternius: https://quaternius.itch.io/universal-base-characters
+    Quaternius: https://quaternius.itch.io/universal-animation-library
+  materials (36 assets)
+    ambientCG (Lennart Demes) https://ambientcg.com: 24 assets
+    Poly Haven https://polyhaven.com: 12 assets
+
+Per-asset authors and source pages are listed in sidecars/vibe_kit/packs/manifests/.
+
+Motion capture (CMU Graphics Lab)
+=================================
+The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.
+BVH conversion by Bruce Hahne (cgspeed): https://www.cgspeed.com
+The motion capture data is free for use in research and commercial projects worldwide.

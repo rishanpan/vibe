@@ -129,7 +129,7 @@ static func make_material(asset: Dictionary) -> StandardMaterial3D:
 	var rel_file := String(asset.get("file", ""))
 	for i in rel_file.split("/").size():
 		pack_dir = pack_dir.get_base_dir()
-	base = pack_dir
+	var base = pack_dir
 	var mat := StandardMaterial3D.new()
 	var diff := _load_tex(base.path_join(String(maps.get("diff", rel_file))))
 	if diff:

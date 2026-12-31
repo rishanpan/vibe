@@ -12,3 +12,14 @@ Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
 ---
 Terrain3D (Tokisan Games) — MIT License
 https://github.com/TokisanGames/Terrain3D
+
+---
+Vibe downloadable asset packs - CC0 1.0 Universal
+Poly Haven (https://polyhaven.com), ambientCG (https://ambientcg.com),
+Kenney (https://kenney.nl), Quaternius (https://quaternius.com).
+
+CMU Graphics Lab motion capture:
+The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.
+BVH conversion by Bruce Hahne (cgspeed).
+See THIRD_PARTY_ASSETS/NOTICE for details.
