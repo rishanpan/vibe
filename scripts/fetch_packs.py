@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Download Vibe's built-in CC0 asset packs from their original sources.
+"""Download Vibe's built-in asset packs from their original sources.
 
 The pack contents are not stored in the git repository. This script reads
 sidecars/vibe_kit/packs/sources.json, downloads each asset from Poly Haven,
-ambientCG, Kenney or Quaternius, and writes one folder per pack under
+ambientCG, Kenney or Quaternius, or from the hd-assets release on GitHub for the
+HD packs, and writes one folder per pack under
 vibe-packs/ (gitignored), each with a manifest.json.
 
 Usage:
@@ -31,6 +32,12 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
+
+LICENSE_URLS = {
+    "CC0-1.0": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "CC-BY-4.0": "https://creativecommons.org/licenses/by/4.0/",
+    "MIT": "https://opensource.org/license/mit",
+}
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCES = os.path.join(ROOT, "sidecars", "vibe_kit", "packs", "sources.json")
@@ -82,6 +89,14 @@ def get_json(url, data=None, headers=None):
             last = e
             time.sleep(2 * (attempt + 1))
     raise RuntimeError("failed to fetch %s: %s" % (url, last))
+
+
+def sha256_of(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def md5_of(path):
@@ -515,6 +530,31 @@ def build_pack(pack_id, spec, out_root, res, include_optional, cache_dir):
                         "lods": [],
                         "bytes": os.path.getsize(full),
                     })
+            elif stype == "hosted":
+                # Files prepared for Vibe and published as GitHub release assets.
+                for a in src["assets"]:
+                    dest = os.path.join(pack_dir, a["file"])
+                    log("  [%s] hosted %s" % (pack_id, a["id"]))
+                    download(a["url"], dest)
+                    if a.get("sha256") and sha256_of(dest) != a["sha256"]:
+                        os.remove(dest)
+                        raise RuntimeError("sha256 mismatch for %s" % a["id"])
+                    lods = []
+                    for lod in a.get("lods", []):
+                        ldest = os.path.join(pack_dir, lod["file"])
+                        download(lod["url"], ldest)
+                        if lod.get("sha256") and sha256_of(ldest) != lod["sha256"]:
+                            os.remove(ldest)
+                            raise RuntimeError("sha256 mismatch for %s" % lod["file"])
+                        lods.append({"level": lod["level"], "file": lod["file"], "triangles": lod.get("triangles")})
+                    item = {k: a[k] for k in ("id", "name", "type", "file", "license", "author", "source", "tags") if k in a}
+                    for k in ("license_url", "triangles", "rigged", "animations", "changes", "sha256"):
+                        if k in a:
+                            item[k] = a[k]
+                    item["download"] = a["url"]
+                    item["lods"] = lods
+                    item["bytes"] = os.path.getsize(dest) + sum(os.path.getsize(os.path.join(pack_dir, l["file"])) for l in lods)
+                    assets.append(item)
             else:
                 errors.append("unknown source type " + stype)
         except Exception as e:
@@ -522,6 +562,8 @@ def build_pack(pack_id, spec, out_root, res, include_optional, cache_dir):
             log("  !! %s" % e)
 
     tags = add_metadata(pack_dir, assets)
+    licenses = sorted({a["license"] for a in assets})
+    pack_license = licenses[0] if len(licenses) == 1 else "mixed"
     counts = {}
     for a in assets:
         counts[a["type"]] = counts.get(a["type"], 0) + 1
@@ -529,8 +571,9 @@ def build_pack(pack_id, spec, out_root, res, include_optional, cache_dir):
         "id": pack_id,
         "name": spec["name"],
         "description": spec.get("description", ""),
-        "license": "CC0-1.0",
-        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "license": pack_license,
+        "license_url": LICENSE_URLS.get(pack_license, ""),
+        "licenses": licenses,
         "authors": sorted({a["author"].split(" (")[0] for a in assets}),
         "author": ", ".join(sorted({a["author"].split(" (")[0] for a in assets})),
         "source_urls": sorted({a["source"] for a in assets}),
@@ -568,7 +611,7 @@ def write_index(out_root):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Download Vibe's built-in CC0 asset packs.")
+    ap = argparse.ArgumentParser(description="Download Vibe's built-in asset packs.")
     ap.add_argument("packs", nargs="*", help="pack ids (default: all)")
     ap.add_argument("--out", default=os.path.join(ROOT, "vibe-packs"), help="output folder (default: <repo>/vibe-packs)")
     ap.add_argument("--res", default="2k", choices=["1k", "2k", "4k"], help="texture resolution (default 2k)")

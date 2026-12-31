@@ -1,0 +1,271 @@
+{
+  "id": "hd-cars",
+  "name": "HD Cars",
+  "description": "High-poly realistic cars with interiors and separate wheel nodes (Wheel_FL/FR/RL/RR) for vehicle physics. Brand badges and plates removed.",
+  "license": "CC-BY-4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "licenses": [
+    "CC-BY-4.0"
+  ],
+  "authors": [
+    "BHP3D",
+    "Black Snow",
+    "Car2022",
+    "Eric Chadwick",
+    "anjalafghan",
+    "everhard"
+  ],
+  "author": "BHP3D, Black Snow, Car2022, Eric Chadwick, anjalafghan, everhard",
+  "source_urls": [
+    "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept",
+    "https://github.com/anjalafghan/tata-altroz-3d",
+    "https://sketchfab.com/3d-models/2019-skoda-karoq-7e359874ebe744158eddc37c9da8f487",
+    "https://sketchfab.com/3d-models/2022-toyota-hilux-82bd37c5065040098fb0b86e07fcb959",
+    "https://sketchfab.com/3d-models/audi-a8-custom-2018-cd094d03f7684809900a929a9c88c8db",
+    "https://sketchfab.com/3d-models/bmw-m2-g87-free-125412579b244790b27b2a7839527c6e",
+    "https://sketchfab.com/3d-models/mini-cooper-s-2baca439d2494e02b99596014b49ebd3"
+  ],
+  "tags": [
+    "car",
+    "hatchback",
+    "hd",
+    "sports",
+    "suv"
+  ],
+  "asset_count": 7,
+  "counts_by_type": {
+    "vehicle": 7
+  },
+  "bytes": 256214232,
+  "assets": [
+    {
+      "id": "car_concept_sports_coupe",
+      "name": "Concept sports coupe",
+      "type": "vehicle",
+      "file": "car_concept_sports_coupe.glb",
+      "license": "CC-BY-4.0",
+      "author": "Eric Chadwick (Darmstadt Graphics Group) for the Khronos Group",
+      "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept",
+      "tags": [
+        "car",
+        "sports",
+        "hd"
+      ],
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "triangles": 213347,
+      "rigged": false,
+      "changes": "Steering-wheel emblem and license plate removed.",
+      "sha256": "b024991d95df8c14def4c71d196eeaed29ad93566d5b3f21eb9617e659c1fa07",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/car_concept_sports_coupe.glb",
+      "lods": [
+        {
+          "level": 0,
+          "file": "car_concept_sports_coupe.glb",
+          "texture_resolution": null,
+          "triangles": 213347
+        }
+      ],
+      "bytes": 11778864,
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept",
+      "texture_resolution": null
+    },
+    {
+      "id": "car_sports_coupe",
+      "name": "Sports coupe",
+      "type": "vehicle",
+      "file": "car_sports_coupe.glb",
+      "license": "CC-BY-4.0",
+      "author": "Black Snow",
+      "source": "https://sketchfab.com/3d-models/bmw-m2-g87-free-125412579b244790b27b2a7839527c6e",
+      "tags": [
+        "car",
+        "sports",
+        "hd"
+      ],
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "triangles": 376632,
+      "rigged": false,
+      "changes": "Badges removed; wheels grouped as Wheel_FL/FR/RL/RR. Mirror: github.com/AakaashShroff/Car3DShowcase.",
+      "sha256": "8334692cfd5d7aae9549154b46d7fdad57d381ba5ff12650882347eb6356231a",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/car_sports_coupe.glb",
+      "lods": [
+        {
+          "level": 1,
+          "file": "car_sports_coupe_lod1.glb",
+          "triangles": 155587
+        },
+        {
+          "level": 2,
+          "file": "car_sports_coupe_lod2.glb",
+          "triangles": 180518
+        }
+      ],
+      "bytes": 93313300,
+      "source_url": "https://sketchfab.com/3d-models/bmw-m2-g87-free-125412579b244790b27b2a7839527c6e"
+    },
+    {
+      "id": "car_luxury_sedan",
+      "name": "Luxury sedan",
+      "type": "vehicle",
+      "file": "car_luxury_sedan.glb",
+      "license": "CC-BY-4.0",
+      "author": "everhard",
+      "source": "https://sketchfab.com/3d-models/audi-a8-custom-2018-cd094d03f7684809900a929a9c88c8db",
+      "tags": [
+        "car",
+        "sedan",
+        "hd"
+      ],
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "triangles": 1323100,
+      "rigged": false,
+      "changes": "Front and rear emblems removed; wheels split into Wheel_FL/FR/RL/RR. Mirror: github.com/AakaashShroff/Car3DShowcase.",
+      "sha256": "798f568dd3112d94c4162fb7f9a97d9cba4b766786278792aff7f09b97a90c4e",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/car_luxury_sedan.glb",
+      "lods": [
+        {
+          "level": 1,
+          "file": "car_luxury_sedan_lod1.glb",
+          "triangles": 149916
+        },
+        {
+          "level": 2,
+          "file": "car_luxury_sedan_lod2.glb",
+          "triangles": 180799
+        }
+      ],
+      "bytes": 58726720,
+      "source_url": "https://sketchfab.com/3d-models/audi-a8-custom-2018-cd094d03f7684809900a929a9c88c8db"
+    },
+    {
+      "id": "car_compact_suv",
+      "name": "Compact SUV",
+      "type": "vehicle",
+      "file": "car_compact_suv.glb",
+      "license": "CC-BY-4.0",
+      "author": "BHP3D",
+      "source": "https://sketchfab.com/3d-models/2019-skoda-karoq-7e359874ebe744158eddc37c9da8f487",
+      "tags": [
+        "car",
+        "suv",
+        "hd"
+      ],
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "triangles": 184454,
+      "rigged": false,
+      "changes": "Logos, rear lettering and plates removed; wheels renamed Wheel_FL/FR/RL/RR. Mirror: github.com/AakaashShroff/Car3DShowcase.",
+      "sha256": "bd647595ef7239c5179615ca86b04b319ab5b4a26c2fa7408b6c5d214fd46207",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/car_compact_suv.glb",
+      "lods": [
+        {
+          "level": 0,
+          "file": "car_compact_suv.glb",
+          "texture_resolution": null,
+          "triangles": 184454
+        }
+      ],
+      "bytes": 13672080,
+      "source_url": "https://sketchfab.com/3d-models/2019-skoda-karoq-7e359874ebe744158eddc37c9da8f487",
+      "texture_resolution": null
+    },
+    {
+      "id": "car_pickup_truck",
+      "name": "Pickup truck",
+      "type": "vehicle",
+      "file": "car_pickup_truck.glb",
+      "license": "CC-BY-4.0",
+      "author": "BHP3D",
+      "source": "https://sketchfab.com/3d-models/2022-toyota-hilux-82bd37c5065040098fb0b86e07fcb959",
+      "tags": [
+        "car",
+        "pickup",
+        "hd"
+      ],
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "triangles": 952749,
+      "rigged": false,
+      "changes": "Badges, lettering and plates removed; wheels renamed Wheel_FL/FR/RL/RR. Mirror: github.com/tranhoa2602/autoverse-3d.",
+      "sha256": "608db78b6cdda8541423af5e7cab4549946c66e9d56bf49929889fe3f2e8af81",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/car_pickup_truck.glb",
+      "lods": [
+        {
+          "level": 1,
+          "file": "car_pickup_truck_lod1.glb",
+          "triangles": 173422
+        },
+        {
+          "level": 2,
+          "file": "car_pickup_truck_lod2.glb",
+          "triangles": 198927
+        }
+      ],
+      "bytes": 50887400,
+      "source_url": "https://sketchfab.com/3d-models/2022-toyota-hilux-82bd37c5065040098fb0b86e07fcb959"
+    },
+    {
+      "id": "car_mini_hatchback",
+      "name": "Mini hatchback",
+      "type": "vehicle",
+      "file": "car_mini_hatchback.glb",
+      "license": "CC-BY-4.0",
+      "author": "Car2022",
+      "source": "https://sketchfab.com/3d-models/mini-cooper-s-2baca439d2494e02b99596014b49ebd3",
+      "tags": [
+        "car",
+        "hatchback",
+        "hd"
+      ],
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "triangles": 142972,
+      "rigged": false,
+      "changes": "Emblems and plate removed; wheels split into Wheel_FL/FR/RL/RR. Mirror: github.com/AakaashShroff/Car3DShowcase.",
+      "sha256": "f98503e8a43245bb1c71f8dcb8deb4ee3183bbc7b4fb337c7002164dd334daa7",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/car_mini_hatchback.glb",
+      "lods": [
+        {
+          "level": 0,
+          "file": "car_mini_hatchback.glb",
+          "texture_resolution": null,
+          "triangles": 142972
+        }
+      ],
+      "bytes": 13059232,
+      "source_url": "https://sketchfab.com/3d-models/mini-cooper-s-2baca439d2494e02b99596014b49ebd3",
+      "texture_resolution": null
+    },
+    {
+      "id": "car_hatchback",
+      "name": "Hatchback",
+      "type": "vehicle",
+      "file": "car_hatchback.glb",
+      "license": "CC-BY-4.0",
+      "author": "anjalafghan",
+      "source": "https://github.com/anjalafghan/tata-altroz-3d",
+      "tags": [
+        "car",
+        "hatchback",
+        "hd"
+      ],
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "triangles": 319304,
+      "rigged": false,
+      "changes": "Lettering and plate characters removed; wheels renamed Wheel_FL/FR/RL/RR. Material colours only, no image textures.",
+      "sha256": "eb507afb0aa6d4e06fcb88196abe7b6c4d375bf5b1d53005b2022b085e39a7a5",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/car_hatchback.glb",
+      "lods": [
+        {
+          "level": 1,
+          "file": "car_hatchback_lod1.glb",
+          "triangles": 151854
+        },
+        {
+          "level": 2,
+          "file": "car_hatchback_lod2.glb",
+          "triangles": 50256
+        }
+      ],
+      "bytes": 14776636,
+      "source_url": "https://github.com/anjalafghan/tata-altroz-3d"
+    }
+  ]
+}

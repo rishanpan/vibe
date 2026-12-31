@@ -63,3 +63,145 @@ The data used in this project was obtained from mocap.cs.cmu.edu.
 The database was created with funding from NSF EIA-0196217.
 BVH conversion by Bruce Hahne (cgspeed): https://www.cgspeed.com
 The motion capture data is free for use in research and commercial projects worldwide.
+
+HD asset packs (hd-cars, hd-animals, hd-characters)
+===================================================
+Downloaded on demand by scripts/fetch_packs.py from the hd-assets-v1 release of
+this repository. Original sources and authors are recorded per asset in
+sidecars/vibe_kit/packs/manifests/.
+
+  hd-cars (7 assets)
+    - Concept sports coupe (car_concept_sports_coupe): Eric Chadwick (Darmstadt Graphics Group) for the Khronos Group, CC-BY 4.0
+      https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+      Changes: Steering-wheel emblem and license plate removed.
+    - Sports coupe (car_sports_coupe): Black Snow, CC-BY 4.0
+      https://sketchfab.com/3d-models/bmw-m2-g87-free-125412579b244790b27b2a7839527c6e
+      Changes: Badges removed; wheels grouped as Wheel_FL/FR/RL/RR. Mirror: github.com/AakaashShroff/Car3DShowcase.
+    - Luxury sedan (car_luxury_sedan): everhard, CC-BY 4.0
+      https://sketchfab.com/3d-models/audi-a8-custom-2018-cd094d03f7684809900a929a9c88c8db
+      Changes: Front and rear emblems removed; wheels split into Wheel_FL/FR/RL/RR. Mirror: github.com/AakaashShroff/Car3DShowcase.
+    - Compact SUV (car_compact_suv): BHP3D, CC-BY 4.0
+      https://sketchfab.com/3d-models/2019-skoda-karoq-7e359874ebe744158eddc37c9da8f487
+      Changes: Logos, rear lettering and plates removed; wheels renamed Wheel_FL/FR/RL/RR. Mirror: github.com/AakaashShroff/Car3DShowcase.
+    - Pickup truck (car_pickup_truck): BHP3D, CC-BY 4.0
+      https://sketchfab.com/3d-models/2022-toyota-hilux-82bd37c5065040098fb0b86e07fcb959
+      Changes: Badges, lettering and plates removed; wheels renamed Wheel_FL/FR/RL/RR. Mirror: github.com/tranhoa2602/autoverse-3d.
+    - Mini hatchback (car_mini_hatchback): Car2022, CC-BY 4.0
+      https://sketchfab.com/3d-models/mini-cooper-s-2baca439d2494e02b99596014b49ebd3
+      Changes: Emblems and plate removed; wheels split into Wheel_FL/FR/RL/RR. Mirror: github.com/AakaashShroff/Car3DShowcase.
+    - Hatchback (car_hatchback): anjalafghan, CC-BY 4.0
+      https://github.com/anjalafghan/tata-altroz-3d
+      Changes: Lettering and plate characters removed; wheels renamed Wheel_FL/FR/RL/RR. Material colours only, no image textures.
+
+  hd-animals (15 assets)
+    - Bay horse (animal_bay_horse): Grab3D, CC0 1.0
+      https://grab3d.com/models/animals/horse/
+      Changes: Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.
+    - Arabian horse (animal_arabian_horse): Grab3D, CC0 1.0
+      https://grab3d.com/models/animals/arabian-horse-rigged/
+      Changes: Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.
+    - Golden retriever (animal_golden_retriever): Grab3D, CC0 1.0
+      https://grab3d.com/models/animals/golden-retriever-rigged/
+      Changes: Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.
+    - German shepherd (animal_german_shepherd): Grab3D, CC0 1.0
+      https://grab3d.com/models/animals/german-shepherd/
+      Changes: Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.
+    - Labrador retriever (animal_labrador): Grab3D, CC0 1.0
+      https://grab3d.com/models/animals/labrador-retriever-rigged/
+      Changes: Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.
+    - Husky (animal_husky): Grab3D, CC0 1.0
+      https://grab3d.com/models/animals/husky-dog/
+      Changes: Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.
+    - Arctic wolf (animal_arctic_wolf): Grab3D, CC0 1.0
+      https://grab3d.com/models/animals/arctic-wolf-rigged/
+      Changes: Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.
+    - Gray wolf (animal_gray_wolf): Grab3D, CC0 1.0
+      https://grab3d.com/models/animals/wolf/
+      Changes: Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.
+    - Red deer stag (animal_red_deer_stag): Grab3D, CC0 1.0
+      https://grab3d.com/models/animals/red-deer-stag-rigged/
+      Changes: Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.
+    - Red fox (animal_red_fox): Grab3D, CC0 1.0
+      https://grab3d.com/models/animals/fox/
+      Changes: Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.
+    - Maine coon cat (animal_maine_coon_cat): Grab3D, CC0 1.0
+      https://grab3d.com/models/animals/maine-coon-cat-rigged/
+      Changes: Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.
+    - Bald eagle (animal_bald_eagle): Grab3D, CC0 1.0
+      https://grab3d.com/models/animals/eagle/
+      Changes: Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.
+    - Crow (animal_crow): Grab3D, CC0 1.0
+      https://grab3d.com/models/animals/crow/
+      Changes: Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.
+    - Owl (animal_owl): Grab3D, CC0 1.0
+      https://grab3d.com/models/animals/owl/
+      Changes: Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.
+    - Street rat (animal_street_rat): Poly Haven, CC0 1.0
+      https://polyhaven.com/a/street_rat
+      Changes: Converted from glTF to GLB.
+
+  hd-characters (14 assets)
+    - Man, casual (character_hd_male_casual): Microsoft (Microsoft Rocketbox), MIT
+      https://github.com/microsoft/Microsoft-Rocketbox
+      Changes: Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Male_Adult_01.
+    - Man, vest (character_hd_male_vest): Microsoft (Microsoft Rocketbox), MIT
+      https://github.com/microsoft/Microsoft-Rocketbox
+      Changes: Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Male_Adult_09.
+    - Man, suit (character_hd_male_suit): Microsoft (Microsoft Rocketbox), MIT
+      https://github.com/microsoft/Microsoft-Rocketbox
+      Changes: Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Business_Male_02.
+    - Man, construction worker (character_hd_male_construction): Microsoft (Microsoft Rocketbox), MIT
+      https://github.com/microsoft/Microsoft-Rocketbox
+      Changes: Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Construction_Male_01.
+    - Police officer (character_hd_police_officer): Microsoft (Microsoft Rocketbox), MIT
+      https://github.com/microsoft/Microsoft-Rocketbox
+      Changes: Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Police_Male_01.
+    - Woman, casual (character_hd_female_casual): Microsoft (Microsoft Rocketbox), MIT
+      https://github.com/microsoft/Microsoft-Rocketbox
+      Changes: Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Female_Adult_01.
+    - Woman, jacket (character_hd_female_jacket): Microsoft (Microsoft Rocketbox), MIT
+      https://github.com/microsoft/Microsoft-Rocketbox
+      Changes: Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Female_Adult_07.
+    - Woman, business suit (character_hd_female_business): Microsoft (Microsoft Rocketbox), MIT
+      https://github.com/microsoft/Microsoft-Rocketbox
+      Changes: Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Business_Female_02.
+    - Man, polo shirt (MakeHuman) (character_male): MakeHuman community, CC0 1.0
+      https://static.makehumancommunity.org/assets/assetpacks.html
+      Changes: Built from MakeHuman CC0 base mesh, skins and clothes, rigged with a Godot humanoid skeleton.
+    - Woman, sportswear (MakeHuman) (character_female): MakeHuman community, CC0 1.0
+      https://static.makehumancommunity.org/assets/assetpacks.html
+      Changes: Built from MakeHuman CC0 base mesh, skins and clothes, rigged with a Godot humanoid skeleton.
+    - Man, suit (MakeHuman) (character_male_suit): MakeHuman community, CC0 1.0
+      https://static.makehumancommunity.org/assets/assetpacks.html
+      Changes: Built from MakeHuman CC0 base mesh, skins and clothes, rigged with a Godot humanoid skeleton.
+    - Woman, sweater (MakeHuman) (character_female_sweater): MakeHuman community, CC0 1.0
+      https://static.makehumancommunity.org/assets/assetpacks.html
+      Changes: Built from MakeHuman CC0 base mesh, skins and clothes, rigged with a Godot humanoid skeleton.
+    - Man, work suit (MakeHuman) (character_male_worker): MakeHuman community, CC0 1.0
+      https://static.makehumancommunity.org/assets/assetpacks.html
+      Changes: Built from MakeHuman CC0 base mesh, skins and clothes, rigged with a Godot humanoid skeleton.
+    - Woman, sport suit (MakeHuman) (character_female_sport): MakeHuman community, CC0 1.0
+      https://static.makehumancommunity.org/assets/assetpacks.html
+      Changes: Built from MakeHuman CC0 base mesh, skins and clothes, rigged with a Godot humanoid skeleton.
+
+CC-BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Games and projects that ship the HD cars must credit the authors listed above.
+The car models depict real vehicle designs; brand badges, logos and plates were
+removed, and no brand endorses these assets.
+
+MIT License (Microsoft Rocketbox characters): Copyright (c) Microsoft Corporation.
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files, to deal in the Software without
+restriction, including without limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies, subject to inclusion of the
+copyright notice and this permission notice. The glTF conversion of these avatars
+comes from the rocketbox-threejs project, also MIT licensed.
+
+The Grab3D animals are CC0. Grab3D notes that they were made with AI-assisted
+tools and cleaned up in Blender.
+
+stylized pack
+=============
+The stylized pack repeats the CC0 Kenney and Quaternius kits already credited
+above (Kenney Car Kit, Mini Characters and Nature Kit, Quaternius Universal Base
+Characters, Universal Animation Library and Stylized Nature MegaKit).

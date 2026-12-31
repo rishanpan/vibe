@@ -1,0 +1,567 @@
+{
+  "id": "hd-animals",
+  "name": "HD Animals",
+  "description": "High-poly realistic animals with 2K/4K textures. Rigged animals include idle, walk and run clips.",
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "licenses": [
+    "CC0-1.0"
+  ],
+  "authors": [
+    "Grab3D",
+    "Poly Haven"
+  ],
+  "author": "Grab3D, Poly Haven",
+  "source_urls": [
+    "https://grab3d.com/models/animals/arabian-horse-rigged/",
+    "https://grab3d.com/models/animals/arctic-wolf-rigged/",
+    "https://grab3d.com/models/animals/crow/",
+    "https://grab3d.com/models/animals/eagle/",
+    "https://grab3d.com/models/animals/fox/",
+    "https://grab3d.com/models/animals/german-shepherd/",
+    "https://grab3d.com/models/animals/golden-retriever-rigged/",
+    "https://grab3d.com/models/animals/horse/",
+    "https://grab3d.com/models/animals/husky-dog/",
+    "https://grab3d.com/models/animals/labrador-retriever-rigged/",
+    "https://grab3d.com/models/animals/maine-coon-cat-rigged/",
+    "https://grab3d.com/models/animals/owl/",
+    "https://grab3d.com/models/animals/red-deer-stag-rigged/",
+    "https://grab3d.com/models/animals/wolf/",
+    "https://polyhaven.com/a/street_rat"
+  ],
+  "tags": [
+    "animal",
+    "rat"
+  ],
+  "asset_count": 15,
+  "counts_by_type": {
+    "animal": 15
+  },
+  "bytes": 563430752,
+  "assets": [
+    {
+      "id": "animal_bay_horse",
+      "name": "Bay horse",
+      "type": "animal",
+      "file": "animal_bay_horse.glb",
+      "license": "CC0-1.0",
+      "author": "Grab3D",
+      "source": "https://grab3d.com/models/animals/horse/",
+      "tags": [
+        "animal",
+        "horse",
+        "hd"
+      ],
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "triangles": 731120,
+      "rigged": false,
+      "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+      "sha256": "868b8bc116a63978af9933798fe5e676a1ed2bbad42a0945bcd2cf8c3b839991",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_bay_horse.glb",
+      "lods": [
+        {
+          "level": 1,
+          "file": "animal_bay_horse_lod1.glb",
+          "triangles": 182776
+        },
+        {
+          "level": 2,
+          "file": "animal_bay_horse_lod2.glb",
+          "triangles": 51176
+        }
+      ],
+      "bytes": 38921236,
+      "source_url": "https://grab3d.com/models/animals/horse/"
+    },
+    {
+      "id": "animal_arabian_horse",
+      "name": "Arabian horse",
+      "type": "animal",
+      "file": "animal_arabian_horse.glb",
+      "license": "CC0-1.0",
+      "author": "Grab3D",
+      "source": "https://grab3d.com/models/animals/arabian-horse-rigged/",
+      "tags": [
+        "animal",
+        "horse",
+        "rigged",
+        "hd"
+      ],
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "triangles": 300000,
+      "rigged": true,
+      "animations": [
+        "canter",
+        "idle",
+        "jump",
+        "run",
+        "walk"
+      ],
+      "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+      "sha256": "0e2bed6698adcad5aebb4da7bd2d6193317b85714b11f2c2ac817c6082275617",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_arabian_horse.glb",
+      "lods": [
+        {
+          "level": 1,
+          "file": "animal_arabian_horse_lod1.glb",
+          "triangles": 89998
+        }
+      ],
+      "bytes": 22242988,
+      "source_url": "https://grab3d.com/models/animals/arabian-horse-rigged/"
+    },
+    {
+      "id": "animal_golden_retriever",
+      "name": "Golden retriever",
+      "type": "animal",
+      "file": "animal_golden_retriever.glb",
+      "license": "CC0-1.0",
+      "author": "Grab3D",
+      "source": "https://grab3d.com/models/animals/golden-retriever-rigged/",
+      "tags": [
+        "animal",
+        "dog",
+        "rigged",
+        "hd"
+      ],
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "triangles": 300000,
+      "rigged": true,
+      "animations": [
+        "eat",
+        "idle",
+        "run",
+        "sit",
+        "walk"
+      ],
+      "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+      "sha256": "ea6bbd0ef7d023dedfbe2390fc17e96eb78063b398ace7fb25d3a25d0c51dc8b",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_golden_retriever.glb",
+      "lods": [
+        {
+          "level": 1,
+          "file": "animal_golden_retriever_lod1.glb",
+          "triangles": 89990
+        }
+      ],
+      "bytes": 25547664,
+      "source_url": "https://grab3d.com/models/animals/golden-retriever-rigged/"
+    },
+    {
+      "id": "animal_german_shepherd",
+      "name": "German shepherd",
+      "type": "animal",
+      "file": "animal_german_shepherd.glb",
+      "license": "CC0-1.0",
+      "author": "Grab3D",
+      "source": "https://grab3d.com/models/animals/german-shepherd/",
+      "tags": [
+        "animal",
+        "dog",
+        "hd"
+      ],
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "triangles": 800000,
+      "rigged": false,
+      "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+      "sha256": "2082f70aadb52a5a3cae9e560fb7c5bc576fe0951a705024d86b57e762fc85a9",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_german_shepherd.glb",
+      "lods": [
+        {
+          "level": 1,
+          "file": "animal_german_shepherd_lod1.glb",
+          "triangles": 199994
+        },
+        {
+          "level": 2,
+          "file": "animal_german_shepherd_lod2.glb",
+          "triangles": 56000
+        }
+      ],
+      "bytes": 57204172,
+      "source_url": "https://grab3d.com/models/animals/german-shepherd/"
+    },
+    {
+      "id": "animal_labrador",
+      "name": "Labrador retriever",
+      "type": "animal",
+      "file": "animal_labrador.glb",
+      "license": "CC0-1.0",
+      "author": "Grab3D",
+      "source": "https://grab3d.com/models/animals/labrador-retriever-rigged/",
+      "tags": [
+        "animal",
+        "dog",
+        "rigged",
+        "hd"
+      ],
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "triangles": 300000,
+      "rigged": true,
+      "animations": [
+        "eat",
+        "idle",
+        "run",
+        "wag-tail",
+        "walk"
+      ],
+      "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+      "sha256": "730b08f874cac9703312a170268041507d1af570407efe570833070cb3d4f1d9",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_labrador.glb",
+      "lods": [
+        {
+          "level": 1,
+          "file": "animal_labrador_lod1.glb",
+          "triangles": 89998
+        }
+      ],
+      "bytes": 18798556,
+      "source_url": "https://grab3d.com/models/animals/labrador-retriever-rigged/"
+    },
+    {
+      "id": "animal_husky",
+      "name": "Husky",
+      "type": "animal",
+      "file": "animal_husky.glb",
+      "license": "CC0-1.0",
+      "author": "Grab3D",
+      "source": "https://grab3d.com/models/animals/husky-dog/",
+      "tags": [
+        "animal",
+        "dog",
+        "hd"
+      ],
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "triangles": 800000,
+      "rigged": false,
+      "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+      "sha256": "f202f821b4b3137527685018afaee6e603ab80addf2b2c41906bf0acb7047ee8",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_husky.glb",
+      "lods": [
+        {
+          "level": 1,
+          "file": "animal_husky_lod1.glb",
+          "triangles": 200000
+        },
+        {
+          "level": 2,
+          "file": "animal_husky_lod2.glb",
+          "triangles": 56000
+        }
+      ],
+      "bytes": 59340764,
+      "source_url": "https://grab3d.com/models/animals/husky-dog/"
+    },
+    {
+      "id": "animal_arctic_wolf",
+      "name": "Arctic wolf",
+      "type": "animal",
+      "file": "animal_arctic_wolf.glb",
+      "license": "CC0-1.0",
+      "author": "Grab3D",
+      "source": "https://grab3d.com/models/animals/arctic-wolf-rigged/",
+      "tags": [
+        "animal",
+        "wolf",
+        "rigged",
+        "hd"
+      ],
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "triangles": 300000,
+      "rigged": true,
+      "animations": [
+        "death",
+        "howl",
+        "idle",
+        "run",
+        "walk"
+      ],
+      "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+      "sha256": "9956246f1d81138837ebefcc9fc6a0c183ed184e7a2f5f678b844fa7c14298c1",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_arctic_wolf.glb",
+      "lods": [
+        {
+          "level": 1,
+          "file": "animal_arctic_wolf_lod1.glb",
+          "triangles": 90000
+        }
+      ],
+      "bytes": 28797548,
+      "source_url": "https://grab3d.com/models/animals/arctic-wolf-rigged/"
+    },
+    {
+      "id": "animal_gray_wolf",
+      "name": "Gray wolf",
+      "type": "animal",
+      "file": "animal_gray_wolf.glb",
+      "license": "CC0-1.0",
+      "author": "Grab3D",
+      "source": "https://grab3d.com/models/animals/wolf/",
+      "tags": [
+        "animal",
+        "wolf",
+        "hd"
+      ],
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "triangles": 448652,
+      "rigged": false,
+      "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+      "sha256": "6c78c78bd2f420b3e32c74192872c6f0deaf64ec36f416873158a801c304e821",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_gray_wolf.glb",
+      "lods": [
+        {
+          "level": 1,
+          "file": "animal_gray_wolf_lod1.glb",
+          "triangles": 112160
+        },
+        {
+          "level": 2,
+          "file": "animal_gray_wolf_lod2.glb",
+          "triangles": 31404
+        }
+      ],
+      "bytes": 39553540,
+      "source_url": "https://grab3d.com/models/animals/wolf/"
+    },
+    {
+      "id": "animal_red_deer_stag",
+      "name": "Red deer stag",
+      "type": "animal",
+      "file": "animal_red_deer_stag.glb",
+      "license": "CC0-1.0",
+      "author": "Grab3D",
+      "source": "https://grab3d.com/models/animals/red-deer-stag-rigged/",
+      "tags": [
+        "animal",
+        "deer",
+        "rigged",
+        "hd"
+      ],
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "triangles": 300000,
+      "rigged": true,
+      "animations": [
+        "idle",
+        "jump",
+        "look-around",
+        "run",
+        "walk"
+      ],
+      "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+      "sha256": "38e6ab533258c65d242ac473cdf35a0f52c3b01a761de4b8ac61cf061c128231",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_red_deer_stag.glb",
+      "lods": [
+        {
+          "level": 1,
+          "file": "animal_red_deer_stag_lod1.glb",
+          "triangles": 90000
+        }
+      ],
+      "bytes": 23842664,
+      "source_url": "https://grab3d.com/models/animals/red-deer-stag-rigged/"
+    },
+    {
+      "id": "animal_red_fox",
+      "name": "Red fox",
+      "type": "animal",
+      "file": "animal_red_fox.glb",
+      "license": "CC0-1.0",
+      "author": "Grab3D",
+      "source": "https://grab3d.com/models/animals/fox/",
+      "tags": [
+        "animal",
+        "fox",
+        "hd"
+      ],
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "triangles": 799998,
+      "rigged": false,
+      "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+      "sha256": "e1af1489623f46476ba9ee79396eb53b631d26578123a4b2cf071bde0dfda5f5",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_red_fox.glb",
+      "lods": [
+        {
+          "level": 1,
+          "file": "animal_red_fox_lod1.glb",
+          "triangles": 199986
+        },
+        {
+          "level": 2,
+          "file": "animal_red_fox_lod2.glb",
+          "triangles": 55988
+        }
+      ],
+      "bytes": 51224444,
+      "source_url": "https://grab3d.com/models/animals/fox/"
+    },
+    {
+      "id": "animal_maine_coon_cat",
+      "name": "Maine coon cat",
+      "type": "animal",
+      "file": "animal_maine_coon_cat.glb",
+      "license": "CC0-1.0",
+      "author": "Grab3D",
+      "source": "https://grab3d.com/models/animals/maine-coon-cat-rigged/",
+      "tags": [
+        "animal",
+        "cat",
+        "rigged",
+        "hd"
+      ],
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "triangles": 300000,
+      "rigged": true,
+      "animations": [
+        "act-cute",
+        "idle",
+        "run",
+        "sleep",
+        "walk"
+      ],
+      "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+      "sha256": "477bb68dc32066e0c85c8f0cf63afdb4dfd7cb0d197ff1c89a75264dc8d06ad6",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_maine_coon_cat.glb",
+      "lods": [
+        {
+          "level": 1,
+          "file": "animal_maine_coon_cat_lod1.glb",
+          "triangles": 105674
+        }
+      ],
+      "bytes": 32669284,
+      "source_url": "https://grab3d.com/models/animals/maine-coon-cat-rigged/"
+    },
+    {
+      "id": "animal_bald_eagle",
+      "name": "Bald eagle",
+      "type": "animal",
+      "file": "animal_bald_eagle.glb",
+      "license": "CC0-1.0",
+      "author": "Grab3D",
+      "source": "https://grab3d.com/models/animals/eagle/",
+      "tags": [
+        "animal",
+        "bird",
+        "hd"
+      ],
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "triangles": 800000,
+      "rigged": false,
+      "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+      "sha256": "8d84a79c845ae4d133058a7317a210be1f144d0c31b5d4308ca55c584f674617",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_bald_eagle.glb",
+      "lods": [
+        {
+          "level": 1,
+          "file": "animal_bald_eagle_lod1.glb",
+          "triangles": 199986
+        },
+        {
+          "level": 2,
+          "file": "animal_bald_eagle_lod2.glb",
+          "triangles": 56000
+        }
+      ],
+      "bytes": 47661228,
+      "source_url": "https://grab3d.com/models/animals/eagle/"
+    },
+    {
+      "id": "animal_crow",
+      "name": "Crow",
+      "type": "animal",
+      "file": "animal_crow.glb",
+      "license": "CC0-1.0",
+      "author": "Grab3D",
+      "source": "https://grab3d.com/models/animals/crow/",
+      "tags": [
+        "animal",
+        "bird",
+        "hd"
+      ],
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "triangles": 800000,
+      "rigged": false,
+      "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+      "sha256": "8304daad3d672dce57f22c74b8bb383df83529551515a5cc71c09bb47ef10f30",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_crow.glb",
+      "lods": [
+        {
+          "level": 1,
+          "file": "animal_crow_lod1.glb",
+          "triangles": 200000
+        },
+        {
+          "level": 2,
+          "file": "animal_crow_lod2.glb",
+          "triangles": 56000
+        }
+      ],
+      "bytes": 50395808,
+      "source_url": "https://grab3d.com/models/animals/crow/"
+    },
+    {
+      "id": "animal_owl",
+      "name": "Owl",
+      "type": "animal",
+      "file": "animal_owl.glb",
+      "license": "CC0-1.0",
+      "author": "Grab3D",
+      "source": "https://grab3d.com/models/animals/owl/",
+      "tags": [
+        "animal",
+        "bird",
+        "hd"
+      ],
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "triangles": 799999,
+      "rigged": false,
+      "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+      "sha256": "74c364ee6bcb01bc5e070a360ad7869353138da3ff1f5f7c6379eebbce5716dc",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_owl.glb",
+      "lods": [
+        {
+          "level": 1,
+          "file": "animal_owl_lod1.glb",
+          "triangles": 199974
+        },
+        {
+          "level": 2,
+          "file": "animal_owl_lod2.glb",
+          "triangles": 55988
+        }
+      ],
+      "bytes": 57546872,
+      "source_url": "https://grab3d.com/models/animals/owl/"
+    },
+    {
+      "id": "animal_street_rat",
+      "name": "Street rat",
+      "type": "animal",
+      "file": "animal_street_rat.glb",
+      "license": "CC0-1.0",
+      "author": "Poly Haven",
+      "source": "https://polyhaven.com/a/street_rat",
+      "tags": [
+        "animal",
+        "rat"
+      ],
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "triangles": 57216,
+      "rigged": false,
+      "changes": "Converted from glTF to GLB.",
+      "sha256": "78ff00434e9139ecc0988449c65852dde3e9421e30de6a2d68b787cb6a34ffaa",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_street_rat.glb",
+      "lods": [
+        {
+          "level": 0,
+          "file": "animal_street_rat.glb",
+          "texture_resolution": null,
+          "triangles": 57216
+        }
+      ],
+      "bytes": 9683984,
+      "source_url": "https://polyhaven.com/a/street_rat",
+      "texture_resolution": null
+    }
+  ]
+}

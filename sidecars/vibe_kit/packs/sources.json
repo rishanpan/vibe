@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "note": "Source list for scripts/fetch_packs.py. Every entry is CC0 1.0. Downloaded files go to vibe-packs/ (gitignored).",
+  "note": "Source list for scripts/fetch_packs.py. Most entries are CC0 1.0; the HD packs also include CC-BY 4.0 and MIT assets, credited per asset. Downloaded files go to vibe-packs/ (gitignored).",
   "packs": {
     "nature": {
       "name": "Nature",
@@ -61,6 +61,1141 @@
       "sources": [
         {"type": "ambientcg", "ids": ["Wood049", "WoodFloor051", "Planks023A", "Metal032", "MetalPlates006", "CorrugatedSteel007A", "Rust009", "Plaster001", "PaintedPlaster017", "Fabric030", "Leather026", "Bricks085", "Bricks097", "Concrete030", "Tiles074", "Marble012", "RoofingTiles013A", "Ground080", "Rock051", "Grass002", "Snow013", "Gravel023", "Asphalt031", "PavingStones131"], "tags": ["pbr", "material"]},
         {"type": "polyhaven_texture", "ids": ["brown_planks_03", "wood_planks", "rusty_metal_02", "metal_plate", "painted_plaster_wall", "brick_wall_02", "concrete_wall_003", "roof_tiles_14", "fabric_pattern_07", "leather_white", "bark_brown_02", "pine_bark"], "tags": ["pbr", "material"]}
+      ]
+    },
+    "hd-cars": {
+      "name": "HD Cars",
+      "description": "High-poly realistic cars with interiors and separate wheel nodes (Wheel_FL/FR/RL/RR) for vehicle physics. Brand badges and plates removed.",
+      "sources": [
+        {
+          "type": "hosted",
+          "assets": [
+            {
+              "id": "car_concept_sports_coupe",
+              "name": "Concept sports coupe",
+              "type": "vehicle",
+              "file": "car_concept_sports_coupe.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/car_concept_sports_coupe.glb",
+              "sha256": "b024991d95df8c14def4c71d196eeaed29ad93566d5b3f21eb9617e659c1fa07",
+              "license": "CC-BY-4.0",
+              "license_url": "https://creativecommons.org/licenses/by/4.0/",
+              "author": "Eric Chadwick (Darmstadt Graphics Group) for the Khronos Group",
+              "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept",
+              "tags": [
+                "car",
+                "sports",
+                "hd"
+              ],
+              "triangles": 213347,
+              "rigged": false,
+              "changes": "Steering-wheel emblem and license plate removed."
+            },
+            {
+              "id": "car_sports_coupe",
+              "name": "Sports coupe",
+              "type": "vehicle",
+              "file": "car_sports_coupe.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/car_sports_coupe.glb",
+              "sha256": "8334692cfd5d7aae9549154b46d7fdad57d381ba5ff12650882347eb6356231a",
+              "license": "CC-BY-4.0",
+              "license_url": "https://creativecommons.org/licenses/by/4.0/",
+              "author": "Black Snow",
+              "source": "https://sketchfab.com/3d-models/bmw-m2-g87-free-125412579b244790b27b2a7839527c6e",
+              "tags": [
+                "car",
+                "sports",
+                "hd"
+              ],
+              "triangles": 376632,
+              "rigged": false,
+              "changes": "Badges removed; wheels grouped as Wheel_FL/FR/RL/RR. Mirror: github.com/AakaashShroff/Car3DShowcase.",
+              "lods": [
+                {
+                  "level": 1,
+                  "file": "car_sports_coupe_lod1.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/car_sports_coupe_lod1.glb",
+                  "sha256": "a7c19f049250ec793203cc9e96de02337c970c38f124e85db7a33021a0540e0d",
+                  "triangles": 155587
+                },
+                {
+                  "level": 2,
+                  "file": "car_sports_coupe_lod2.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/car_sports_coupe_lod2.glb",
+                  "sha256": "4d630238942bd7950f392673f97bd0788144995c4e42b7d8c4f184df4a893853",
+                  "triangles": 180518
+                }
+              ]
+            },
+            {
+              "id": "car_luxury_sedan",
+              "name": "Luxury sedan",
+              "type": "vehicle",
+              "file": "car_luxury_sedan.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/car_luxury_sedan.glb",
+              "sha256": "798f568dd3112d94c4162fb7f9a97d9cba4b766786278792aff7f09b97a90c4e",
+              "license": "CC-BY-4.0",
+              "license_url": "https://creativecommons.org/licenses/by/4.0/",
+              "author": "everhard",
+              "source": "https://sketchfab.com/3d-models/audi-a8-custom-2018-cd094d03f7684809900a929a9c88c8db",
+              "tags": [
+                "car",
+                "sedan",
+                "hd"
+              ],
+              "triangles": 1323100,
+              "rigged": false,
+              "changes": "Front and rear emblems removed; wheels split into Wheel_FL/FR/RL/RR. Mirror: github.com/AakaashShroff/Car3DShowcase.",
+              "lods": [
+                {
+                  "level": 1,
+                  "file": "car_luxury_sedan_lod1.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/car_luxury_sedan_lod1.glb",
+                  "sha256": "6b10693fffff2b28f7f6e86073cf0b046a7258981daebb7614263daea2106d02",
+                  "triangles": 149916
+                },
+                {
+                  "level": 2,
+                  "file": "car_luxury_sedan_lod2.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/car_luxury_sedan_lod2.glb",
+                  "sha256": "225d36e1700bc2dc3a7ed3abc322ee53f54e55a7270b9b078dc7cc952985f67d",
+                  "triangles": 180799
+                }
+              ]
+            },
+            {
+              "id": "car_compact_suv",
+              "name": "Compact SUV",
+              "type": "vehicle",
+              "file": "car_compact_suv.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/car_compact_suv.glb",
+              "sha256": "bd647595ef7239c5179615ca86b04b319ab5b4a26c2fa7408b6c5d214fd46207",
+              "license": "CC-BY-4.0",
+              "license_url": "https://creativecommons.org/licenses/by/4.0/",
+              "author": "BHP3D",
+              "source": "https://sketchfab.com/3d-models/2019-skoda-karoq-7e359874ebe744158eddc37c9da8f487",
+              "tags": [
+                "car",
+                "suv",
+                "hd"
+              ],
+              "triangles": 184454,
+              "rigged": false,
+              "changes": "Logos, rear lettering and plates removed; wheels renamed Wheel_FL/FR/RL/RR. Mirror: github.com/AakaashShroff/Car3DShowcase."
+            },
+            {
+              "id": "car_pickup_truck",
+              "name": "Pickup truck",
+              "type": "vehicle",
+              "file": "car_pickup_truck.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/car_pickup_truck.glb",
+              "sha256": "608db78b6cdda8541423af5e7cab4549946c66e9d56bf49929889fe3f2e8af81",
+              "license": "CC-BY-4.0",
+              "license_url": "https://creativecommons.org/licenses/by/4.0/",
+              "author": "BHP3D",
+              "source": "https://sketchfab.com/3d-models/2022-toyota-hilux-82bd37c5065040098fb0b86e07fcb959",
+              "tags": [
+                "car",
+                "pickup",
+                "hd"
+              ],
+              "triangles": 952749,
+              "rigged": false,
+              "changes": "Badges, lettering and plates removed; wheels renamed Wheel_FL/FR/RL/RR. Mirror: github.com/tranhoa2602/autoverse-3d.",
+              "lods": [
+                {
+                  "level": 1,
+                  "file": "car_pickup_truck_lod1.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/car_pickup_truck_lod1.glb",
+                  "sha256": "8c3750b32c86b480abcf6eabe9f1d8f5574740740d86d279ae68c4ed687de99a",
+                  "triangles": 173422
+                },
+                {
+                  "level": 2,
+                  "file": "car_pickup_truck_lod2.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/car_pickup_truck_lod2.glb",
+                  "sha256": "9e10362a9dbef68940e87d0470ae19968d086736b12817b7de21349e56a5e449",
+                  "triangles": 198927
+                }
+              ]
+            },
+            {
+              "id": "car_mini_hatchback",
+              "name": "Mini hatchback",
+              "type": "vehicle",
+              "file": "car_mini_hatchback.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/car_mini_hatchback.glb",
+              "sha256": "f98503e8a43245bb1c71f8dcb8deb4ee3183bbc7b4fb337c7002164dd334daa7",
+              "license": "CC-BY-4.0",
+              "license_url": "https://creativecommons.org/licenses/by/4.0/",
+              "author": "Car2022",
+              "source": "https://sketchfab.com/3d-models/mini-cooper-s-2baca439d2494e02b99596014b49ebd3",
+              "tags": [
+                "car",
+                "hatchback",
+                "hd"
+              ],
+              "triangles": 142972,
+              "rigged": false,
+              "changes": "Emblems and plate removed; wheels split into Wheel_FL/FR/RL/RR. Mirror: github.com/AakaashShroff/Car3DShowcase."
+            },
+            {
+              "id": "car_hatchback",
+              "name": "Hatchback",
+              "type": "vehicle",
+              "file": "car_hatchback.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/car_hatchback.glb",
+              "sha256": "eb507afb0aa6d4e06fcb88196abe7b6c4d375bf5b1d53005b2022b085e39a7a5",
+              "license": "CC-BY-4.0",
+              "license_url": "https://creativecommons.org/licenses/by/4.0/",
+              "author": "anjalafghan",
+              "source": "https://github.com/anjalafghan/tata-altroz-3d",
+              "tags": [
+                "car",
+                "hatchback",
+                "hd"
+              ],
+              "triangles": 319304,
+              "rigged": false,
+              "changes": "Lettering and plate characters removed; wheels renamed Wheel_FL/FR/RL/RR. Material colours only, no image textures.",
+              "lods": [
+                {
+                  "level": 1,
+                  "file": "car_hatchback_lod1.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/car_hatchback_lod1.glb",
+                  "sha256": "33885d20ff14a03bed324b184c1dc3df70f4efb5afe339ff5a087c6ade5dc968",
+                  "triangles": 151854
+                },
+                {
+                  "level": 2,
+                  "file": "car_hatchback_lod2.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/car_hatchback_lod2.glb",
+                  "sha256": "fcb0ad88f2f3c92147fb1320eb73747aabaa3cb8804cb9bced51d72495efb8db",
+                  "triangles": 50256
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "hd-animals": {
+      "name": "HD Animals",
+      "description": "High-poly realistic animals with 2K/4K textures. Rigged animals include idle, walk and run clips.",
+      "sources": [
+        {
+          "type": "hosted",
+          "assets": [
+            {
+              "id": "animal_bay_horse",
+              "name": "Bay horse",
+              "type": "animal",
+              "file": "animal_bay_horse.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_bay_horse.glb",
+              "sha256": "868b8bc116a63978af9933798fe5e676a1ed2bbad42a0945bcd2cf8c3b839991",
+              "license": "CC0-1.0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "author": "Grab3D",
+              "source": "https://grab3d.com/models/animals/horse/",
+              "tags": [
+                "animal",
+                "horse",
+                "hd"
+              ],
+              "triangles": 731120,
+              "rigged": false,
+              "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+              "lods": [
+                {
+                  "level": 1,
+                  "file": "animal_bay_horse_lod1.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_bay_horse_lod1.glb",
+                  "sha256": "2adae6ffdd765676058f5aaf72a9ec299aef8f994ccc1530eecf6d524c25fce8",
+                  "triangles": 182776
+                },
+                {
+                  "level": 2,
+                  "file": "animal_bay_horse_lod2.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_bay_horse_lod2.glb",
+                  "sha256": "01f4e969b8902e39532fbbc5364087321adf1e70d3dd346b9304550dfc533d16",
+                  "triangles": 51176
+                }
+              ]
+            },
+            {
+              "id": "animal_arabian_horse",
+              "name": "Arabian horse",
+              "type": "animal",
+              "file": "animal_arabian_horse.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_arabian_horse.glb",
+              "sha256": "0e2bed6698adcad5aebb4da7bd2d6193317b85714b11f2c2ac817c6082275617",
+              "license": "CC0-1.0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "author": "Grab3D",
+              "source": "https://grab3d.com/models/animals/arabian-horse-rigged/",
+              "tags": [
+                "animal",
+                "horse",
+                "rigged",
+                "hd"
+              ],
+              "triangles": 300000,
+              "rigged": true,
+              "animations": [
+                "canter",
+                "idle",
+                "jump",
+                "run",
+                "walk"
+              ],
+              "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+              "lods": [
+                {
+                  "level": 1,
+                  "file": "animal_arabian_horse_lod1.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_arabian_horse_lod1.glb",
+                  "sha256": "259ee4c4132d077592c4d040be1eb828097e225adf115869042f3ce109ed4a42",
+                  "triangles": 89998
+                }
+              ]
+            },
+            {
+              "id": "animal_golden_retriever",
+              "name": "Golden retriever",
+              "type": "animal",
+              "file": "animal_golden_retriever.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_golden_retriever.glb",
+              "sha256": "ea6bbd0ef7d023dedfbe2390fc17e96eb78063b398ace7fb25d3a25d0c51dc8b",
+              "license": "CC0-1.0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "author": "Grab3D",
+              "source": "https://grab3d.com/models/animals/golden-retriever-rigged/",
+              "tags": [
+                "animal",
+                "dog",
+                "rigged",
+                "hd"
+              ],
+              "triangles": 300000,
+              "rigged": true,
+              "animations": [
+                "eat",
+                "idle",
+                "run",
+                "sit",
+                "walk"
+              ],
+              "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+              "lods": [
+                {
+                  "level": 1,
+                  "file": "animal_golden_retriever_lod1.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_golden_retriever_lod1.glb",
+                  "sha256": "130de56a8ad36f2fcc8b58238079bac566e06db2f09a58f6febcfb26978eed29",
+                  "triangles": 89990
+                }
+              ]
+            },
+            {
+              "id": "animal_german_shepherd",
+              "name": "German shepherd",
+              "type": "animal",
+              "file": "animal_german_shepherd.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_german_shepherd.glb",
+              "sha256": "2082f70aadb52a5a3cae9e560fb7c5bc576fe0951a705024d86b57e762fc85a9",
+              "license": "CC0-1.0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "author": "Grab3D",
+              "source": "https://grab3d.com/models/animals/german-shepherd/",
+              "tags": [
+                "animal",
+                "dog",
+                "hd"
+              ],
+              "triangles": 800000,
+              "rigged": false,
+              "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+              "lods": [
+                {
+                  "level": 1,
+                  "file": "animal_german_shepherd_lod1.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_german_shepherd_lod1.glb",
+                  "sha256": "c9b70c0ff55f93baaecec487d5a421ee06c96bca0f2f1ebb5b8d1e1d97ef10c0",
+                  "triangles": 199994
+                },
+                {
+                  "level": 2,
+                  "file": "animal_german_shepherd_lod2.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_german_shepherd_lod2.glb",
+                  "sha256": "354acbd61ca43b5572b73441c1b3642d8db20b724f6321223b0c6e6465d1f55b",
+                  "triangles": 56000
+                }
+              ]
+            },
+            {
+              "id": "animal_labrador",
+              "name": "Labrador retriever",
+              "type": "animal",
+              "file": "animal_labrador.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_labrador.glb",
+              "sha256": "730b08f874cac9703312a170268041507d1af570407efe570833070cb3d4f1d9",
+              "license": "CC0-1.0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "author": "Grab3D",
+              "source": "https://grab3d.com/models/animals/labrador-retriever-rigged/",
+              "tags": [
+                "animal",
+                "dog",
+                "rigged",
+                "hd"
+              ],
+              "triangles": 300000,
+              "rigged": true,
+              "animations": [
+                "eat",
+                "idle",
+                "run",
+                "wag-tail",
+                "walk"
+              ],
+              "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+              "lods": [
+                {
+                  "level": 1,
+                  "file": "animal_labrador_lod1.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_labrador_lod1.glb",
+                  "sha256": "3f47f481a7780c91b59e44ea990432a0aec0a34ee1feb8f152b6b00dcf522f5e",
+                  "triangles": 89998
+                }
+              ]
+            },
+            {
+              "id": "animal_husky",
+              "name": "Husky",
+              "type": "animal",
+              "file": "animal_husky.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_husky.glb",
+              "sha256": "f202f821b4b3137527685018afaee6e603ab80addf2b2c41906bf0acb7047ee8",
+              "license": "CC0-1.0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "author": "Grab3D",
+              "source": "https://grab3d.com/models/animals/husky-dog/",
+              "tags": [
+                "animal",
+                "dog",
+                "hd"
+              ],
+              "triangles": 800000,
+              "rigged": false,
+              "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+              "lods": [
+                {
+                  "level": 1,
+                  "file": "animal_husky_lod1.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_husky_lod1.glb",
+                  "sha256": "eb7fabbf9c70a8bc2053c4563cf8327ac7ef5de1d582fb5598183342d7b5992f",
+                  "triangles": 200000
+                },
+                {
+                  "level": 2,
+                  "file": "animal_husky_lod2.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_husky_lod2.glb",
+                  "sha256": "6384dde4654fc0505ca4d69065ce80c9e2e7e16346709560688211550c5c048f",
+                  "triangles": 56000
+                }
+              ]
+            },
+            {
+              "id": "animal_arctic_wolf",
+              "name": "Arctic wolf",
+              "type": "animal",
+              "file": "animal_arctic_wolf.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_arctic_wolf.glb",
+              "sha256": "9956246f1d81138837ebefcc9fc6a0c183ed184e7a2f5f678b844fa7c14298c1",
+              "license": "CC0-1.0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "author": "Grab3D",
+              "source": "https://grab3d.com/models/animals/arctic-wolf-rigged/",
+              "tags": [
+                "animal",
+                "wolf",
+                "rigged",
+                "hd"
+              ],
+              "triangles": 300000,
+              "rigged": true,
+              "animations": [
+                "death",
+                "howl",
+                "idle",
+                "run",
+                "walk"
+              ],
+              "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+              "lods": [
+                {
+                  "level": 1,
+                  "file": "animal_arctic_wolf_lod1.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_arctic_wolf_lod1.glb",
+                  "sha256": "cbc0718bb7cfd628ec647b33348e65648547d71ce171cf7cf8cc237296a6ee69",
+                  "triangles": 90000
+                }
+              ]
+            },
+            {
+              "id": "animal_gray_wolf",
+              "name": "Gray wolf",
+              "type": "animal",
+              "file": "animal_gray_wolf.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_gray_wolf.glb",
+              "sha256": "6c78c78bd2f420b3e32c74192872c6f0deaf64ec36f416873158a801c304e821",
+              "license": "CC0-1.0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "author": "Grab3D",
+              "source": "https://grab3d.com/models/animals/wolf/",
+              "tags": [
+                "animal",
+                "wolf",
+                "hd"
+              ],
+              "triangles": 448652,
+              "rigged": false,
+              "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+              "lods": [
+                {
+                  "level": 1,
+                  "file": "animal_gray_wolf_lod1.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_gray_wolf_lod1.glb",
+                  "sha256": "dfd517a29268065b5555b11b01fa20bbe4668742fb7239edd7e93bb215466de0",
+                  "triangles": 112160
+                },
+                {
+                  "level": 2,
+                  "file": "animal_gray_wolf_lod2.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_gray_wolf_lod2.glb",
+                  "sha256": "3c554edb46b75c4c1be5c25a7edcb8dc8f1957eb0707eafff9363855efb469ea",
+                  "triangles": 31404
+                }
+              ]
+            },
+            {
+              "id": "animal_red_deer_stag",
+              "name": "Red deer stag",
+              "type": "animal",
+              "file": "animal_red_deer_stag.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_red_deer_stag.glb",
+              "sha256": "38e6ab533258c65d242ac473cdf35a0f52c3b01a761de4b8ac61cf061c128231",
+              "license": "CC0-1.0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "author": "Grab3D",
+              "source": "https://grab3d.com/models/animals/red-deer-stag-rigged/",
+              "tags": [
+                "animal",
+                "deer",
+                "rigged",
+                "hd"
+              ],
+              "triangles": 300000,
+              "rigged": true,
+              "animations": [
+                "idle",
+                "jump",
+                "look-around",
+                "run",
+                "walk"
+              ],
+              "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+              "lods": [
+                {
+                  "level": 1,
+                  "file": "animal_red_deer_stag_lod1.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_red_deer_stag_lod1.glb",
+                  "sha256": "54a1f52442a457181d2247a5f4c7d2152816831c4a46f8b8d43ececa3e8477f9",
+                  "triangles": 90000
+                }
+              ]
+            },
+            {
+              "id": "animal_red_fox",
+              "name": "Red fox",
+              "type": "animal",
+              "file": "animal_red_fox.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_red_fox.glb",
+              "sha256": "e1af1489623f46476ba9ee79396eb53b631d26578123a4b2cf071bde0dfda5f5",
+              "license": "CC0-1.0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "author": "Grab3D",
+              "source": "https://grab3d.com/models/animals/fox/",
+              "tags": [
+                "animal",
+                "fox",
+                "hd"
+              ],
+              "triangles": 799998,
+              "rigged": false,
+              "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+              "lods": [
+                {
+                  "level": 1,
+                  "file": "animal_red_fox_lod1.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_red_fox_lod1.glb",
+                  "sha256": "a4eedfd1953e2fe6d035adddd6fd97e945bb5ed3f5b949053323ceb7db17fcd0",
+                  "triangles": 199986
+                },
+                {
+                  "level": 2,
+                  "file": "animal_red_fox_lod2.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_red_fox_lod2.glb",
+                  "sha256": "26b1acd423dfbfc40cab706bd6380aa87d4feb0fc4f4dc836dea226636c9da68",
+                  "triangles": 55988
+                }
+              ]
+            },
+            {
+              "id": "animal_maine_coon_cat",
+              "name": "Maine coon cat",
+              "type": "animal",
+              "file": "animal_maine_coon_cat.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_maine_coon_cat.glb",
+              "sha256": "477bb68dc32066e0c85c8f0cf63afdb4dfd7cb0d197ff1c89a75264dc8d06ad6",
+              "license": "CC0-1.0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "author": "Grab3D",
+              "source": "https://grab3d.com/models/animals/maine-coon-cat-rigged/",
+              "tags": [
+                "animal",
+                "cat",
+                "rigged",
+                "hd"
+              ],
+              "triangles": 300000,
+              "rigged": true,
+              "animations": [
+                "act-cute",
+                "idle",
+                "run",
+                "sleep",
+                "walk"
+              ],
+              "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+              "lods": [
+                {
+                  "level": 1,
+                  "file": "animal_maine_coon_cat_lod1.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_maine_coon_cat_lod1.glb",
+                  "sha256": "f67923b1ef1b62e6bf59f9518b7ee2e6000792d01655ac1b11c4e4bc69e376ca",
+                  "triangles": 105674
+                }
+              ]
+            },
+            {
+              "id": "animal_bald_eagle",
+              "name": "Bald eagle",
+              "type": "animal",
+              "file": "animal_bald_eagle.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_bald_eagle.glb",
+              "sha256": "8d84a79c845ae4d133058a7317a210be1f144d0c31b5d4308ca55c584f674617",
+              "license": "CC0-1.0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "author": "Grab3D",
+              "source": "https://grab3d.com/models/animals/eagle/",
+              "tags": [
+                "animal",
+                "bird",
+                "hd"
+              ],
+              "triangles": 800000,
+              "rigged": false,
+              "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+              "lods": [
+                {
+                  "level": 1,
+                  "file": "animal_bald_eagle_lod1.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_bald_eagle_lod1.glb",
+                  "sha256": "e27fae5495115129391a3ea01e5fd4a72bee3f16d18ac94544dfa7b4a816520c",
+                  "triangles": 199986
+                },
+                {
+                  "level": 2,
+                  "file": "animal_bald_eagle_lod2.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_bald_eagle_lod2.glb",
+                  "sha256": "b4a8c2c262ec82725dd01cb9a42b795a9f146a47b7a439eb35d1c8dd711be1f8",
+                  "triangles": 56000
+                }
+              ]
+            },
+            {
+              "id": "animal_crow",
+              "name": "Crow",
+              "type": "animal",
+              "file": "animal_crow.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_crow.glb",
+              "sha256": "8304daad3d672dce57f22c74b8bb383df83529551515a5cc71c09bb47ef10f30",
+              "license": "CC0-1.0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "author": "Grab3D",
+              "source": "https://grab3d.com/models/animals/crow/",
+              "tags": [
+                "animal",
+                "bird",
+                "hd"
+              ],
+              "triangles": 800000,
+              "rigged": false,
+              "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+              "lods": [
+                {
+                  "level": 1,
+                  "file": "animal_crow_lod1.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_crow_lod1.glb",
+                  "sha256": "f92e3e5a0dbe0938eca47da80127af54244328328c2373f9c8b0b0f8ce531d2a",
+                  "triangles": 200000
+                },
+                {
+                  "level": 2,
+                  "file": "animal_crow_lod2.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_crow_lod2.glb",
+                  "sha256": "d1e65330707b104319b37515abf02f19c8a14f89cdd518924c8916a9a5c78f16",
+                  "triangles": 56000
+                }
+              ]
+            },
+            {
+              "id": "animal_owl",
+              "name": "Owl",
+              "type": "animal",
+              "file": "animal_owl.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_owl.glb",
+              "sha256": "74c364ee6bcb01bc5e070a360ad7869353138da3ff1f5f7c6379eebbce5716dc",
+              "license": "CC0-1.0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "author": "Grab3D",
+              "source": "https://grab3d.com/models/animals/owl/",
+              "tags": [
+                "animal",
+                "bird",
+                "hd"
+              ],
+              "triangles": 799999,
+              "rigged": false,
+              "changes": "Converted/kept as GLB; simplified LOD copies generated with meshoptimizer.",
+              "lods": [
+                {
+                  "level": 1,
+                  "file": "animal_owl_lod1.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_owl_lod1.glb",
+                  "sha256": "fa182e8b977aba52a83090ebc5ed14d50e4d6d03132b877ba6a1a954306cae01",
+                  "triangles": 199974
+                },
+                {
+                  "level": 2,
+                  "file": "animal_owl_lod2.glb",
+                  "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_owl_lod2.glb",
+                  "sha256": "822b4d1c1d0065025bf5d5ef5639128f0ecfbd6103e71d3e197f0e0a41414303",
+                  "triangles": 55988
+                }
+              ]
+            },
+            {
+              "id": "animal_street_rat",
+              "name": "Street rat",
+              "type": "animal",
+              "file": "animal_street_rat.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/animal_street_rat.glb",
+              "sha256": "78ff00434e9139ecc0988449c65852dde3e9421e30de6a2d68b787cb6a34ffaa",
+              "license": "CC0-1.0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "author": "Poly Haven",
+              "source": "https://polyhaven.com/a/street_rat",
+              "tags": [
+                "animal",
+                "rat"
+              ],
+              "triangles": 57216,
+              "rigged": false,
+              "changes": "Converted from glTF to GLB."
+            }
+          ]
+        }
+      ]
+    },
+    "hd-characters": {
+      "name": "HD Player Characters",
+      "description": "Realistic rigged and clothed human player characters with humanoid skeletons compatible with Godot SkeletonProfileHumanoid.",
+      "sources": [
+        {
+          "type": "hosted",
+          "assets": [
+            {
+              "id": "character_hd_male_casual",
+              "name": "Man, casual",
+              "type": "character",
+              "file": "character_hd_male_casual.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_hd_male_casual.glb",
+              "sha256": "66eeb4da792a139d656780934e66c36e373dd3986d1768c92d8a56f59098a175",
+              "license": "MIT",
+              "license_url": "https://opensource.org/license/mit",
+              "author": "Microsoft (Microsoft Rocketbox)",
+              "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+              "tags": [
+                "character",
+                "human",
+                "rigged",
+                "hd"
+              ],
+              "triangles": 7440,
+              "rigged": true,
+              "changes": "Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Male_Adult_01."
+            },
+            {
+              "id": "character_hd_male_vest",
+              "name": "Man, vest",
+              "type": "character",
+              "file": "character_hd_male_vest.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_hd_male_vest.glb",
+              "sha256": "0bffa7ba9e9f58a207e3be0026636d2443412b10825072c9d86200fc6b617522",
+              "license": "MIT",
+              "license_url": "https://opensource.org/license/mit",
+              "author": "Microsoft (Microsoft Rocketbox)",
+              "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+              "tags": [
+                "character",
+                "human",
+                "rigged",
+                "hd"
+              ],
+              "triangles": 7426,
+              "rigged": true,
+              "changes": "Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Male_Adult_09."
+            },
+            {
+              "id": "character_hd_male_suit",
+              "name": "Man, suit",
+              "type": "character",
+              "file": "character_hd_male_suit.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_hd_male_suit.glb",
+              "sha256": "e7ef149ca78b4a3b44f890ae1999dad5687ea44c6046fa5aec6790b6e2d552c8",
+              "license": "MIT",
+              "license_url": "https://opensource.org/license/mit",
+              "author": "Microsoft (Microsoft Rocketbox)",
+              "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+              "tags": [
+                "character",
+                "human",
+                "rigged",
+                "hd"
+              ],
+              "triangles": 7448,
+              "rigged": true,
+              "changes": "Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Business_Male_02."
+            },
+            {
+              "id": "character_hd_male_construction",
+              "name": "Man, construction worker",
+              "type": "character",
+              "file": "character_hd_male_construction.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_hd_male_construction.glb",
+              "sha256": "443179738560493a9be5ce147d3963338f3490e1fafacc88c74a0354cbf0f2bd",
+              "license": "MIT",
+              "license_url": "https://opensource.org/license/mit",
+              "author": "Microsoft (Microsoft Rocketbox)",
+              "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+              "tags": [
+                "character",
+                "human",
+                "rigged",
+                "hd"
+              ],
+              "triangles": 10260,
+              "rigged": true,
+              "changes": "Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Construction_Male_01."
+            },
+            {
+              "id": "character_hd_police_officer",
+              "name": "Police officer",
+              "type": "character",
+              "file": "character_hd_police_officer.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_hd_police_officer.glb",
+              "sha256": "ecb6bf90ddaaceffe6d29c4b94ffb4e3e4ea87979ad8dccd73bb43aa616f6276",
+              "license": "MIT",
+              "license_url": "https://opensource.org/license/mit",
+              "author": "Microsoft (Microsoft Rocketbox)",
+              "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+              "tags": [
+                "character",
+                "human",
+                "rigged",
+                "hd"
+              ],
+              "triangles": 8687,
+              "rigged": true,
+              "changes": "Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Police_Male_01."
+            },
+            {
+              "id": "character_hd_female_casual",
+              "name": "Woman, casual",
+              "type": "character",
+              "file": "character_hd_female_casual.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_hd_female_casual.glb",
+              "sha256": "6ef65ae3d53e946895316a79d7adb30affe7836cee5b813732ccff68ce112aa0",
+              "license": "MIT",
+              "license_url": "https://opensource.org/license/mit",
+              "author": "Microsoft (Microsoft Rocketbox)",
+              "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+              "tags": [
+                "character",
+                "human",
+                "rigged",
+                "hd"
+              ],
+              "triangles": 8732,
+              "rigged": true,
+              "changes": "Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Female_Adult_01."
+            },
+            {
+              "id": "character_hd_female_jacket",
+              "name": "Woman, jacket",
+              "type": "character",
+              "file": "character_hd_female_jacket.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_hd_female_jacket.glb",
+              "sha256": "6e283e73996dd13324d727d4b3115827ed07cfd63213f73c18190d04fa019f92",
+              "license": "MIT",
+              "license_url": "https://opensource.org/license/mit",
+              "author": "Microsoft (Microsoft Rocketbox)",
+              "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+              "tags": [
+                "character",
+                "human",
+                "rigged",
+                "hd"
+              ],
+              "triangles": 8308,
+              "rigged": true,
+              "changes": "Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Female_Adult_07."
+            },
+            {
+              "id": "character_hd_female_business",
+              "name": "Woman, business suit",
+              "type": "character",
+              "file": "character_hd_female_business.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_hd_female_business.glb",
+              "sha256": "cd38ec03c49ecd58a7b16809b74d3755ebbbf9228c55cf4a75512f483e0b76a4",
+              "license": "MIT",
+              "license_url": "https://opensource.org/license/mit",
+              "author": "Microsoft (Microsoft Rocketbox)",
+              "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+              "tags": [
+                "character",
+                "human",
+                "rigged",
+                "hd"
+              ],
+              "triangles": 8640,
+              "rigged": true,
+              "changes": "Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Business_Female_02."
+            },
+            {
+              "id": "character_male",
+              "name": "Man, polo shirt (MakeHuman)",
+              "type": "character",
+              "file": "character_male.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_male.glb",
+              "sha256": "bc4c7dff1b79372b553abae6613393a6e4cf3d89951f2b2238235d1e23283f30",
+              "license": "CC0-1.0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "author": "MakeHuman community",
+              "source": "https://static.makehumancommunity.org/assets/assetpacks.html",
+              "tags": [
+                "character",
+                "human",
+                "rigged"
+              ],
+              "triangles": 45470,
+              "rigged": true,
+              "changes": "Built from MakeHuman CC0 base mesh, skins and clothes, rigged with a Godot humanoid skeleton."
+            },
+            {
+              "id": "character_female",
+              "name": "Woman, sportswear (MakeHuman)",
+              "type": "character",
+              "file": "character_female.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_female.glb",
+              "sha256": "9a6456fc7e3def02f5ac60353f4a4613711f7cda70bd4f62faabcbb462d927b8",
+              "license": "CC0-1.0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "author": "MakeHuman community",
+              "source": "https://static.makehumancommunity.org/assets/assetpacks.html",
+              "tags": [
+                "character",
+                "human",
+                "rigged"
+              ],
+              "triangles": 38178,
+              "rigged": true,
+              "changes": "Built from MakeHuman CC0 base mesh, skins and clothes, rigged with a Godot humanoid skeleton."
+            },
+            {
+              "id": "character_male_suit",
+              "name": "Man, suit (MakeHuman)",
+              "type": "character",
+              "file": "character_male_suit.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_male_suit.glb",
+              "sha256": "73fff846754c15212629e4162d771187b3726f0f7dbe09dc96c199f5824205ef",
+              "license": "CC0-1.0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "author": "MakeHuman community",
+              "source": "https://static.makehumancommunity.org/assets/assetpacks.html",
+              "tags": [
+                "character",
+                "human",
+                "rigged"
+              ],
+              "triangles": 46484,
+              "rigged": true,
+              "changes": "Built from MakeHuman CC0 base mesh, skins and clothes, rigged with a Godot humanoid skeleton."
+            },
+            {
+              "id": "character_female_sweater",
+              "name": "Woman, sweater (MakeHuman)",
+              "type": "character",
+              "file": "character_female_sweater.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_female_sweater.glb",
+              "sha256": "514829e92d184158dbbef9c4b6eea71534a9035bc82e8c2c13c254382b0089ca",
+              "license": "CC0-1.0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "author": "MakeHuman community",
+              "source": "https://static.makehumancommunity.org/assets/assetpacks.html",
+              "tags": [
+                "character",
+                "human",
+                "rigged"
+              ],
+              "triangles": 45176,
+              "rigged": true,
+              "changes": "Built from MakeHuman CC0 base mesh, skins and clothes, rigged with a Godot humanoid skeleton."
+            },
+            {
+              "id": "character_male_worker",
+              "name": "Man, work suit (MakeHuman)",
+              "type": "character",
+              "file": "character_male_worker.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_male_worker.glb",
+              "sha256": "26f1dbc855ac0ec003ed73ee5cf657cc2eb980936b8eb600be77225c09b05ca6",
+              "license": "CC0-1.0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "author": "MakeHuman community",
+              "source": "https://static.makehumancommunity.org/assets/assetpacks.html",
+              "tags": [
+                "character",
+                "human",
+                "rigged"
+              ],
+              "triangles": 66164,
+              "rigged": true,
+              "changes": "Built from MakeHuman CC0 base mesh, skins and clothes, rigged with a Godot humanoid skeleton."
+            },
+            {
+              "id": "character_female_sport",
+              "name": "Woman, sport suit (MakeHuman)",
+              "type": "character",
+              "file": "character_female_sport.glb",
+              "url": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_female_sport.glb",
+              "sha256": "ca44238bfa42292691a9b690aece6e5c8877c2971351ac01e669b16e3f08a128",
+              "license": "CC0-1.0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "author": "MakeHuman community",
+              "source": "https://static.makehumancommunity.org/assets/assetpacks.html",
+              "tags": [
+                "character",
+                "human",
+                "rigged"
+              ],
+              "triangles": 44280,
+              "rigged": true,
+              "changes": "Built from MakeHuman CC0 base mesh, skins and clothes, rigged with a Godot humanoid skeleton."
+            }
+          ]
+        }
+      ]
+    },
+    "stylized": {
+      "name": "Stylized",
+      "description": "Stylized low-poly cars, characters and nature/medieval kits (Kenney and Quaternius), kept separate from the realistic HD packs.",
+      "sources": [
+        {
+          "type": "kenney",
+          "slug": "car-kit",
+          "tags": [
+            "stylized",
+            "vehicles"
+          ]
+        },
+        {
+          "type": "itch",
+          "user": "quaternius",
+          "game": "universal-base-characters",
+          "file": "Standard",
+          "keep": [
+            "Exports/Godot - UE/",
+            "Exports/Textures/"
+          ],
+          "drop": [
+            "Exports/Textures/Unreal Normal Maps"
+          ],
+          "tags": [
+            "character",
+            "human",
+            "rigged",
+            "stylized"
+          ]
+        },
+        {
+          "type": "itch",
+          "user": "quaternius",
+          "game": "universal-animation-library",
+          "file": "Standard",
+          "keep": [
+            "Universal Animation Library[Standard]/Unreal-Godot/"
+          ],
+          "drop": [],
+          "tags": [
+            "animation",
+            "humanoid",
+            "stylized"
+          ]
+        },
+        {
+          "type": "kenney",
+          "slug": "mini-characters",
+          "tags": [
+            "character",
+            "stylized"
+          ]
+        },
+        {
+          "type": "kenney",
+          "slug": "nature-kit",
+          "tags": [
+            "stylized",
+            "nature"
+          ]
+        },
+        {
+          "type": "itch",
+          "user": "quaternius",
+          "game": "stylized-nature-megakit",
+          "file": "Standard",
+          "keep": [
+            "glTF/",
+            "Textures/"
+          ],
+          "drop": [
+            "Textures/Normals"
+          ],
+          "tags": [
+            "stylized",
+            "nature"
+          ]
+        }
       ]
     }
   }

@@ -1,0 +1,475 @@
+{
+  "id": "hd-characters",
+  "name": "HD Player Characters",
+  "description": "Realistic rigged and clothed human player characters with humanoid skeletons compatible with Godot SkeletonProfileHumanoid.",
+  "license": "mixed",
+  "license_url": "",
+  "licenses": [
+    "CC0-1.0",
+    "MIT"
+  ],
+  "authors": [
+    "MakeHuman community",
+    "Microsoft"
+  ],
+  "author": "MakeHuman community, Microsoft",
+  "source_urls": [
+    "https://github.com/microsoft/Microsoft-Rocketbox",
+    "https://static.makehumancommunity.org/assets/assetpacks.html"
+  ],
+  "tags": [
+    "character",
+    "hd",
+    "human",
+    "rigged"
+  ],
+  "asset_count": 14,
+  "counts_by_type": {
+    "character": 14
+  },
+  "bytes": 83729128,
+  "assets": [
+    {
+      "id": "character_hd_male_casual",
+      "name": "Man, casual",
+      "type": "character",
+      "file": "character_hd_male_casual.glb",
+      "license": "MIT",
+      "author": "Microsoft (Microsoft Rocketbox)",
+      "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+      "tags": [
+        "character",
+        "human",
+        "rigged",
+        "hd"
+      ],
+      "license_url": "https://opensource.org/license/mit",
+      "triangles": 7440,
+      "rigged": true,
+      "changes": "Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Male_Adult_01.",
+      "sha256": "66eeb4da792a139d656780934e66c36e373dd3986d1768c92d8a56f59098a175",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_hd_male_casual.glb",
+      "lods": [
+        {
+          "level": 0,
+          "file": "character_hd_male_casual.glb",
+          "texture_resolution": null,
+          "triangles": 7440
+        }
+      ],
+      "bytes": 6678068,
+      "source_url": "https://github.com/microsoft/Microsoft-Rocketbox",
+      "texture_resolution": null
+    },
+    {
+      "id": "character_hd_male_vest",
+      "name": "Man, vest",
+      "type": "character",
+      "file": "character_hd_male_vest.glb",
+      "license": "MIT",
+      "author": "Microsoft (Microsoft Rocketbox)",
+      "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+      "tags": [
+        "character",
+        "human",
+        "rigged",
+        "hd"
+      ],
+      "license_url": "https://opensource.org/license/mit",
+      "triangles": 7426,
+      "rigged": true,
+      "changes": "Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Male_Adult_09.",
+      "sha256": "0bffa7ba9e9f58a207e3be0026636d2443412b10825072c9d86200fc6b617522",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_hd_male_vest.glb",
+      "lods": [
+        {
+          "level": 0,
+          "file": "character_hd_male_vest.glb",
+          "texture_resolution": null,
+          "triangles": 7426
+        }
+      ],
+      "bytes": 6808484,
+      "source_url": "https://github.com/microsoft/Microsoft-Rocketbox",
+      "texture_resolution": null
+    },
+    {
+      "id": "character_hd_male_suit",
+      "name": "Man, suit",
+      "type": "character",
+      "file": "character_hd_male_suit.glb",
+      "license": "MIT",
+      "author": "Microsoft (Microsoft Rocketbox)",
+      "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+      "tags": [
+        "character",
+        "human",
+        "rigged",
+        "hd"
+      ],
+      "license_url": "https://opensource.org/license/mit",
+      "triangles": 7448,
+      "rigged": true,
+      "changes": "Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Business_Male_02.",
+      "sha256": "e7ef149ca78b4a3b44f890ae1999dad5687ea44c6046fa5aec6790b6e2d552c8",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_hd_male_suit.glb",
+      "lods": [
+        {
+          "level": 0,
+          "file": "character_hd_male_suit.glb",
+          "texture_resolution": null,
+          "triangles": 7448
+        }
+      ],
+      "bytes": 5300512,
+      "source_url": "https://github.com/microsoft/Microsoft-Rocketbox",
+      "texture_resolution": null
+    },
+    {
+      "id": "character_hd_male_construction",
+      "name": "Man, construction worker",
+      "type": "character",
+      "file": "character_hd_male_construction.glb",
+      "license": "MIT",
+      "author": "Microsoft (Microsoft Rocketbox)",
+      "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+      "tags": [
+        "character",
+        "human",
+        "rigged",
+        "hd"
+      ],
+      "license_url": "https://opensource.org/license/mit",
+      "triangles": 10260,
+      "rigged": true,
+      "changes": "Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Construction_Male_01.",
+      "sha256": "443179738560493a9be5ce147d3963338f3490e1fafacc88c74a0354cbf0f2bd",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_hd_male_construction.glb",
+      "lods": [
+        {
+          "level": 0,
+          "file": "character_hd_male_construction.glb",
+          "texture_resolution": null,
+          "triangles": 10260
+        }
+      ],
+      "bytes": 7535276,
+      "source_url": "https://github.com/microsoft/Microsoft-Rocketbox",
+      "texture_resolution": null
+    },
+    {
+      "id": "character_hd_police_officer",
+      "name": "Police officer",
+      "type": "character",
+      "file": "character_hd_police_officer.glb",
+      "license": "MIT",
+      "author": "Microsoft (Microsoft Rocketbox)",
+      "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+      "tags": [
+        "character",
+        "human",
+        "rigged",
+        "hd"
+      ],
+      "license_url": "https://opensource.org/license/mit",
+      "triangles": 8687,
+      "rigged": true,
+      "changes": "Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Police_Male_01.",
+      "sha256": "ecb6bf90ddaaceffe6d29c4b94ffb4e3e4ea87979ad8dccd73bb43aa616f6276",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_hd_police_officer.glb",
+      "lods": [
+        {
+          "level": 0,
+          "file": "character_hd_police_officer.glb",
+          "texture_resolution": null,
+          "triangles": 8687
+        }
+      ],
+      "bytes": 6331216,
+      "source_url": "https://github.com/microsoft/Microsoft-Rocketbox",
+      "texture_resolution": null
+    },
+    {
+      "id": "character_hd_female_casual",
+      "name": "Woman, casual",
+      "type": "character",
+      "file": "character_hd_female_casual.glb",
+      "license": "MIT",
+      "author": "Microsoft (Microsoft Rocketbox)",
+      "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+      "tags": [
+        "character",
+        "human",
+        "rigged",
+        "hd"
+      ],
+      "license_url": "https://opensource.org/license/mit",
+      "triangles": 8732,
+      "rigged": true,
+      "changes": "Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Female_Adult_01.",
+      "sha256": "6ef65ae3d53e946895316a79d7adb30affe7836cee5b813732ccff68ce112aa0",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_hd_female_casual.glb",
+      "lods": [
+        {
+          "level": 0,
+          "file": "character_hd_female_casual.glb",
+          "texture_resolution": null,
+          "triangles": 8732
+        }
+      ],
+      "bytes": 7653160,
+      "source_url": "https://github.com/microsoft/Microsoft-Rocketbox",
+      "texture_resolution": null
+    },
+    {
+      "id": "character_hd_female_jacket",
+      "name": "Woman, jacket",
+      "type": "character",
+      "file": "character_hd_female_jacket.glb",
+      "license": "MIT",
+      "author": "Microsoft (Microsoft Rocketbox)",
+      "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+      "tags": [
+        "character",
+        "human",
+        "rigged",
+        "hd"
+      ],
+      "license_url": "https://opensource.org/license/mit",
+      "triangles": 8308,
+      "rigged": true,
+      "changes": "Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Female_Adult_07.",
+      "sha256": "6e283e73996dd13324d727d4b3115827ed07cfd63213f73c18190d04fa019f92",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_hd_female_jacket.glb",
+      "lods": [
+        {
+          "level": 0,
+          "file": "character_hd_female_jacket.glb",
+          "texture_resolution": null,
+          "triangles": 8308
+        }
+      ],
+      "bytes": 7838780,
+      "source_url": "https://github.com/microsoft/Microsoft-Rocketbox",
+      "texture_resolution": null
+    },
+    {
+      "id": "character_hd_female_business",
+      "name": "Woman, business suit",
+      "type": "character",
+      "file": "character_hd_female_business.glb",
+      "license": "MIT",
+      "author": "Microsoft (Microsoft Rocketbox)",
+      "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+      "tags": [
+        "character",
+        "human",
+        "rigged",
+        "hd"
+      ],
+      "license_url": "https://opensource.org/license/mit",
+      "triangles": 8640,
+      "rigged": true,
+      "changes": "Converted to glTF (via the rocketbox-threejs 'high' export), mesh quantization removed, sparse morph accessors made dense, Bip01 bones renamed to Godot SkeletonProfileHumanoid names, turned to face -Z. Source avatar: Business_Female_02.",
+      "sha256": "cd38ec03c49ecd58a7b16809b74d3755ebbbf9228c55cf4a75512f483e0b76a4",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_hd_female_business.glb",
+      "lods": [
+        {
+          "level": 0,
+          "file": "character_hd_female_business.glb",
+          "texture_resolution": null,
+          "triangles": 8640
+        }
+      ],
+      "bytes": 9301232,
+      "source_url": "https://github.com/microsoft/Microsoft-Rocketbox",
+      "texture_resolution": null
+    },
+    {
+      "id": "character_male",
+      "name": "Man, polo shirt (MakeHuman)",
+      "type": "character",
+      "file": "character_male.glb",
+      "license": "CC0-1.0",
+      "author": "MakeHuman community",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks.html",
+      "tags": [
+        "character",
+        "human",
+        "rigged"
+      ],
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "triangles": 45470,
+      "rigged": true,
+      "changes": "Built from MakeHuman CC0 base mesh, skins and clothes, rigged with a Godot humanoid skeleton.",
+      "sha256": "bc4c7dff1b79372b553abae6613393a6e4cf3d89951f2b2238235d1e23283f30",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_male.glb",
+      "lods": [
+        {
+          "level": 0,
+          "file": "character_male.glb",
+          "texture_resolution": null,
+          "triangles": 45470
+        }
+      ],
+      "bytes": 4511404,
+      "source_url": "https://static.makehumancommunity.org/assets/assetpacks.html",
+      "texture_resolution": null
+    },
+    {
+      "id": "character_female",
+      "name": "Woman, sportswear (MakeHuman)",
+      "type": "character",
+      "file": "character_female.glb",
+      "license": "CC0-1.0",
+      "author": "MakeHuman community",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks.html",
+      "tags": [
+        "character",
+        "human",
+        "rigged"
+      ],
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "triangles": 38178,
+      "rigged": true,
+      "changes": "Built from MakeHuman CC0 base mesh, skins and clothes, rigged with a Godot humanoid skeleton.",
+      "sha256": "9a6456fc7e3def02f5ac60353f4a4613711f7cda70bd4f62faabcbb462d927b8",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_female.glb",
+      "lods": [
+        {
+          "level": 0,
+          "file": "character_female.glb",
+          "texture_resolution": null,
+          "triangles": 38178
+        }
+      ],
+      "bytes": 3848784,
+      "source_url": "https://static.makehumancommunity.org/assets/assetpacks.html",
+      "texture_resolution": null
+    },
+    {
+      "id": "character_male_suit",
+      "name": "Man, suit (MakeHuman)",
+      "type": "character",
+      "file": "character_male_suit.glb",
+      "license": "CC0-1.0",
+      "author": "MakeHuman community",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks.html",
+      "tags": [
+        "character",
+        "human",
+        "rigged"
+      ],
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "triangles": 46484,
+      "rigged": true,
+      "changes": "Built from MakeHuman CC0 base mesh, skins and clothes, rigged with a Godot humanoid skeleton.",
+      "sha256": "73fff846754c15212629e4162d771187b3726f0f7dbe09dc96c199f5824205ef",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_male_suit.glb",
+      "lods": [
+        {
+          "level": 0,
+          "file": "character_male_suit.glb",
+          "texture_resolution": null,
+          "triangles": 46484
+        }
+      ],
+      "bytes": 4070452,
+      "source_url": "https://static.makehumancommunity.org/assets/assetpacks.html",
+      "texture_resolution": null
+    },
+    {
+      "id": "character_female_sweater",
+      "name": "Woman, sweater (MakeHuman)",
+      "type": "character",
+      "file": "character_female_sweater.glb",
+      "license": "CC0-1.0",
+      "author": "MakeHuman community",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks.html",
+      "tags": [
+        "character",
+        "human",
+        "rigged"
+      ],
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "triangles": 45176,
+      "rigged": true,
+      "changes": "Built from MakeHuman CC0 base mesh, skins and clothes, rigged with a Godot humanoid skeleton.",
+      "sha256": "514829e92d184158dbbef9c4b6eea71534a9035bc82e8c2c13c254382b0089ca",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_female_sweater.glb",
+      "lods": [
+        {
+          "level": 0,
+          "file": "character_female_sweater.glb",
+          "texture_resolution": null,
+          "triangles": 45176
+        }
+      ],
+      "bytes": 5032080,
+      "source_url": "https://static.makehumancommunity.org/assets/assetpacks.html",
+      "texture_resolution": null
+    },
+    {
+      "id": "character_male_worker",
+      "name": "Man, work suit (MakeHuman)",
+      "type": "character",
+      "file": "character_male_worker.glb",
+      "license": "CC0-1.0",
+      "author": "MakeHuman community",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks.html",
+      "tags": [
+        "character",
+        "human",
+        "rigged"
+      ],
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "triangles": 66164,
+      "rigged": true,
+      "changes": "Built from MakeHuman CC0 base mesh, skins and clothes, rigged with a Godot humanoid skeleton.",
+      "sha256": "26f1dbc855ac0ec003ed73ee5cf657cc2eb980936b8eb600be77225c09b05ca6",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_male_worker.glb",
+      "lods": [
+        {
+          "level": 0,
+          "file": "character_male_worker.glb",
+          "texture_resolution": null,
+          "triangles": 66164
+        }
+      ],
+      "bytes": 4927676,
+      "source_url": "https://static.makehumancommunity.org/assets/assetpacks.html",
+      "texture_resolution": null
+    },
+    {
+      "id": "character_female_sport",
+      "name": "Woman, sport suit (MakeHuman)",
+      "type": "character",
+      "file": "character_female_sport.glb",
+      "license": "CC0-1.0",
+      "author": "MakeHuman community",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks.html",
+      "tags": [
+        "character",
+        "human",
+        "rigged"
+      ],
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "triangles": 44280,
+      "rigged": true,
+      "changes": "Built from MakeHuman CC0 base mesh, skins and clothes, rigged with a Godot humanoid skeleton.",
+      "sha256": "ca44238bfa42292691a9b690aece6e5c8877c2971351ac01e669b16e3f08a128",
+      "download": "https://github.com/rishanpan/vibe/releases/download/hd-assets-v1/character_female_sport.glb",
+      "lods": [
+        {
+          "level": 0,
+          "file": "character_female_sport.glb",
+          "texture_resolution": null,
+          "triangles": 44280
+        }
+      ],
+      "bytes": 3892004,
+      "source_url": "https://static.makehumancommunity.org/assets/assetpacks.html",
+      "texture_resolution": null
+    }
+  ]
+}
