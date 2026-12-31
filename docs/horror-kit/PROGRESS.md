@@ -1,0 +1,54 @@
+# Horror kit progress
+
+## Checkpoint 2026-12-31 01:30 (Suriname time)
+- Branch horror-kit, last commit e17a4c3. Quality pass is uncommitted.
+- Done before this checkpoint: screaming mouth cut into the face with cavity and teeth, eyelid opening, dead-skin triplanar shader with mottling, CC0 environment textures, jumpscare camera hold and re-aim so the face fills the frame, HUD hidden in playtests.
+- Latest local captures: /workspace/horror-kit-src/shots_j (1920x1080, llvmpipe Vulkan Forward+).
+- Honest state: jumpscare face is the strongest shot but the chin is blown out white, eyes are plain black circles, mouth is a clean oval. Distant shots (01, 02, 03, 05) show a small, thin, mannequin-like figure. Not yet creepy enough.
+- Next: torn mouth edge (applied), thicker limbs and stronger ribs (applied), milky staring eyes, fix chin blowout, restage distant shots closer and partly lit, scarier scream audio, then MSI captures.
+
+## Checkpoint 2026-12-31 ~02:10 (Suriname time)
+- Eyeballs moved forward into the socket opening; new shaders/dead_eye.gdshader gives milky, bloodshot eyes with a dark pupil (UV-based, front of eye at u=0.75 after import).
+- Skin detail normal/wrinkle strength increased; socket darkening reduced so the eyes read.
+- Torn mouth edge restored, limbs less spindly, ribs stronger.
+- Demo project set to Forward+; volumetric fog, SSAO, SDFGI and TAA enabled in the demo environment. Skin shader writes SSS_STRENGTH (no render_mode needed; 'subsurface_scattering' render mode is invalid).
+- Jumpscare under-light reduced and moved to the side to stop the chin blowing out.
+- Shots 1 and 3 staged closer; ceiling lurk closer; hiding shot pins the creature.
+- Latest captures: /workspace/horror-kit-src/shots_k.
+- Honest state: jumpscare face now has staring eyes and textured skin, darker, chin no longer blown out. Distant shots are now too dark: creature reads mostly as a silhouette, shot 3 is backlit. Not done: light the distant creature enough to read the face, sound pass, MSI capture, commit.
+
+## Checkpoint 2026-12-31 ~02:05 (Suriname time)
+- Found why distant shots were dark: the presence FX resets the flashlight to its own base energy (4.2), so per-shot flashlight levels were ignored, and shots 1 and 3 aimed the beam ~8-14 degrees off the creature. Shots now set base_flashlight_energy and aim at the head. Jumpscare keeps its own lower level.
+- Shot 3 pulled back so the head is no longer cut by the ceiling beam; the face, ribs and long fingers now read.
+- Ceiling lurk turned to face the player and placed beyond the near beam (z=-7.6). Note: disabling the creature's physics also stops its pose update, so wall-crawl orientation is lost; physics is re-enabled at the start of shots 1-4.
+- Eyes enlarged (radius 0.0118 -> 0.0148), mouth opening widened (0.027x0.046 -> 0.034x0.060) with teeth spread to match. Small improvement, not a big one.
+- Jumpscare stinger got a torn vocal scream layer (falling pitch, growl, rasp).
+- MSI is not connected right now, so captures are llvmpipe Vulkan Forward+ on the box.
+- Latest captures: /workspace/horror-kit-src/shots_u.
+- Honest state: jumpscare is the strongest: staring milky eyes, open mouth with teeth, matte mottled skin, dark. Distant shots read as a gaunt figure but small and dim; ceiling shot is a dark clinging shape. Still not clearly "truly scary".
+
+## Checkpoint 2026-12-31 ~02:20 (Suriname time, after two interruptions)
+- Since the last note: skull sculpt added (heavy brow ridge, sunken temples, jutting cheekbones over hollow cheeks, pinched nose), eyes enlarged (0.0148 -> 0.0172) and moved further forward, eyelids opened wider, mouth opening enlarged (0.034x0.060 -> 0.040x0.072) with longer irregular teeth. Captures: /workspace/horror-kit-src/shots_w. Result: bigger screaming mouth, but the jumpscare face got darker and the eyes nearly vanished under the brow.
+- Next applied, not yet captured: skin tint lifted (0.40 -> 0.56) so lit skin reads pale dead rather than charcoal, deeper wrinkle/crease detail with less grain noise, socket darkening eased (0.80 -> 0.62), eyes brighter/milkier, jumpscare face light raised 3.0 -> 5.0 and moved further to the side.
+- Backup of the pre-sculpt state: /workspace/horror-kit-src/bak_pre_w.
+- Megascans (/workspace/megascans) inspected: castle stone wall, mossy cliff, forest dirt, ruin arch. Local copies extracted to /workspace/horror-kit-src/ms (outside the repo). Not used yet; the demo already uses CC0 concrete/tile/rust/metal sets.
+- The shared engine binary /workspace/vibe/bin is being rebuilt by other work, so captures use a private copy at /workspace/horror-kit-src/bin/godot.
+
+## Checkpoint 2026-12-31 ~02:27 (Suriname time)
+- shots_x reviewed: jumpscare face has staring milky eyes, screaming mouth with teeth, stringy hair; still smooth-ish grey skin. Distant shots dim; shot 3 backlit-looking.
+- Flicker floor raised 0.05 -> 0.42 so the beam never drops to black.
+- Added side hair strands falling past the jaw. Jumpscare arms raised beside the head (still read as spread wide).
+- shots_y: shot 3 creature's head sits in shadow under the ceiling with only eye glints; ceiling shot moved too close and got cut off; hiding shot darker. Reverted ceiling and hiding staging; shot 3 now aims the beam at the head with energy 9.
+- Megascans castle stone wall copied locally to assets/megascans_local (gitignored) and used for the bunker walls when present, falling back to CC0 concrete.
+- MSI still not connected; captures are llvmpipe Vulkan Forward+ on the box.
+
+## Checkpoint 2026-12-31 ~02:32 (Suriname time)
+- shots_a1 reviewed: Megascans castle stone walls read well (real block texture). Hiding shot shows a readable hunched silhouette in the doorway. Jumpscare: staring milky eyes, screaming mouth with teeth, cracked skin, stringy hair; arms still spread wide rather than reaching at the lens. Shot 3: face lit but smooth, eyes small glints, mouth a dark hole.
+- Limited idle head jitter so the face stays toward camera; moved shot 3 closer (shots_a2). Result: shot 3 face fell into shadow, beam lit the wall beside it. Reverted shot 3 staging to a1; kept the jitter limit.
+- shots_a3: tried turning the jumpscare arms inward to reach at the lens; one arm bent up awkwardly, so reverted to the spread pose. Shot 3 back to the a1 staging with the jitter limit, face lit again.
+- 02:35: final captures keep getting killed by the box OOM killer while other work on the shared box spikes memory. Retrying.
+
+## Checkpoint 2026-12-31 ~02:40 (Suriname time) - final
+- Final captures: /workspace/horror-kit-src/shots_final (5 shots, 1920x1080, Vulkan Forward+, llvmpipe on the box; MSI still not connected). Several earlier attempts were killed by the box OOM killer while other work spiked memory.
+- Copied to docs/horror-kit/. Tests: TEST SUMMARY: failures=0.
+- Honest state: jumpscare is the strongest shot (staring milky eyes, screaming mouth with teeth, cracked mottled skin, stringy hair), but the arms spread sideways instead of reaching for the lens and the skin is still a bit smooth. Shot 3 shows the gaunt body, ribs and open mouth, but the face is smooth and the eyes are small glints. Shot 1 peek is a creepy contorted pose with the face small. Ceiling lurk is a dark clinging shape, hard to read. Hiding shot is a readable hunched silhouette. Megascans stone walls give the bunker real surface detail. Overall clearly better and creepier than before, but not yet "truly scary" in every shot.

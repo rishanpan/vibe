@@ -15,6 +15,11 @@ var creature: VibeHorrorCreature
 var director: VibeScareDirector
 var hiding_spot: VibeHidingSpot
 var hud_label: Label
+var _hide_hud: bool = false
+var _js_lock: bool = true
+var _js_cam_basis: Basis = Basis.IDENTITY
+var _js_hold: bool = false
+var _js_aimed: bool = false
 
 var _auto_playtest: bool = false
 var _shot_dir: String = "/workspace/vibe-horror/docs/horror-kit"
@@ -26,6 +31,7 @@ var _concrete_mat: StandardMaterial3D
 var _rust_mat: StandardMaterial3D
 var _floor_mat: StandardMaterial3D
 var _metal_mat: StandardMaterial3D
+var _ceiling_mat: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -44,6 +50,9 @@ func _ready() -> void:
 
 	if _auto_playtest:
 		DirAccess.make_dir_recursive_absolute(_shot_dir)
+		_hide_hud = true
+		if hud_label:
+			hud_label.get_parent().visible = false
 		print("[PLAYTEST] Starting scripted horror demo capture -> ", _shot_dir)
 		# Begin with doorway stalk shot
 		_setup_shot_1_doorway_peek()
@@ -55,13 +64,30 @@ func _setup_environment() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.012, 0.015, 0.022)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.11, 0.135, 0.17)
-	env.ambient_light_energy = 0.56
+	env.ambient_light_color = Color(0.09, 0.105, 0.13)
+	env.ambient_light_energy = 0.20
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.24
+	env.tonemap_exposure = 1.0
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.045, 0.056, 0.072)
-	env.fog_density = 0.036
+	env.fog_light_color = Color(0.03, 0.036, 0.046)
+	env.fog_density = 0.03
+	# Forward+ atmosphere: volumetric fog that catches the flashlight beam, SSAO in
+	# corners and contact points, SDFGI bounce, TAA. Ignored by Compatibility.
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.018
+	env.volumetric_fog_albedo = Color(0.62, 0.66, 0.72)
+	env.volumetric_fog_emission = Color(0.004, 0.005, 0.007)
+	env.volumetric_fog_anisotropy = 0.55
+	env.volumetric_fog_length = 32.0
+	env.ssao_enabled = true
+	env.ssao_radius = 1.1
+	env.ssao_intensity = 3.0
+	env.ssao_power = 1.6
+	env.sdfgi_enabled = true
+	env.sdfgi_cascades = 4
+	env.sdfgi_energy = 0.8
+	env.sdfgi_bounce_feedback = 0.4
+	get_viewport().use_taa = true
 	env.glow_enabled = true
 	env.glow_intensity = 0.35
 	env.glow_bloom = 0.12
@@ -91,29 +117,125 @@ func _make_noise_texture(seed_val: int, base_col: Color, contrast: float, grime:
 	return ImageTexture.create_from_image(img)
 
 
+func _env_tex(name: String) -> Texture2D:
+	var candidates := [
+		"res://assets/env/" + name,
+		"res://vibe_kit/horror/assets/env/" + name,
+		"/workspace/vibe-horror/sidecars/vibe_kit/horror/assets/env/" + name,
+		"res://assets/megascans_local/" + name,
+		"/workspace/vibe-horror/sidecars/vibe_kit/horror/assets/megascans_local/" + name,
+	]
+	for c in candidates:
+		var abs_p: String = ProjectSettings.globalize_path(c) if c.begins_with("res://") else c
+		if FileAccess.file_exists(abs_p):
+			var img := Image.load_from_file(abs_p)
+			if img and not img.is_empty():
+				img.generate_mipmaps()
+				return ImageTexture.create_from_image(img)
+	push_warning("Missing env texture " + name)
+	return null
+
+
+func _pbr(prefix: String, tint: Color, uv_scale: float, metallic: float = 0.0, rough_mul: float = 1.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = _env_tex(prefix + "_albedo.jpg")
+	m.albedo_color = tint
+	var n := _env_tex(prefix + "_normal.jpg")
+	if n:
+		m.normal_enabled = true
+		m.normal_texture = n
+		m.normal_scale = 1.0
+	var r := _env_tex(prefix + "_rough.jpg")
+	if r:
+		m.roughness_texture = r
+	m.roughness = rough_mul
+	m.metallic = metallic
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3(uv_scale, uv_scale, uv_scale)
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return m
+
+
 func _build_materials() -> void:
-	_concrete_mat = StandardMaterial3D.new()
-	_concrete_mat.albedo_texture = _make_noise_texture(101, Color(0.28, 0.30, 0.31), 0.38, true)
-	_concrete_mat.roughness = 0.88
-	_concrete_mat.uv1_triplanar = true
-	_concrete_mat.uv1_scale = Vector3(0.45, 0.45, 0.45)
+	# Real CC0 PBR sets (ambientCG / Poly Haven), world-triplanar so box faces tile consistently
+	# Optional local-only Megascans stone (Fab Standard License, gitignored). Falls back to the CC0 concrete.
+	if _env_tex("stone_wall_albedo.jpg") != null:
+		_concrete_mat = _pbr("stone_wall", Color(1.25, 1.22, 1.16), 0.30)
+	else:
+		_concrete_mat = _pbr("concrete_wall", Color(0.78, 0.79, 0.80), 0.42)
+	_floor_mat = _pbr("tiles", Color(0.62, 0.64, 0.64), 0.55, 0.0, 0.85)
+	_rust_mat = _pbr("rust", Color(0.85, 0.80, 0.76), 0.7, 0.55)
+	_metal_mat = _pbr("metal", Color(0.9, 0.92, 0.95), 0.8, 0.7)
+	_ceiling_mat = _pbr("concrete_floor", Color(0.62, 0.62, 0.62), 0.38)
 
-	_floor_mat = StandardMaterial3D.new()
-	_floor_mat.albedo_texture = _make_noise_texture(202, Color(0.20, 0.21, 0.22), 0.42, false)
-	_floor_mat.roughness = 0.48 # Damp concrete floor
-	_floor_mat.uv1_triplanar = true
-	_floor_mat.uv1_scale = Vector3(0.5, 0.5, 0.5)
 
-	_rust_mat = StandardMaterial3D.new()
-	_rust_mat.albedo_texture = _make_noise_texture(303, Color(0.24, 0.13, 0.09), 0.45, true)
-	_rust_mat.metallic = 0.35
-	_rust_mat.roughness = 0.72
-	_rust_mat.uv1_triplanar = true
+func _add_decal(tex_name: String, pos: Vector3, size: Vector2, rot_deg: Vector3, alpha: float = 1.0) -> void:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = size
+	mi.mesh = q
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = _env_tex(tex_name)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(1, 1, 1, alpha)
+	m.roughness = 0.55
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.position = pos
+	mi.rotation_degrees = rot_deg
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
-	_metal_mat = StandardMaterial3D.new()
-	_metal_mat.albedo_texture = _make_noise_texture(404, Color(0.14, 0.16, 0.18), 0.28, false)
-	_metal_mat.metallic = 0.62
-	_metal_mat.roughness = 0.46
+
+func _add_debris() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var rubble := _pbr("concrete_floor", Color(0.55, 0.54, 0.52), 1.6)
+	# Broken concrete chunks and litter along the corridor edges
+	for i in range(46):
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		var sc := rng.randf_range(0.05, 0.20)
+		bm.size = Vector3(sc * rng.randf_range(0.7, 1.6), sc * rng.randf_range(0.35, 0.8), sc * rng.randf_range(0.7, 1.5))
+		mi.mesh = bm
+		mi.material_override = rubble
+		var side := -1.0 if rng.randf() < 0.5 else 1.0
+		var x := side * rng.randf_range(1.25, 2.1) if rng.randf() < 0.8 else rng.randf_range(-1.8, 1.8)
+		mi.position = Vector3(x, bm.size.y * 0.5, rng.randf_range(-19.0, 2.0))
+		mi.rotation_degrees = Vector3(rng.randf_range(-12, 12), rng.randf_range(0, 360), rng.randf_range(-12, 12))
+		add_child(mi)
+	# Paper sheets
+	for i in range(14):
+		var p := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(rng.randf_range(0.16, 0.24), rng.randf_range(0.22, 0.3))
+		p.mesh = pm
+		var pmat := StandardMaterial3D.new()
+		pmat.albedo_color = Color(0.62, 0.60, 0.54)
+		pmat.roughness = 0.9
+		p.material_override = pmat
+		p.position = Vector3(rng.randf_range(-2.0, 2.0), 0.004, rng.randf_range(-18.0, 1.0))
+		p.rotation_degrees = Vector3(0, rng.randf_range(0, 360), 0)
+		add_child(p)
+	# Grime: floor stains, wall drips under the ceiling line, dark corners
+	for g in [
+		[Vector3(0.4, 0.006, -3.0), Vector2(1.6, 1.3), 0.9],
+		[Vector3(-1.2, 0.006, -8.4), Vector2(1.3, 1.6), 0.85],
+		[Vector3(1.1, 0.006, -12.5), Vector2(1.8, 1.4), 0.9],
+		[Vector3(-0.3, 0.006, -16.0), Vector2(1.5, 1.8), 0.8],
+		[Vector3(-4.8, 0.006, -7.0), Vector2(2.2, 2.0), 0.95],
+	]:
+		_add_decal("grime_decal.png", g[0], g[1], Vector3(-90, 0, 0), g[2])
+	for d in [
+		[Vector3(-2.21, 2.3, -3.0), Vector2(1.2, 2.2), Vector3(0, 90, 0)],
+		[Vector3(-2.21, 2.1, -12.6), Vector2(1.0, 2.4), Vector3(0, 90, 0)],
+		[Vector3(2.21, 2.2, -6.0), Vector2(1.3, 2.3), Vector3(0, -90, 0)],
+		[Vector3(2.21, 2.3, -16.5), Vector2(1.1, 2.2), Vector3(0, -90, 0)],
+		[Vector3(-2.21, 2.0, -0.2), Vector2(0.9, 2.6), Vector3(0, 90, 0)],
+	]:
+		_add_decal("drip_decal.png", d[0], d[1], d[2], 0.9)
 
 
 func _add_box(pos: Vector3, sz: Vector3, mat: Material, with_col: bool = true) -> MeshInstance3D:
@@ -140,7 +262,8 @@ func _add_box(pos: Vector3, sz: Vector3, mat: Material, with_col: bool = true) -
 func _build_facility() -> void:
 	# Floor & Ceiling (main corridor z = +4 to -22, plus T-junction & side rooms)
 	_add_box(Vector3(0.0, -0.2, -9.0), Vector3(18.0, 0.4, 28.0), _floor_mat)
-	_add_box(Vector3(0.0, 3.8, -9.0), Vector3(18.0, 0.4, 28.0), _concrete_mat)
+	_add_box(Vector3(0.0, 3.8, -9.0), Vector3(18.0, 0.4, 28.0), _ceiling_mat)
+	_add_debris()
 
 	# Back wall behind player
 	_add_box(Vector3(0.0, 1.8, 3.5), Vector3(5.4, 3.8, 0.4), _concrete_mat)
@@ -190,16 +313,16 @@ func _build_facility() -> void:
 	var l1 := OmniLight3D.new()
 	l1.position = Vector3(0.0, 3.1, -4.2)
 	l1.light_color = Color(0.68, 0.78, 0.86)
-	l1.light_energy = 1.35
-	l1.omni_range = 10.5
+	l1.light_energy = 0.55
+	l1.omni_range = 7.5
 	l1.shadow_enabled = true
 	add_child(l1)
 
 	var l2 := OmniLight3D.new()
 	l2.position = Vector3(0.0, 3.1, -14.2)
 	l2.light_color = Color(0.82, 0.48, 0.35) # Dim failing emergency sodium lamp far down hall
-	l2.light_energy = 1.45
-	l2.omni_range = 11.0
+	l2.light_energy = 0.7
+	l2.omni_range = 8.0
 	l2.shadow_enabled = true
 	add_child(l2)
 
@@ -207,8 +330,8 @@ func _build_facility() -> void:
 	var l_room := OmniLight3D.new()
 	l_room.position = Vector3(-5.2, 2.4, -7.2)
 	l_room.light_color = Color(0.45, 0.58, 0.72)
-	l_room.light_energy = 1.55
-	l_room.omni_range = 8.5
+	l_room.light_energy = 0.45
+	l_room.omni_range = 5.5
 	add_child(l_room)
 
 
@@ -235,10 +358,10 @@ func _setup_player() -> void:
 	flashlight.name = "Flashlight"
 	flashlight.position = Vector3(0.16, -0.10, -0.08)
 	flashlight.light_color = Color(0.95, 0.94, 0.88)
-	flashlight.light_energy = 8.2
+	flashlight.light_energy = 5.0
 	flashlight.spot_range = 24.0
-	flashlight.spot_angle = 32.0
-	flashlight.spot_angle_attenuation = 1.5
+	flashlight.spot_angle = 19.0
+	flashlight.spot_angle_attenuation = 1.1
 	flashlight.shadow_enabled = true
 	camera.add_child(flashlight)
 
@@ -285,68 +408,105 @@ func _setup_hud() -> void:
 	hud_label.add_theme_color_override("font_color", Color(0.78, 0.82, 0.85, 0.72))
 	cl.add_child(hud_label)
 	add_child(cl)
+	if _hide_hud:
+		cl.visible = false
 
 
 # --- Scripted Playtest Shots ---
 
 func _setup_shot_1_doorway_peek() -> void:
-	player.global_position = Vector3(0.55, 0.0, -1.6)
-	camera.rotation_degrees = Vector3(-1.0, 22.0, 0.0) # Sweeping flashlight edge across left dark doorway
+	creature.set_physics_process(true)
+	player.global_position = Vector3(0.05, 0.0, -4.1)
+	camera.rotation_degrees = Vector3(-1.0, 24.0, 0.0) # Sweeping flashlight edge across left dark doorway
 	flashlight.visible = true
-	flashlight.light_energy = 7.8
+	flashlight.light_energy = 6.0
 	director.presence_fx.dread_level = 0.38
 	director.trigger_stalk("doorway")
 	# Half-concealed behind the left doorframe jamb at z=-6.0, leaning head & claws out into doorway shadow
-	creature.global_position = Vector3(-2.38, 0.0, -6.55)
+	creature.global_position = Vector3(-2.22, 0.0, -6.45)
 	creature.face_toward(player.global_position, 100.0, 1.0)
 	creature.set_peek_side(-1.0)
 	creature.set_anim_state(VibeHorrorCreature.AnimState.STALK_PEEK)
+	camera.look_at(creature.get_head_world_position() + Vector3(-0.25, -0.35, 0.0), Vector3.UP)
+	director.presence_fx.base_flashlight_energy = flashlight.light_energy
 	hud_label.text = "SECTOR 09 LAB  |  PHASE: BUILD_UP (DOORWAY STALK)  |  TENSION: 44%"
 
 
 func _setup_shot_2_ceiling_lurk() -> void:
+	creature.set_physics_process(true)
 	director._set_phase(VibeScareDirector.Phase.BUILD_UP)
 	player.global_position = Vector3(0.15, 0.0, -3.2)
 	camera.rotation_degrees = Vector3(20.0, 4.0, 0.0) # Glancing up at overhead ceiling rafters/vent after fake-out
 	flashlight.visible = true
-	flashlight.light_energy = 9.2
+	flashlight.light_energy = 5.2
 	director.trigger_fakeout("light_flicker")
 	director.trigger_fakeout("footsteps_behind")
 	director.presence_fx.dread_level = 0.52
-	creature.set_wall_surface(Vector3.DOWN, Vector3(-0.25, 3.15, -7.8))
-	creature.rotation_degrees = Vector3(0.0, 8.0, 0.0)
+	creature.set_wall_surface(Vector3.DOWN, Vector3(-0.25, 2.95, -7.6))
+	creature.rotation_degrees = Vector3(0.0, 186.0, 0.0)
+	camera.look_at(Vector3(-0.3, 2.9, -6.4), Vector3.UP)
+	director.presence_fx.base_flashlight_energy = flashlight.light_energy
 	hud_label.text = "SECTOR 09 LAB  |  PHASE: BUILD_UP (CEILING LURK + FAKE-OUT)  |  TENSION: 68%"
 
 
 func _setup_shot_3_creature_flashlight() -> void:
+	creature.set_physics_process(true)
 	# Close inspection in recessed doorway so gaunt sculpt, elongated fingers, ribcage & sunken eyes read clearly
-	player.global_position = Vector3(-0.15, 0.0, -4.6)
-	camera.rotation_degrees = Vector3(3.0, 32.0, 0.0)
+	player.global_position = Vector3(0.10, 0.0, -5.3)
+	camera.rotation_degrees = Vector3(7.0, 27.0, 0.0)
 	flashlight.visible = true
-	flashlight.light_energy = 9.0
+	flashlight.light_energy = 7.0
 	director.presence_fx.dread_level = 0.40
 	creature.clear_wall_surface()
-	creature.global_position = Vector3(-1.95, 0.0, -6.95)
+	creature.global_position = Vector3(-1.75, 0.0, -7.0)
 	creature.face_toward(player.global_position, 100.0, 1.0)
 	creature.set_anim_state(VibeHorrorCreature.AnimState.IDLE_TWITCH)
+	camera.look_at(creature.get_head_world_position() + Vector3(0.0, -0.12, 0.0), Vector3.UP)
+	flashlight.light_energy = 9.0
+	director.presence_fx.base_flashlight_energy = flashlight.light_energy
 	hud_label.text = "HOLLOW STALKER  |  FLASHLIGHT REVEAL  |  20-BONE RIGGED ANATOMY"
 
 
 func _setup_shot_4_jumpscare() -> void:
-	player.global_position = Vector3(0.0, 0.0, -8.5)
-	camera.rotation_degrees = Vector3(2.0, 0.0, 0.0)
+	creature.set_physics_process(true)
+	player.global_position = Vector3(0.0, 0.0, -10.2)
+	camera.rotation_degrees = Vector3(0.0, 0.0, 0.0)
 	flashlight.visible = true
-	flashlight.light_energy = 9.5
+	flashlight.light_energy = 3.2
+	director.presence_fx.base_flashlight_energy = 3.2
 	director.trigger_jumpscare(true)
-	# Position at 1.45m in front of camera so full gaunt torso, unhinged jaw, sunken eyes & reaching claws fill frame
-	creature.global_position = Vector3(0.0, 0.0, -9.95)
+	_js_hold = true
+	# Face-to-face: the head sits ~1.9m up in the lunge, so put it just under a metre
+	# from the lens and aim straight at it. The face has to fill the frame.
+	creature.global_position = Vector3(0.0, 0.0, -11.35)
 	creature.face_toward(camera.global_position, 100.0, 1.0)
+	var hp: Vector3 = creature.get_head_world_position()
+	camera.position = Vector3(camera.position.x, 1.88, camera.position.z)
+	director.presence_fx._base_cam_pos = camera.position
+	camera.look_at(hp + Vector3(0.0, -0.05, 0.0), Vector3.UP)
+	camera.rotate_object_local(Vector3.FORWARD, deg_to_rad(-6.0))
+	_js_cam_basis = camera.global_transform.basis
+	# Hard under-light so the sockets and mouth fall into black holes
+	if not camera.has_node("ScareFaceLight"):
+		var sl := SpotLight3D.new()
+		sl.name = "ScareFaceLight"
+		camera.add_child(sl)
+		sl.position = Vector3(0.50, -0.22, -0.10)
+		sl.light_color = Color(0.80, 0.86, 1.0)
+		sl.light_energy = 5.0
+		sl.spot_range = 4.0
+		sl.spot_angle = 32.0
+		sl.shadow_enabled = true
+		sl.look_at(hp)
 	director.presence_fx.jumpscare_punch = 0.58
 	director.presence_fx.dread_level = 0.88
 	hud_label.text = "PHASE: PEAK (JUMPSCARE LUNGE)  |  TENSION: 100%"
 
 
 func _setup_shot_5_hiding_closet() -> void:
+	_js_hold = false
+	camera.position = Vector3(0.0, 1.62, 0.0)
+	director.presence_fx._base_cam_pos = camera.position
 	hiding_spot.enter_hide(player)
 	camera.rotation_degrees = Vector3(-2.0, 62.0, 0.0) # Peeking out from right-wall closet into dim corridor
 	flashlight.visible = false
@@ -356,11 +516,34 @@ func _setup_shot_5_hiding_closet() -> void:
 	creature.clear_wall_surface()
 	creature.global_position = Vector3(-1.10, 0.0, -5.0)
 	creature.rotation_degrees = Vector3(0.0, 145.0, 0.0)
-	creature.set_anim_state(VibeHorrorCreature.AnimState.WALK_STUTTER)
+	creature.set_anim_state(VibeHorrorCreature.AnimState.STALK_PEEK)
+	creature.set_physics_process(false)
+	creature.set_process(false)
+	director.set_process(false)
+	director.set_physics_process(false)
+	# Faint cold spill so the shape reads without lighting it up
+	if not has_node("HideSpill"):
+		var sp := OmniLight3D.new()
+		sp.name = "HideSpill"
+		add_child(sp)
+		sp.global_position = Vector3(-0.2, 2.2, -4.2)
+		sp.light_color = Color(0.55, 0.65, 0.85)
+		sp.light_energy = 0.9
+		sp.omni_range = 5.0
+		sp.shadow_enabled = true
 	hud_label.text = "HIDING (CLOSET)  |  CONCEALED FROM LOS  |  TENSION: 62%"
 
 
 func _save_shot(filename: String) -> void:
+	if filename.begins_with("04") and false:
+		var hp2: Vector3 = creature.get_head_world_position() + Vector3(0.0, 0.10, 0.0)
+		camera.look_at(hp2, Vector3.UP)
+		camera.rotate_object_local(Vector3.FORWARD, deg_to_rad(-7.0))
+
+
+	print("[DBG] ", filename, " creature pos=", creature.global_position, " rot=", creature.rotation_degrees, " state=", creature.anim_state, " cam=", camera.global_position, " camrot=", camera.global_rotation_degrees, " head=", creature.get_head_world_position(), " flash=", flashlight.light_energy, " vis=", creature.visible, " rootbasis=", creature.model_root.global_transform.basis if creature.model_root else "none", " skel=", creature.skeleton.global_transform.basis.z if creature.skeleton else "none")
+	if _hide_hud and hud_label:
+		hud_label.get_parent().visible = false
 	var img := get_viewport().get_texture().get_image()
 	var full := _shot_dir.path_join(filename)
 	img.save_png(full)
@@ -368,6 +551,8 @@ func _save_shot(filename: String) -> void:
 
 
 func _process(delta: float) -> void:
+	if _js_hold:
+		camera.global_transform.basis = _js_cam_basis
 	if _auto_playtest:
 		_pt_timer += delta
 		if _pt_timer < 0.75:
@@ -384,6 +569,14 @@ func _process(delta: float) -> void:
 				_save_shot("03_creature_flashlight_closeup.png")
 				_setup_shot_4_jumpscare()
 			3:
+				if not _js_aimed:
+					_js_aimed = true
+					var hpa: Vector3 = creature.get_head_world_position() + Vector3(0.0, -0.10, 0.0)
+					camera.look_at(hpa, Vector3.UP)
+					camera.rotate_object_local(Vector3.FORWARD, deg_to_rad(-6.0))
+					_js_cam_basis = camera.global_transform.basis
+					_pt_timer = 0.55
+					return
 				_save_shot("04_jumpscare_lunge.png")
 				_setup_shot_5_hiding_closet()
 			4:

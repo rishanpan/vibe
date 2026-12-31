@@ -140,18 +140,21 @@ def deform_stalker(pts, joints_raw):
         chest_band = np.exp(-((y - (j_spine1[1] + 0.05)) / 0.18) ** 2)
 
         # Pinch waist dramatically
-        q[:, 0] -= x * torso_mask * (0.28 * waist_band + 0.10 * chest_band)
-        q[:, 2] -= (z - j_pelvis[2]) * torso_mask * (0.34 * waist_band + 0.14 * chest_band)
+        q[:, 0] -= x * torso_mask * (0.40 * waist_band + 0.16 * chest_band)
+        q[:, 2] -= (z - j_pelvis[2]) * torso_mask * (0.46 * waist_band + 0.20 * chest_band)
+        # Suck the belly inward under the ribcage
+        belly = torso_mask * np.exp(-((y - (j_pelvis[1] + 0.16)) / 0.13) ** 2) * smoothstep(j_pelvis[2] - 0.02, j_pelvis[2] + 0.06, z)
+        q[:, 2] -= belly * 0.045
 
         # Prominent ribcage ridges on front/sides of chest
         rib_mask = torso_mask * chest_band * smoothstep(0.02, 0.09, np.abs(x)) * smoothstep(-0.04, 0.06, z - j_spine1[2])
-        rib_wave = np.sin((y - j_spine2[1]) * 145.0) * 0.0085
+        rib_wave = np.sin((y - j_spine2[1]) * 145.0) * 0.022
         q[:, 0] += np.sign(x) * rib_mask * rib_wave
         q[:, 2] += rib_mask * rib_wave * 0.7
 
         # Protruding spine vertebrae along the back
         spine_mask = torso_mask * smoothstep(0.055, 0.012, np.abs(x)) * smoothstep(0.02, -0.05, z - j_spine1[2])
-        vertebrae = (0.5 + 0.5 * np.sin((y - j_pelvis[1]) * 160.0)) ** 2 * 0.020
+        vertebrae = (0.5 + 0.5 * np.sin((y - j_pelvis[1]) * 160.0)) ** 2 * 0.030
         q[:, 2] -= spine_mask * vertebrae
 
         # 3. Emaciate legs (thin, spindly thighs and calves, bony knees)
@@ -163,8 +166,8 @@ def deform_stalker(pts, joints_raw):
             knee_keep = 1.0 - 0.55 * np.exp(-((y - j_kn[1]) / 0.06) ** 2)
             th_mask = leg_side * smoothstep(0.24, 0.04, d_th) * smoothstep(j_kn[1] - 0.04, j_kn[1] + 0.06, y)
             sh_mask = leg_side * smoothstep(0.18, 0.03, d_sh) * smoothstep(j_kn[1] + 0.04, j_kn[1] - 0.06, y) * smoothstep(j_an[1] - 0.02, j_an[1] + 0.06, y)
-            q -= (q - c_th) * (th_mask * 0.34 * knee_keep)[:, None]
-            q -= (q - c_sh) * (sh_mask * 0.32 * knee_keep)[:, None]
+            q -= (q - c_th) * (th_mask * 0.32 * knee_keep)[:, None]
+            q -= (q - c_sh) * (sh_mask * 0.30 * knee_keep)[:, None]
             # Bring legs slightly closer for a narrow uncanny stance
             q[:, 0] -= sign * leg_side * 0.045 * smoothstep(j_pelvis[1], j_an[1], y)
 
@@ -178,14 +181,14 @@ def deform_stalker(pts, joints_raw):
             d_fa, t_fa, c_fa = point_to_segment_dist(q, j_el, j_ha)
             ua_m = is_a * smoothstep(0.16, 0.02, d_ua) * smoothstep(1.0, 0.85, t_ua)
             fa_m = is_a * smoothstep(0.14, 0.02, d_fa) * smoothstep(0.0, 0.15, t_fa)
-            q -= (q - c_ua) * (ua_m * 0.36)[:, None]
-            q -= (q - c_fa) * (fa_m * 0.38)[:, None]
+            q -= (q - c_ua) * (ua_m * 0.34)[:, None]
+            q -= (q - c_fa) * (fa_m * 0.36)[:, None]
 
             # Elongate entire arm along arm_u (projection past shoulder)
             proj = np.dot(q - j_sh, arm_u)
-            arm_stretch = np.clip(proj, 0.0, 1.2) * 0.38 * is_a
+            arm_stretch = np.clip(proj, 0.0, 1.4) * 0.62 * is_a
             # Also drop arms more downward (-Y) and slightly inward so they hang past knees
-            hang_dir = np.array([sign * 0.18, -0.96, 0.20])
+            hang_dir = np.array([sign * 0.10, -0.985, 0.12])
             hang_dir /= np.linalg.norm(hang_dir)
             q += np.outer(arm_stretch, hang_dir)
 
@@ -201,19 +204,28 @@ def deform_stalker(pts, joints_raw):
             tip_t = smoothstep(0.04, 0.18, finger_excess) * finger_mask
             q[:, 0] -= sign * tip_t * 0.008
 
+        # 4b. Lengthen the legs: everything below the pelvis drops, knees stay knobbly
+        leg_len = smoothstep(j_pelvis[1] + 0.02, j_pelvis[1] - 0.25, y) * (1.0 - is_arm)
+        q[:, 1] -= leg_len * 0.16 * np.clip((j_pelvis[1] - y) / max(j_pelvis[1] - 0.0, 0.1), 0.0, 1.0) * 1.0
+
         # 5. Elongate neck & sculpt unsettling gaunt/wrong head & face
         head_mask = (1.0 - is_arm) * smoothstep(j_neck[1] - 0.04, j_neck[1] + 0.06, y)
         # Stretch neck upward slightly
-        neck_stretch = smoothstep(j_neck[1] - 0.03, j_head[1] + 0.02, y) * (1.0 - is_arm) * 0.085
+        neck_stretch = smoothstep(j_neck[1] - 0.05, j_head[1] - 0.02, y) * (1.0 - is_arm) * 0.20
         q[:, 1] += neck_stretch
         # Thin the neck
         neck_band = (1.0 - is_arm) * np.exp(-((y - (j_neck[1] + 0.05)) / 0.075) ** 2)
-        q[:, 0] -= x * neck_band * 0.28
-        q[:, 2] -= (z - j_neck[2]) * neck_band * 0.22
+        q[:, 0] -= x * neck_band * 0.36
+        q[:, 2] -= (z - j_neck[2]) * neck_band * 0.30
+        # Visible sternocleidomastoid tendons: two ridges on the front of the neck
+        for sx in [-1.0, 1.0]:
+            td = np.abs(x - sx * 0.028) + np.abs(y - (j_neck[1] + 0.06)) * 0.35
+            tm = neck_band * smoothstep(0.022, 0.004, td) * smoothstep(j_neck[2] - 0.01, j_neck[2] + 0.03, z)
+            q[:, 2] += tm * 0.010
 
         # Narrow cranium slightly and elongate jaw/face vertically for uncanny proportions
         face_mask = (1.0 - is_arm) * smoothstep(j_head[1] - 0.08, j_head[1] + 0.02, y)
-        q[:, 0] -= x * face_mask * 0.10
+        q[:, 0] -= x * face_mask * 0.16
         # Stretch lower face / jaw slightly downward
         jaw_stretch = face_mask * smoothstep(j_l_eye[1], j_jaw[1] - 0.04, y) * smoothstep(0.04, 0.14, z - j_head[2])
         q[:, 1] -= jaw_stretch * 0.035
@@ -222,15 +234,15 @@ def deform_stalker(pts, joints_raw):
         for j_eye in [j_l_eye, j_r_eye]:
             d_eye = np.linalg.norm(q - (j_eye + np.array([0.0, 0.085, 0.03])), axis=1)
             sock = smoothstep(0.055, 0.012, d_eye) * face_mask
-            q[:, 2] -= sock * 0.032
+            q[:, 2] -= sock * 0.040
 
         # Hollow out cheeks (cadaverous gauntness)
         for sx in [-1.0, 1.0]:
             cheek_pt = np.array([sx * 0.058, j_jaw[1] + 0.11, j_jaw[2] - 0.015])
             d_ch = np.linalg.norm(q - cheek_pt, axis=1)
             ch_m = smoothstep(0.065, 0.015, d_ch) * face_mask
-            q[:, 0] -= sx * ch_m * 0.018
-            q[:, 2] -= ch_m * 0.014
+            q[:, 0] -= sx * ch_m * 0.024
+            q[:, 2] -= ch_m * 0.022
 
         # Depress & darken mouth cleft into an unsettling sunken slit
         mouth_pt = np.array([0.0, j_jaw[1] + 0.095, j_jaw[2] + 0.032])
@@ -238,10 +250,64 @@ def deform_stalker(pts, joints_raw):
         mo_m = smoothstep(1.0, 0.15, d_mo) * face_mask
         q[:, 2] -= mo_m * 0.026
 
+        # 5b. Strip the healthy, feminine silhouette: flatten the breasts, narrow the wide hips
+        # and flatten the buttocks so the pelvis reads as bare bone under skin.
+        breast = torso_mask * np.exp(-((y - (j_spine1[1] - 0.06)) / 0.11) ** 2) * smoothstep(j_spine1[2] + 0.02, j_spine1[2] + 0.10, z)
+        q[:, 2] -= breast * 0.075
+        hip_band = (1.0 - is_arm) * smoothstep(j_pelvis[1] - 0.30, j_pelvis[1] - 0.20, y) * smoothstep(j_pelvis[1] + 0.20, j_pelvis[1] + 0.08, y)
+        hip_cx = j_pelvis[0]
+        q[:, 0] -= (x - hip_cx) * hip_band * 0.34
+        back_hip = hip_band * smoothstep(j_pelvis[2] - 0.02, j_pelvis[2] - 0.09, z)
+        q[:, 2] += back_hip * 0.045
+        # Pelvic bone ridges: hip bones jut out at the front sides
+        for sx in [-1.0, 1.0]:
+            hb = hip_band * np.exp(-(((x - hip_cx) - sx * 0.075) / 0.035) ** 2) * np.exp(-((y - (j_pelvis[1] + 0.03)) / 0.05) ** 2) * smoothstep(j_pelvis[2], j_pelvis[2] + 0.08, z)
+            q[:, 2] += hb * 0.012
+
+        # 5c. Gaunt skull: hollow temples, sunken cheeks already done, bony brow ridge, flattened nose
+        skull = face_mask
+        for sx in [-1.0, 1.0]:
+            tp = np.array([j_head[0] + sx * 0.075, j_l_eye[1] + 0.06, j_head[2] + 0.02])
+            dt = np.linalg.norm(q - tp, axis=1)
+            q[:, 0] -= sx * smoothstep(0.06, 0.01, dt) * skull * 0.014
+        # nose: pull the tip back toward the face so it reads eroded rather than healthy
+        nose_c = np.array([j_mouth[0], j_l_eye[1] - 0.045, 0.0])
+        dn = np.sqrt(((q[:, 0] - j_mouth[0]) / 0.022) ** 2 + ((q[:, 1] - (j_l_eye[1] - 0.05)) / 0.035) ** 2)
+        nose_m = smoothstep(1.0, 0.2, dn) * skull * smoothstep(j_head[2] + 0.12, j_head[2] + 0.17, z)
+        q[:, 2] -= nose_m * 0.016
+
+        # 5d. Stretched, slack jaw. The face is pitched down by the hunch, so open the mouth by
+        # rotating the mandible about the jaw joint (axis = across the face) instead of sliding in Y.
+        fwd = np.array([0.0, 0.30, 0.954])          # face forward direction (down-forward)
+        up_f = np.array([0.0, 0.954, -0.30])        # face up direction
+        rel = q - j_jaw
+        h_f = rel @ up_f                            # height along the face, 0 at jaw joint
+        d_f = rel @ fwd                             # depth toward the front of the face
+        lateral = np.abs(x - j_jaw[0])
+        # mandible: below the lip line (~0.13 above jaw joint along the face), front half of the head, between the ears
+        mand = skull * smoothstep(0.150, 0.128, h_f) * smoothstep(0.02, 0.09, d_f) * smoothstep(0.085, 0.060, lateral)
+        # fade toward the jaw hinge so the cheeks stay attached
+        mand *= smoothstep(-0.02, 0.05, d_f + 0.05)
+        ang_j = -0.72 * mand                        # negative: chin swings down and back
+        c_, s_ = np.cos(ang_j), np.sin(ang_j)
+        h2 = h_f * c_ - d_f * s_
+        d2 = h_f * s_ + d_f * c_
+        q += np.outer(h2 - h_f, up_f) + np.outer(d2 - d_f, fwd)
+        # stretch the mandible downward a little more for a too-long chin
+        q += np.outer(-mand * 0.018, up_f)
+
         # 6. Hunched spine / forward kyphosis curve above waist
         hunch_t = smoothstep(j_pelvis[1] + 0.15, j_head[1] + 0.15, q[:, 1])
-        q[:, 2] += (hunch_t ** 1.35) * 0.24
-        q[:, 1] -= (hunch_t ** 1.8) * 0.12
+        q[:, 2] += (hunch_t ** 1.35) * 0.30
+        q[:, 1] -= (hunch_t ** 1.8) * 0.15
+        # Slight lateral lean of the upper body and a twist of the shoulders
+        lean = (hunch_t ** 1.5)
+        q[:, 0] += lean * 0.045
+        ang = lean * 0.16
+        cx = q[:, 0].copy(); cz = q[:, 2].copy()
+        piv_z = j_spine1[2]
+        q[:, 0] = cx * np.cos(ang) + (cz - piv_z) * np.sin(ang)
+        q[:, 2] = -cx * np.sin(ang) + (cz - piv_z) * np.cos(ang) + piv_z
 
         return q
 
@@ -288,10 +354,19 @@ def deform_stalker(pts, joints_raw):
     eye_raw = np.array([j_l_eye, j_r_eye], dtype=np.float64)
     eye_def = apply_morph(eye_raw)
     eye_def[:, 1] -= min_y
-    eye_def[:, 2] -= 0.006  # recessed slightly inside the darkened socket
+    eye_def[:, 2] += 0.0125  # sit in the socket opening so the eye itself is visible
 
     joints_def = {name: j_def_arr[i] for i, name in enumerate(joint_names)}
-    return p_def, joints_def, joint_names, eye_def
+
+    def morph_raw(raw_pts):
+        qq = np.array(raw_pts, dtype=np.float64).copy()
+        qq[:, 1] -= y_min
+        qq *= scale_base
+        qq = apply_morph(qq)
+        qq[:, 1] -= min_y
+        return qq
+
+    return p_def, joints_def, joint_names, eye_def, morph_raw
 
 
 def compute_normals(verts, tris):
@@ -381,7 +456,7 @@ def compute_vertex_colors(verts, joints, eye_def):
     """
     n = len(verts)
     # Base pale corpse-ashen tone
-    base = np.tile(np.array([0.52, 0.50, 0.47, 1.0], dtype=np.float32), (n, 1))
+    base = np.tile(np.array([0.50, 0.49, 0.475, 1.0], dtype=np.float32), (n, 1))
 
     # Subtle mottled noise based on 3D coords
     mottle = (
@@ -409,7 +484,7 @@ def compute_vertex_colors(verts, joints, eye_def):
     for ep in eye_def:
         de = np.linalg.norm(verts - ep, axis=1)
         sm = smoothstep(0.055, 0.015, de)
-        base[:, :3] *= (1.0 - 0.88 * sm)[:, None]
+        base[:, :3] *= (1.0 - 0.62 * sm)[:, None]
 
     # Darkened mouth hollow
     mouth_c = joints["Jaw"] + np.array([0.0, 0.045, 0.045])
@@ -424,51 +499,70 @@ def compute_vertex_colors(verts, joints, eye_def):
     return np.clip(base, 0.02, 1.0).astype(np.float32)
 
 
-def make_procedural_skin_textures():
-    """Generate 512x512 clammy mottled skin albedo PNG and normal map PNG."""
-    sz = 512
+def _tileable_noise(sz, freq, rng):
+    g = rng.random((freq, freq)).astype(np.float32)
+    ys = np.linspace(0, freq, sz, endpoint=False)
+    xs = np.linspace(0, freq, sz, endpoint=False)
+    y0 = np.floor(ys).astype(int); x0 = np.floor(xs).astype(int)
+    fy = (ys - y0)[:, None]; fx = (xs - x0)[None, :]
+    fy = fy * fy * (3 - 2 * fy); fx = fx * fx * (3 - 2 * fx)
+    y1 = (y0 + 1) % freq; x1 = (x0 + 1) % freq
+    a = g[np.ix_(y0, x0)]; b = g[np.ix_(y0, x1)]
+    c = g[np.ix_(y1, x0)]; d = g[np.ix_(y1, x1)]
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
+
+
+def make_procedural_skin_textures(out_dir=None):
+    """Tileable 1024px dead-skin detail: pores, fine wrinkles, veins."""
+    sz = 1024
     rng = np.random.default_rng(404)
-    # Multi-octave seamless-ish value noise
-    grid = np.zeros((sz, sz), dtype=np.float32)
-    for freq, amp in [(8, 0.45), (16, 0.25), (32, 0.16), (64, 0.09), (128, 0.05)]:
-        small = rng.random((freq, freq), dtype=np.float32)
-        im = Image.fromarray((small * 255).astype(np.uint8)).resize((sz, sz), Image.BICUBIC)
-        grid += (np.asarray(im, dtype=np.float32) / 255.0) * amp
+    macro = sum(_tileable_noise(sz, f, rng) * a for f, a in [(4, 0.5), (8, 0.3), (16, 0.2)])
+    meso = sum(_tileable_noise(sz, f, rng) * a for f, a in [(32, 0.5), (64, 0.3), (128, 0.2)])
+    pores = _tileable_noise(sz, 160, rng)
+    micro = _tileable_noise(sz, 220, rng)
 
-    # Vein-like ridges: abs(noise - 0.5) sharp dark lines
-    veins = 1.0 - np.clip(np.abs(grid - 0.5) * 14.0, 0.0, 1.0)
-    veins = veins ** 2.5
+    wr1 = 1.0 - np.abs(_tileable_noise(sz, 24, rng) * 0.7 + _tileable_noise(sz, 48, rng) * 0.3 - 0.5) * 2.0
+    wr2 = 1.0 - np.abs(_tileable_noise(sz, 40, rng) - 0.5) * 2.0
+    wrinkles = np.clip(wr1 ** 6.0 * 0.8 + wr2 ** 10.0 * 0.5, 0.0, 1.0)
 
-    # Albedo: pale cold sickly flesh with subtle bruised veins
-    r = np.clip(0.58 + (grid - 0.5) * 0.22 - veins * 0.18, 0.08, 0.92)
-    g = np.clip(0.56 + (grid - 0.5) * 0.20 - veins * 0.15, 0.08, 0.90)
-    b = np.clip(0.52 + (grid - 0.5) * 0.18 - veins * 0.08, 0.08, 0.88)
-    albedo_arr = np.stack([r, g, b], axis=-1)
-    albedo_im = Image.fromarray((albedo_arr * 255).astype(np.uint8), mode="RGB")
+    vn = _tileable_noise(sz, 5, rng) * 0.6 + _tileable_noise(sz, 11, rng) * 0.4
+    veins = np.clip(1.0 - np.abs(vn - 0.5) * 16.0, 0.0, 1.0) ** 1.5
+    vn2 = _tileable_noise(sz, 9, rng) * 0.55 + _tileable_noise(sz, 19, rng) * 0.45
+    veins = np.maximum(veins, np.clip(1.0 - np.abs(vn2 - 0.52) * 22.0, 0.0, 1.0) ** 1.5 * 0.7)
+
+    # creases: broader, deeper wrinkle grooves plus fine crackle, so the skin reads dry and aged
+    cr = 1.0 - np.abs(_tileable_noise(sz, 12, rng) * 0.6 + _tileable_noise(sz, 20, rng) * 0.4 - 0.5) * 2.0
+    creases = np.clip(cr ** 4.0, 0.0, 1.0)
+    alb = 0.86 + (macro - 0.5) * 0.16 + (meso - 0.5) * 0.08
+    r = alb - veins * 0.20 - wrinkles * 0.22 - creases * 0.12
+    g = alb - veins * 0.15 - wrinkles * 0.22 - creases * 0.12
+    b = alb - veins * 0.06 - wrinkles * 0.22 - creases * 0.12
+    albedo_arr = np.clip(np.stack([r, g, b], axis=-1), 0.0, 1.0)
     buf_a = io.BytesIO()
-    albedo_im.save(buf_a, format="PNG", optimize=True)
+    Image.fromarray((albedo_arr * 255).astype(np.uint8), mode="RGB").save(buf_a, format="PNG", optimize=True)
 
-    # Normal map from height (grid + veins)
-    h = grid * 0.7 + veins * 0.35
-    dx = np.roll(h, -1, axis=1) - np.roll(h, 1, axis=1)
-    dy = np.roll(h, -1, axis=0) - np.roll(h, 1, axis=0)
-    strength = 4.5
+    h = (meso - 0.5) * 0.25 - (pores - 0.5) * 0.35 - (micro - 0.5) * 0.08 - wrinkles * 2.2 - creases * 1.4 + veins * 0.9
+    dx = (np.roll(h, -1, axis=1) - np.roll(h, 1, axis=1))
+    dy = (np.roll(h, -1, axis=0) - np.roll(h, 1, axis=0))
+    strength = 4.2
     nx = -dx * strength
-    ny = -dy * strength
+    ny = dy * strength
     nz = np.ones_like(h)
     nl = np.sqrt(nx * nx + ny * ny + nz * nz) + 1e-8
     norm_arr = np.stack([(nx / nl) * 0.5 + 0.5, (ny / nl) * 0.5 + 0.5, (nz / nl) * 0.5 + 0.5], axis=-1)
-    norm_im = Image.fromarray((norm_arr * 255).astype(np.uint8), mode="RGB")
     buf_n = io.BytesIO()
-    norm_im.save(buf_n, format="PNG", optimize=True)
+    Image.fromarray((norm_arr * 255).astype(np.uint8), mode="RGB").save(buf_n, format="PNG", optimize=True)
 
-    # MetallicRoughness (G=roughness wet 0.22..0.48, B=metallic 0.0)
-    rough = np.clip(0.24 + grid * 0.28 - veins * 0.10, 0.18, 0.58)
+    rough = np.clip(0.78 + (meso - 0.5) * 0.10 + wrinkles * 0.04 - veins * 0.03 + (micro - 0.5) * 0.03, 0.70, 0.86)
     mr_arr = np.stack([np.zeros_like(rough), rough, np.zeros_like(rough)], axis=-1)
-    mr_im = Image.fromarray((mr_arr * 255).astype(np.uint8), mode="RGB")
     buf_mr = io.BytesIO()
-    mr_im.save(buf_mr, format="PNG", optimize=True)
+    Image.fromarray((mr_arr * 255).astype(np.uint8), mode="RGB").save(buf_mr, format="PNG", optimize=True)
 
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+        for name, data in [("skin_detail_albedo.png", buf_a.getvalue()), ("skin_detail_normal.png", buf_n.getvalue()), ("skin_detail_rough.png", buf_mr.getvalue())]:
+            with open(os.path.join(out_dir, name), "wb") as f:
+                f.write(data)
     return buf_a.getvalue(), buf_n.getvalue(), buf_mr.getvalue()
 
 
@@ -478,8 +572,8 @@ def make_eye_spheres(eye_def, head_bone_idx):
     norms = []
     tris = []
     uvs = []
-    r = 0.0145
-    lat_n, lon_n = 8, 12
+    r = 0.0172
+    lat_n, lon_n = 10, 14
     for center in eye_def:
         base_v = len(verts)
         for i in range(lat_n + 1):
@@ -509,7 +603,181 @@ def make_eye_spheres(eye_def, head_bone_idx):
     return v, n, u, t, j0, w0
 
 
-def write_glb(out_path, body_data, eye_data, joints_def, joint_names, textures):
+
+def _compact_group(verts, faces):
+    v_map = {}
+    cv = []
+    ct = []
+    for tri in faces:
+        out = []
+        for vi, ti in tri:
+            if vi not in v_map:
+                v_map[vi] = len(cv)
+                cv.append(verts[vi])
+            out.append(v_map[vi])
+        ct.append(out)
+    return np.array(cv, dtype=np.float64), np.array(ct, dtype=np.uint32)
+
+
+def _rigid(n, bone):
+    j0 = np.zeros((n, 4), dtype=np.uint16)
+    j0[:, 0] = bone
+    w0 = np.zeros((n, 4), dtype=np.float32)
+    w0[:, 0] = 1.0
+    return j0, w0
+
+
+def _merge(parts):
+    vs, ns, ts, js, ws = [], [], [], [], []
+    off = 0
+    for v, t, bone in parts:
+        vs.append(v)
+        ns.append(compute_normals(v, t))
+        ts.append(t + off)
+        j0, w0 = _rigid(len(v), bone)
+        js.append(j0)
+        ws.append(w0)
+        off += len(v)
+    v = np.concatenate(vs).astype(np.float32)
+    return (v, np.concatenate(ns), np.zeros((len(v), 2), np.float32), np.concatenate(ts).astype(np.uint32), np.concatenate(js), np.concatenate(ws))
+
+
+def make_teeth(verts, g_faces, morph_raw, joints_def, joint_names):
+    head = joint_names.index("Head")
+    jaw = joint_names.index("Jaw")
+    parts = []
+    up_v, up_t = _compact_group(verts, g_faces["helper-upper-teeth"])
+    up = morph_raw(up_v)
+    # Slightly irregular, longer teeth: stretch downward from the gum line
+    top = up[:, 1].max()
+    up[:, 1] = top - (top - up[:, 1]) * 1.35
+    parts.append((up, up_t, head))
+    lo_v, lo_t = _compact_group(verts, g_faces["helper-lower-teeth"])
+    lo = morph_raw(lo_v)
+    bot = lo[:, 1].min()
+    lo[:, 1] = bot + (lo[:, 1] - bot) * 1.35
+    parts.append((lo, lo_t, jaw))
+    return _merge(parts)
+
+
+def _ribbon(points, widths, side):
+    """Flat strip following a polyline. Returns verts (2 per point) and tris."""
+    pts = np.asarray(points)
+    n = len(pts)
+    v = []
+    for i in range(n):
+        v.append(pts[i] - side * widths[i] * 0.5)
+        v.append(pts[i] + side * widths[i] * 0.5)
+    t = []
+    for i in range(n - 1):
+        a = 2 * i
+        t.append([a, a + 1, a + 2])
+        t.append([a + 1, a + 3, a + 2])
+    return np.array(v), np.array(t, dtype=np.uint32)
+
+
+def _scalp_strands(body_v, body_n, hc, count, rng, length_range, width, back_only=True):
+    """Strands rooted on the back/top of the scalp that fall down the back and sides, never over the face."""
+    rel = body_v - hc
+    mask = (rel[:, 1] > 0.06) & (rel[:, 2] < -0.005) & (body_n[:, 1] > -0.3)
+    if not back_only:
+        mask = (rel[:, 1] > 0.10) & (np.abs(rel[:, 0]) > 0.045) & (rel[:, 2] < 0.05)
+    idx = np.where(mask)[0]
+    pick = rng.choice(idx, size=min(count, len(idx)), replace=False)
+    out = []
+    for k in pick:
+        n0 = body_n[k]
+        root = body_v[k] + n0 * 0.002
+        length = rng.uniform(*length_range)
+        segs = 10
+        pts = [root]
+        # start lying back along the skull, then fall
+        d = np.array([n0[0] * 0.4, 0.15, -0.8])
+        d /= np.linalg.norm(d) + 1e-9
+        sway = rng.normal(0, 1.0, 3) * np.array([0.010, 0.002, 0.006])
+        for sgi in range(1, segs + 1):
+            f = sgi / segs
+            fall = np.array([n0[0] * 0.25, -1.0, -0.18])
+            d = d * (1.0 - 0.45 * f) + fall * (0.45 * f + 0.1) + sway * f
+            d /= np.linalg.norm(d) + 1e-9
+            pts.append(pts[-1] + d * (length / segs))
+        side = np.cross(d, np.array([0.0, 0.0, 1.0]))
+        if np.linalg.norm(side) < 1e-4:
+            side = np.array([1.0, 0.0, 0.0])
+        side /= np.linalg.norm(side) + 1e-9
+        widths = np.linspace(width, width * 0.12, segs + 1) * rng.uniform(0.7, 1.3)
+        v, t = _ribbon(pts, widths, side)
+        out.append((v, np.concatenate([t, t[:, ::-1]])))
+    return out
+
+
+def make_hair(body_v, body_n, joints_def, joint_names, count=60):
+    """Sparse, stringy, matted hair hanging from the back of the scalp, face left bare."""
+    head = joint_names.index("Head")
+    hc = joints_def["Head"]
+    rng = np.random.default_rng(77)
+    parts = []
+    for v, t in _scalp_strands(body_v, body_n, hc, count, rng, (0.10, 0.34), 0.0030):
+        parts.append((v, t, head))
+    # a few longer strands at the sides, falling past the jaw beside the face
+    for v, t in _scalp_strands(body_v, body_n, hc, 26, rng, (0.24, 0.52), 0.0024, back_only=False):
+        parts.append((v, t, head))
+    return _merge(parts)
+
+
+def make_cloth(body_v, joints_def, joint_names):
+    """Torn, filthy remnants: a few ragged strips of a shirt hanging from one shoulder and the hips."""
+    hips = joint_names.index("Hips")
+    chest = joint_names.index("Chest")
+    hp = joints_def["Hips"]
+    cp = joints_def["Chest"]
+    rng = np.random.default_rng(19)
+    parts = []
+
+    def strip(top, out, length, w0, bone, sway=0.02):
+        segs = 7
+        pts = [top]
+        drift = rng.normal(0, sway, 3) * np.array([1.0, 0.0, 1.0])
+        for sgi in range(1, segs + 1):
+            f = sgi / segs
+            step = np.array([0.0, -length / segs, 0.0]) + out * (length / segs) * 0.05 * (1.0 - f) + drift * f * 0.5
+            pts.append(pts[-1] + step)
+        side = np.cross(out, np.array([0.0, 1.0, 0.0]))
+        if np.linalg.norm(side) < 1e-4:
+            side = np.array([1.0, 0.0, 0.0])
+        side /= np.linalg.norm(side)
+        widths = np.linspace(w0, w0 * rng.uniform(0.35, 0.7), segs + 1)
+        widths[-1] *= rng.uniform(0.2, 0.7)
+        # ragged notches along the strip
+        widths[3] *= rng.uniform(0.6, 1.0)
+        v, t = _ribbon(pts, widths, side)
+        parts.append((v, np.concatenate([t, t[:, ::-1]]), bone))
+
+    # hip rags: only a few, asymmetric, hanging at the sides and back
+    band_y = hp[1] + 0.04
+    ring = body_v[(np.abs(body_v[:, 1] - band_y) < 0.035) & (np.abs(body_v[:, 0] - hp[0]) < 0.20)]
+    cx, cz = hp[0], hp[2]
+    for ang_deg, length, w0 in [(150, 0.40, 0.035), (195, 0.30, 0.028), (250, 0.46, 0.032), (300, 0.24, 0.025), (60, 0.28, 0.026)]:
+        ang = math.radians(ang_deg) + rng.uniform(-0.12, 0.12)
+        dx = math.cos(ang); dz = math.sin(ang)
+        proj = (ring[:, 0] - cx) * dx + (ring[:, 2] - cz) * dz
+        sel = ring[proj > 0.6 * proj.max()]
+        lat = np.abs(-(ring[:, 0] - cx) * dz + (ring[:, 2] - cz) * dx)
+        cand = np.where((proj > 0.5 * proj.max()) & (lat < 0.05))[0]
+        r = float(proj[cand].max()) + 0.003 if len(cand) else float(proj.max()) * 0.8
+        top = np.array([cx + dx * r, band_y + rng.uniform(-0.01, 0.02), cz + dz * r])
+        strip(top, np.array([dx, 0.0, dz]), length, w0, hips)
+
+    # torn shirt remnant over the left shoulder, hanging down the back and chest
+    sh = joints_def["Shoulder_L"]
+    for off, length, w0, fwd in [(-0.02, 0.30, 0.022, -1.0), (0.03, 0.18, 0.018, -0.8), (0.0, 0.38, 0.020, -0.6)]:
+        top = np.array([sh[0] - 0.01, sh[1] + 0.045, sh[2] + off])
+        strip(top, np.array([0.3, 0.0, fwd]), length, w0, chest, sway=0.03)
+    return _merge(parts)
+
+
+
+def write_glb(out_path, body_data, eye_data, joints_def, joint_names, textures, extras=None):
     bin_buf = bytearray()
     buffer_views = []
     accessors = []
@@ -570,6 +838,21 @@ def write_glb(out_path, body_data, eye_data, joints_def, joint_names, textures):
     acc_e_j0 = add_accessor(ev_j0, 5123, "VEC4", target=34962)
     acc_e_w0 = add_accessor(ev_w0, 5126, "VEC4", target=34962)
     acc_e_idx = add_accessor(ev_tris.reshape(-1).astype(np.uint32), 5125, "SCALAR", target=34963)
+
+    extra_prims = []
+    for ex in (extras or []):
+        xp, xn, xu, xt, xj, xw, xmat = ex
+        extra_prims.append({
+            "attributes": {
+                "POSITION": add_accessor(xp, 5126, "VEC3", target=34962, include_minmax=True),
+                "NORMAL": add_accessor(xn, 5126, "VEC3", target=34962),
+                "TEXCOORD_0": add_accessor(xu, 5126, "VEC2", target=34962),
+                "JOINTS_0": add_accessor(xj, 5123, "VEC4", target=34962),
+                "WEIGHTS_0": add_accessor(xw, 5126, "VEC4", target=34962),
+            },
+            "indices": add_accessor(xt.reshape(-1).astype(np.uint32), 5125, "SCALAR", target=34963),
+            "material": xmat,
+        })
 
     # Skeleton hierarchy
     parents = {
@@ -668,13 +951,47 @@ def write_glb(out_path, body_data, eye_data, joints_def, joint_names, textures):
                 "normalTexture": {"index": 1, "scale": 1.15},
             },
             {
-                "name": "StalkerEyeGlint",
+                "name": "StalkerMilkyEye",
                 "pbrMetallicRoughness": {
-                    "baseColorFactor": [0.08, 0.08, 0.09, 1.0],
-                    "metallicFactor": 0.1,
-                    "roughnessFactor": 0.06,
+                    "baseColorFactor": [0.62, 0.62, 0.60, 1.0],
+                    "metallicFactor": 0.0,
+                    "roughnessFactor": 0.62,
                 },
-                "emissiveFactor": [0.22, 0.24, 0.26],
+            },
+            {
+                "name": "StalkerTeeth",
+                "pbrMetallicRoughness": {
+                    "baseColorFactor": [0.46, 0.41, 0.31, 1.0],
+                    "metallicFactor": 0.0,
+                    "roughnessFactor": 0.55,
+                },
+            },
+            {
+                "name": "StalkerHair",
+                "pbrMetallicRoughness": {
+                    "baseColorFactor": [0.045, 0.038, 0.034, 1.0],
+                    "metallicFactor": 0.0,
+                    "roughnessFactor": 0.82,
+                },
+                "doubleSided": True,
+            },
+            {
+                "name": "StalkerMouthCavity",
+                "pbrMetallicRoughness": {
+                    "baseColorFactor": [0.012, 0.004, 0.004, 1.0],
+                    "metallicFactor": 0.0,
+                    "roughnessFactor": 1.0,
+                },
+                "doubleSided": True,
+            },
+            {
+                "name": "StalkerTornCloth",
+                "pbrMetallicRoughness": {
+                    "baseColorFactor": [0.16, 0.15, 0.135, 1.0],
+                    "metallicFactor": 0.0,
+                    "roughnessFactor": 0.92,
+                },
+                "doubleSided": True,
             },
         ],
         "meshes": [
@@ -704,7 +1021,7 @@ def write_glb(out_path, body_data, eye_data, joints_def, joint_names, textures):
                         "indices": acc_e_idx,
                         "material": 1,
                     },
-                ],
+                ] + extra_prims,
             }
         ],
         "accessors": accessors,
@@ -727,6 +1044,217 @@ def write_glb(out_path, body_data, eye_data, joints_def, joint_names, textures):
         f.write(bin_buf)
 
     print(f"Wrote {out_path}: {total_len/1024:.1f} KB, body_verts={len(bv_pos)}, body_tris={len(bv_tris)}, bones={len(joint_names)}")
+
+
+def sculpt_skull(pos, eye_def, joints):
+    """Turn the smooth egg head into a gaunt skull: heavy brow ridge that throws
+    the eyes into shadow, sunken temples, jutting cheekbones over hollow cheeks,
+    and a pinched, eroded nose. Offsets are small so the skin stays smooth."""
+    Q = np.asarray(pos, dtype=np.float64).copy()
+    ex = float(np.mean([e[0] for e in eye_def]))
+    ey = float(np.mean([e[1] for e in eye_def]))
+    ez = float(np.mean([e[2] for e in eye_def]))
+    front = smoothstep(ez - 0.07, ez - 0.02, Q[:, 2])
+    # brow ridge: a band above the eyes pushed forward and slightly down
+    brow = np.exp(-((Q[:, 1] - (ey + 0.024)) / 0.017) ** 2) * np.exp(-((Q[:, 0] - ex) / 0.085) ** 2) * front
+    Q[:, 2] += brow * 0.017
+    Q[:, 1] -= brow * 0.003
+    # forehead above the brow slopes back a touch so the ridge stands out
+    fh = smoothstep(ey + 0.035, ey + 0.075, Q[:, 1]) * smoothstep(ey + 0.17, ey + 0.10, Q[:, 1]) * front
+    Q[:, 2] -= fh * 0.006
+    for e in eye_def:
+        sx = 1.0 if e[0] > ex else -1.0
+        # sunken temples beside the brow
+        tp = np.array([e[0] + sx * 0.052, ey + 0.030, ez - 0.035])
+        dt = np.linalg.norm(Q - tp, axis=1)
+        Q[:, 0] -= sx * smoothstep(0.045, 0.008, dt) * 0.009
+        # cheekbone: ridge below and outside the eye, pushed out and forward
+        cb = np.array([e[0] + sx * 0.022, ey - 0.036, ez - 0.005])
+        dc = np.sqrt(((Q[:, 0] - cb[0]) / 0.030) ** 2 + ((Q[:, 1] - cb[1]) / 0.016) ** 2)
+        cm = smoothstep(1.0, 0.2, dc) * front
+        Q[:, 0] += sx * cm * 0.009
+        Q[:, 2] += cm * 0.006
+        # hollow under the cheekbone
+        hc = np.array([e[0] + sx * 0.012, ey - 0.078, ez - 0.010])
+        dh = np.sqrt(((Q[:, 0] - hc[0]) / 0.030) ** 2 + ((Q[:, 1] - hc[1]) / 0.026) ** 2)
+        hm = smoothstep(1.0, 0.15, dh) * front
+        Q[:, 0] -= sx * hm * 0.012
+        Q[:, 2] -= hm * 0.010
+    # nose: pinch the bridge, flare nothing; keep it thin and bony
+    nb = np.sqrt(((Q[:, 0] - ex) / 0.014) ** 2 + ((Q[:, 1] - (ey - 0.030)) / 0.030) ** 2)
+    Q[:, 0] = ex + (Q[:, 0] - ex) * (1.0 - 0.18 * smoothstep(1.0, 0.2, nb) * front)
+    return Q
+
+
+def open_scream_mouth(pos, uv, col, tris, j0, w0):
+    """Cut a tall screaming mouth into the closed lips.
+
+    The MakeHuman lips are welded shut, so the opening is clipped out of the
+    lip surface along a smooth outline. New boundary vertices inherit UVs,
+    colours and skin weights from the edge they split.
+    """
+    cx, cy = 0.111, 2.338
+    rx, ry = 0.040, 0.072
+    zmin = 0.452
+
+    def f(p):
+        dx = (p[0] - cx) / rx
+        dy = (p[1] - cy) / ry
+        # slightly narrower toward the top, like a stretched scream
+        taper = 1.0 - 0.18 * max(dy, 0.0)
+        ang = np.arctan2(dy, dx)
+        # torn, uneven lip edge instead of a clean oval
+        jag = 1.0 + 0.085 * np.sin(ang * 6.0 + 0.8) + 0.05 * np.sin(ang * 11.0 + 2.3) + 0.03 * np.sin(ang * 17.0)
+        return ((dx / max(taper, 0.4)) ** 2 + dy ** 2) / (jag * jag) - 1.0
+
+    pos = [np.asarray(p, dtype=np.float64) for p in pos]
+    uv = [np.asarray(p) for p in uv]
+    col = [np.asarray(p) for p in col]
+    j0 = [np.asarray(p) for p in j0]
+    w0 = [np.asarray(p) for p in w0]
+
+    def split(a, b, s):
+        pos.append(pos[a] + (pos[b] - pos[a]) * s)
+        uv.append(uv[a] + (uv[b] - uv[a]) * s)
+        col.append(col[a] + (col[b] - col[a]) * s)
+        # weights: blend then renormalise
+        ww = {}
+        for k in range(4):
+            ww[int(j0[a][k])] = ww.get(int(j0[a][k]), 0.0) + float(w0[a][k]) * (1 - s)
+            ww[int(j0[b][k])] = ww.get(int(j0[b][k]), 0.0) + float(w0[b][k]) * s
+        items = sorted(ww.items(), key=lambda kv: -kv[1])[:4]
+        tot = sum(v for _, v in items) or 1.0
+        jj = np.zeros(4, dtype=j0[a].dtype)
+        wv = np.zeros(4, dtype=w0[a].dtype)
+        for k, (ji, wv_) in enumerate(items):
+            jj[k] = ji
+            wv[k] = wv_ / tot
+        j0.append(jj)
+        w0.append(wv)
+        return len(pos) - 1
+
+    out = []
+    for t in tris:
+        t = [int(i) for i in t]
+        c = (pos[t[0]] + pos[t[1]] + pos[t[2]]) / 3.0
+        if c[2] < zmin or abs(c[0] - cx) > rx * 1.8 or abs(c[1] - cy) > ry * 1.6:
+            out.append(t)
+            continue
+        fv = [f(pos[i]) for i in t]
+        if all(v < 0 for v in fv):
+            continue
+        if all(v >= 0 for v in fv):
+            out.append(t)
+            continue
+        new = []
+        for i in range(3):
+            a = t[i]
+            b = t[(i + 1) % 3]
+            fa = f(pos[a])
+            fb = f(pos[b])
+            if fa >= 0:
+                new.append(a)
+            if (fa >= 0) != (fb >= 0):
+                new.append(split(a, b, fa / (fa - fb)))
+        for i in range(1, len(new) - 1):
+            out.append([new[0], new[i], new[i + 1]])
+    return (np.array(pos, dtype=np.float64), np.array(uv, dtype=np.float32), np.array(col, dtype=np.float32),
+            np.array(out, dtype=np.uint32), np.array(j0, dtype=np.uint16), np.array(w0, dtype=np.float32))
+
+
+def make_mouth_cavity(head_bone):
+    """Dark throat behind the scream, plus irregular teeth."""
+    cx, cy = 0.111, 2.338
+    cc = np.array([cx, cy, 0.400])
+    rr = np.array([0.042, 0.068, 0.040])
+    nu, nv = 32, 20
+    verts = []
+    for i in range(nv + 1):
+        th = np.pi * i / nv
+        for j in range(nu):
+            ph = 2 * np.pi * j / nu
+            verts.append(cc + rr * np.array([np.sin(th) * np.cos(ph), np.cos(th), np.sin(th) * np.sin(ph)]))
+    verts = np.array(verts)
+    tris = []
+    for i in range(nv):
+        for j in range(nu):
+            a = i * nu + j
+            b = i * nu + (j + 1) % nu
+            c = (i + 1) * nu + j
+            d = (i + 1) * nu + (j + 1) % nu
+            tris.append([a, c, b])
+            tris.append([b, c, d])
+    cavity = _merge([(verts, np.array(tris, dtype=np.uint32), head_bone)])
+
+    rng = np.random.default_rng(7)
+    parts_v = []
+    parts_t = []
+    off = 0
+
+    def cone(base, tip, r, n=6):
+        axis = tip - base
+        axis = axis / np.linalg.norm(axis)
+        tmp = np.array([1.0, 0.0, 0.0])
+        u = np.cross(axis, tmp)
+        u /= np.linalg.norm(u)
+        v = np.cross(axis, u)
+        ring = [base + r * (np.cos(2 * np.pi * k / n) * u + np.sin(2 * np.pi * k / n) * v) for k in range(n)]
+        vs = np.array(ring + [tip])
+        ts = np.array([[k, (k + 1) % n, n] for k in range(n)], dtype=np.uint32)
+        return vs, ts
+
+    # Teeth follow the lip outline: short, uneven, a few broken or missing, leaning
+    # slightly inward. Long even spikes read as a comb, which kills the scare.
+    rx, ry = 0.040, 0.072
+
+    def lip_y(x, upper):
+        dx = (x - cx) / rx
+        taper = 1.0 - 0.18 * (1.0 if upper else 0.0)
+        v = max(0.0, 1.0 - (dx / max(taper, 0.4)) ** 2)
+        return cy + (1 if upper else -1) * ry * np.sqrt(v)
+
+    upper = [(-0.0300, 0.0200, 0.0036), (-0.0215, 0.0300, 0.0039), (-0.0130, 0.0410, 0.0034), (-0.0050, 0.0250, 0.0038), (0.0035, 0.0150, 0.0032), (0.0115, 0.0370, 0.0035), (0.0200, 0.0270, 0.0039), (0.0285, 0.0180, 0.0034)]
+    lower = [(-0.0260, 0.0170, 0.0034), (-0.0175, 0.0270, 0.0036), (-0.0090, 0.0120, 0.0030), (0.0000, 0.0230, 0.0035), (0.0090, 0.0300, 0.0036), (0.0175, 0.0140, 0.0032), (0.0260, 0.0210, 0.0034)]
+    for dx, ln, r in upper:
+        x = cx + dx
+        yb = lip_y(x, True) + 0.003
+        base = np.array([x, yb, 0.449])
+        tip = np.array([x + rng.normal(0, 0.0012) + dx * 0.08, yb - ln, 0.455 + rng.normal(0, 0.001)])
+        vs, ts = cone(base, tip, r, n=7)
+        parts_v.append(vs)
+        parts_t.append(ts + off)
+        off += len(vs)
+    for dx, ln, r in lower:
+        x = cx + dx
+        yb = lip_y(x, False) - 0.003
+        base = np.array([x, yb, 0.446])
+        tip = np.array([x + rng.normal(0, 0.0012), yb + ln, 0.452 + rng.normal(0, 0.001)])
+        vs, ts = cone(base, tip, r, n=7)
+        parts_v.append(vs)
+        parts_t.append(ts + off)
+        off += len(vs)
+    tv = np.concatenate(parts_v)
+    tt = np.concatenate(parts_t).astype(np.uint32)
+    teeth = _merge([(tv, tt, head_bone)])
+    return cavity, teeth
+
+
+def open_eyelids(pos, eye_def, up=0.0135, dn=0.0095, back=0.0040):
+    """Pull the eyelids back so the eyes stare wide instead of drooping half shut."""
+    Q = np.asarray(pos, dtype=np.float64).copy()
+    for e in eye_def:
+        dx = Q[:, 0] - e[0]
+        dy = Q[:, 1] - e[1]
+        r = np.sqrt(dx * dx + dy * dy)
+        front = Q[:, 2] > e[2] + 0.008
+        wx = np.clip(1.0 - (np.abs(dx) - 0.009) / 0.007, 0.0, 1.0)
+        wr = np.clip(1.0 - (r - 0.010) / 0.010, 0.0, 1.0)
+        w = wx * wr * front
+        upm = w * (dy > 0.001)
+        dnm = w * (dy < -0.001)
+        Q[:, 1] += upm * up - dnm * dn
+        Q[:, 2] -= (upm + dnm) * back
+    return Q
 
 
 def main():
@@ -758,17 +1286,31 @@ def main():
     buv = np.array(compact_uv, dtype=np.float32)
     btris = np.array(compact_tris, dtype=np.uint32)
 
-    bv_def, joints_def, joint_names, eye_def = deform_stalker(bv, joints_raw)
-    bnorm = compute_normals(bv_def, btris)
+    bv_def, joints_def, joint_names, eye_def, morph_raw = deform_stalker(bv, joints_raw)
     bcol = compute_vertex_colors(bv_def, joints_def, eye_def)
     bj0, bw0 = compute_skin_weights(bv_def, joints_def, joint_names)
+    bv_def, buv, bcol, btris, bj0, bw0 = open_scream_mouth(bv_def, buv, bcol, btris, bj0, bw0)
+    bv_def = open_eyelids(bv_def, eye_def)
+    bv_def = sculpt_skull(bv_def, eye_def, joints_def)
+    bnorm = compute_normals(bv_def, btris)
 
     head_idx = joint_names.index("Head")
     eye_data = make_eye_spheres(eye_def, head_idx)
-    textures = make_procedural_skin_textures()
+    asset_dir = os.path.dirname(OUT_GLB)
+    textures = make_procedural_skin_textures(asset_dir)
 
     body_data = (bv_def.astype(np.float32), bnorm, buv, bcol, btris, bj0, bw0)
-    write_glb(OUT_GLB, body_data, eye_data, joints_def, joint_names, textures)
+    extras = []
+    # original teeth sit inside the closed mouth and poke through the chin, so replace them
+    cavity, teeth = make_mouth_cavity(head_idx)
+    extras.append(teeth + (2,))
+    hair = make_hair(bv_def, bnorm, joints_def, joint_names)
+    if hair is not None:
+        extras.append(hair + (3,))
+    cloth = make_cloth(bv_def, joints_def, joint_names)
+    extras.append(cloth + (4,))
+    extras.append(cavity + (5,))
+    write_glb(OUT_GLB, body_data, eye_data, joints_def, joint_names, textures, extras)
 
 
 if __name__ == "__main__":

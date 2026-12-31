@@ -349,7 +349,7 @@ func trigger_jumpscare(force: bool = false) -> bool:
 		flat_fwd = Vector3(0.0, 0.0, -1.0)
 
 	# Place creature close (1.35m in front of camera) so its hunched torso, unhinged jaw & long claws fill the frame
-	var lunge_pos := Vector3(cam_pos.x, player.global_position.y, cam_pos.z) + flat_fwd * 1.35
+	var lunge_pos := Vector3(cam_pos.x, player.global_position.y, cam_pos.z) + flat_fwd * 0.8
 	creature.clear_wall_surface()
 	creature.clear_move_goal()
 	creature.global_position = lunge_pos

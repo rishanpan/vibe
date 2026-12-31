@@ -109,7 +109,12 @@ func _process(delta: float) -> void:
 		if flicker_chance > 0.08:
 			var n := sin(_time * 47.0) * sin(_time * 19.3) + _rng.randf_range(-0.35, 0.35)
 			if n > (1.05 - flicker_chance * 0.9):
-				flashlight.light_energy = base_flashlight_energy * _rng.randf_range(0.05, 0.32)
+				# During the scare itself the light stutters but never blacks out,
+				# otherwise the face is lost in the dark at the worst moment.
+				# The stutter dims the beam but never drops it to black, so what the light
+				# is on stays readable.
+				var lo := 0.55 if jumpscare_punch > 0.05 else 0.42
+				flashlight.light_energy = base_flashlight_energy * _rng.randf_range(lo, maxf(lo + 0.05, 0.32))
 			else:
 				flashlight.light_energy = lerpf(flashlight.light_energy, base_flashlight_energy * (1.0 - 0.18 * dread_level), clampf(delta * 20.0, 0.0, 1.0))
 		else:

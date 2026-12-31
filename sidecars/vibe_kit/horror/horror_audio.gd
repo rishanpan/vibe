@@ -220,8 +220,26 @@ static func play_jumpscare_stinger(parent: Node) -> AudioStreamPlayer:
 		) * exp(-t * 1.45)
 		# 3. Distorted shriek noise transient
 		var shriek := rng.randf_range(-1.0, 1.0) * (0.65 * exp(-t * 7.5) + 0.25 * exp(-t * 1.8))
+		# 4. Torn vocal scream: a strained voice with a falling pitch, rough
+		# growl from the throat and a breathy rasp, so it sounds like something
+		# alive shrieking rather than a synth stab.
+		var scream := 0.0
+		if t > 0.04:
+			var st := t - 0.04
+			var f0 := lerpf(760.0, 330.0, clampf(st / 1.3, 0.0, 1.0)) * (1.0 + 0.035 * sin(TAU * 6.5 * st))
+			var ph := TAU * f0 * st
+			var voice := 0.0
+			for h in range(1, 9):
+				var fh := f0 * float(h)
+				# formants around 800, 1400 and 2600 Hz give it a throat
+				var form := exp(-pow((fh - 800.0) / 350.0, 2.0)) + 0.8 * exp(-pow((fh - 1450.0) / 400.0, 2.0)) + 0.6 * exp(-pow((fh - 2600.0) / 600.0, 2.0))
+				voice += sin(ph * float(h) + float(h) * 0.7) * form / float(h) * 0.9
+			var growl := 0.55 + 0.45 * sin(TAU * 38.0 * st + 2.0 * sin(TAU * 7.0 * st))
+			var rasp := rng.randf_range(-1.0, 1.0) * 0.35
+			var env := minf(st / 0.06, 1.0) * exp(-st * 1.1)
+			scream = (voice * growl + rasp) * env * 0.55
 		# Soft clip saturation for visceral punch
-		var mix := (slam + screech * 0.85 + shriek * 0.70) * 1.35
+		var mix := (slam + screech * 0.6 + shriek * 0.45 + scream) * 1.35
 		buf[i] = tanh(mix)
 	var p := AudioStreamPlayer.new()
 	p.name = "JumpscareStinger"

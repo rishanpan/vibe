@@ -44,7 +44,7 @@ var model_root: Node3D = null
 var _bones: Dictionary = {}
 var _rest_rot: Dictionary = {}
 var _rest_pos: Dictionary = {}
-var _eye_mat: BaseMaterial3D = null
+var _eye_mat: StandardMaterial3D = null
 var _skin_mat: BaseMaterial3D = null
 
 var _time: float = 0.0
@@ -144,46 +144,109 @@ func _find_rig_nodes(n: Node) -> void:
 		_find_rig_nodes(c)
 
 
+func _kit_file(rel: String) -> String:
+	var candidates := [
+		"res://vibe_kit/horror/" + rel,
+		"res://" + rel,
+		"/workspace/vibe-horror/sidecars/vibe_kit/horror/" + rel,
+		"/workspace/vibe/sidecars/vibe_kit/horror/" + rel,
+	]
+	for c in candidates:
+		var abs_p: String = ProjectSettings.globalize_path(c) if c.begins_with("res://") else c
+		if FileAccess.file_exists(abs_p):
+			return abs_p
+	return ""
+
+
+func _load_png(rel: String) -> Texture2D:
+	var p := _kit_file(rel)
+	if p.is_empty():
+		return null
+	var img := Image.load_from_file(p)
+	if img == null or img.is_empty():
+		return null
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
 func _enhance_materials() -> void:
 	if not body_mesh or not body_mesh.mesh:
 		return
 	var mesh := body_mesh.mesh
-	# Surface 0: Pale/dark wet skin with subsurface scattering & clearcoat wetness
+	# Surface 0: matte, dry, dead skin via triplanar detail shader (no UV seams, works in Compatibility)
 	if mesh.get_surface_count() > 0:
-		var m0 := mesh.surface_get_material(0)
-		var sm := StandardMaterial3D.new()
-		if m0 is StandardMaterial3D:
-			sm = m0.duplicate()
-		sm.vertex_color_use_as_albedo = true
-		sm.albedo_color = Color(0.72, 0.70, 0.66, 1.0)
-		sm.metallic = 0.0
-		sm.roughness = 0.72
-		sm.clearcoat_enabled = true
-		sm.clearcoat = 0.08
-		sm.clearcoat_roughness = 0.55
-		if RenderingServer.get_current_rendering_method() == "forward_plus":
-			sm.subsurf_scatter_enabled = true
-			sm.subsurf_scatter_strength = 0.38
-		sm.rim_enabled = true
-		sm.rim = 0.22
-		sm.rim_tint = 0.35
-		body_mesh.set_surface_override_material(0, sm)
-		_skin_mat = sm
+		var shader_path := _kit_file("shaders/dead_skin.gdshader")
+		if not shader_path.is_empty():
+			var sh := Shader.new()
+			sh.code = FileAccess.get_file_as_string(shader_path)
+			var sm := ShaderMaterial.new()
+			sm.shader = sh
+			var ta := _load_png("assets/skin_detail_albedo.png")
+			var tn := _load_png("assets/skin_detail_normal.png")
+			var tr := _load_png("assets/skin_detail_rough.png")
+			if ta: sm.set_shader_parameter("detail_albedo", ta)
+			if tn: sm.set_shader_parameter("detail_normal", tn)
+			if tr: sm.set_shader_parameter("detail_rough", tr)
+			body_mesh.set_surface_override_material(0, sm)
+		else:
+			var sm := StandardMaterial3D.new()
+			sm.vertex_color_use_as_albedo = true
+			sm.albedo_color = Color(0.62, 0.60, 0.58, 1.0)
+			sm.roughness = 0.82
+			sm.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+			body_mesh.set_surface_override_material(0, sm)
 
-	# Surface 1: Recessed eye glints (dim in pitch dark, catchlight when illuminated)
+	# Surface 1: dull, milky dead eyes; only the faintest glint when lit
 	if mesh.get_surface_count() > 1:
+		var eye_shader := _kit_file("shaders/dead_eye.gdshader")
+		if not eye_shader.is_empty():
+			var esh := Shader.new()
+			esh.code = FileAccess.get_file_as_string(eye_shader)
+			var esm := ShaderMaterial.new()
+			esm.shader = esh
+			body_mesh.set_surface_override_material(1, esm)
 		var em := StandardMaterial3D.new()
-		em.albedo_color = Color(0.05, 0.05, 0.06, 1.0)
-		em.metallic = 0.15
-		em.roughness = 0.04
-		em.clearcoat_enabled = true
-		em.clearcoat = 1.0
-		em.clearcoat_roughness = 0.02
+		em.albedo_color = Color(0.012, 0.010, 0.010, 1.0)
+		em.metallic = 0.0
+		em.roughness = 0.72
 		em.emission_enabled = true
-		em.emission = Color(0.76, 0.82, 0.88)
-		em.emission_energy_multiplier = 0.08
-		body_mesh.set_surface_override_material(1, em)
+		em.emission = Color(0.05, 0.05, 0.05)
+		em.emission_energy_multiplier = 0.0
+		if not (body_mesh.get_surface_override_material(1) is ShaderMaterial):
+			body_mesh.set_surface_override_material(1, em)
 		_eye_mat = em
+
+	# Surface 2: yellowed teeth
+	if mesh.get_surface_count() > 2:
+		var tm := StandardMaterial3D.new()
+		tm.albedo_color = Color(0.50, 0.45, 0.34, 1.0)
+		tm.roughness = 0.5
+		body_mesh.set_surface_override_material(2, tm)
+
+	# Surface 3: stringy dark hair
+	if mesh.get_surface_count() > 3:
+		var hm := StandardMaterial3D.new()
+		hm.albedo_color = Color(0.035, 0.030, 0.028, 1.0)
+		hm.roughness = 0.78
+		hm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		body_mesh.set_surface_override_material(3, hm)
+
+	# Surface 4: torn filthy cloth
+	if mesh.get_surface_count() > 4:
+		var cm := StandardMaterial3D.new()
+		cm.albedo_color = Color(0.13, 0.12, 0.105, 1.0)
+		cm.roughness = 0.94
+		cm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		body_mesh.set_surface_override_material(4, cm)
+
+	# Surface 5: black throat behind the screaming mouth
+	if mesh.get_surface_count() > 5:
+		var km := StandardMaterial3D.new()
+		km.albedo_color = Color(0.006, 0.002, 0.002, 1.0)
+		km.roughness = 1.0
+		km.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		km.cull_mode = BaseMaterial3D.CULL_DISABLED
+		body_mesh.set_surface_override_material(5, km)
 
 
 func _cache_bones() -> void:
@@ -420,14 +483,14 @@ func _update_eye_glint(delta: float) -> void:
 	if not _eye_mat:
 		return
 	var exp_lit := get_flashlight_exposure()
-	var target_e := 0.04 # Nearly invisible in darkness
+	var target_e := 0.0 # Dead eyes do not glow in the dark
 	if anim_state == AnimState.JUMPSCARE_LUNGE:
-		target_e = 1.65
+		target_e = 0.35
 	elif exp_lit > 0.05:
 		# Tapetum-lucidum-style cold pale glint ONLY when illuminated
-		target_e = clampf(0.15 + exp_lit * 1.45, 0.15, 1.55)
+		target_e = clampf(exp_lit * 0.22, 0.0, 0.28)
 	elif anim_state == AnimState.STALK_PEEK:
-		target_e = 0.22 # Faintest wet catchlight in doorway shadow
+		target_e = 0.03 # Faintest catchlight in doorway shadow
 	_eye_mat.emission_energy_multiplier = lerpf(_eye_mat.emission_energy_multiplier, target_e, clampf(delta * 10.0, 0.0, 1.0))
 
 
@@ -468,6 +531,11 @@ func _update_skeleton_pose(delta: float) -> void:
 		else:
 			_head_snap_target = Vector3(6.0, 0.0, _rng.randf_range(-18.0, 18.0))
 	_head_snap_cur = _head_snap_cur.lerp(_head_snap_target, clampf(delta * 18.0, 0.0, 1.0))
+	# Keep the face readable in the idle reveal: the jitter tilts the head, but
+	# never so far that the eyes and mouth roll away into shadow.
+	var snap := _head_snap_cur
+	if anim_state == AnimState.IDLE_TWITCH:
+		snap = snap * Vector3(0.5, 0.5, 0.35)
 
 	# Stuttered animation clock
 	if anim_state == AnimState.FROZEN_WATCHED:
@@ -491,11 +559,11 @@ func _update_skeleton_pose(delta: float) -> void:
 	match anim_state:
 		AnimState.IDLE_TWITCH:
 			_set_bone_offset("Hips", Vector3(0.0, -0.05 + breath * 0.015, 0.0))
-			_set_bone_euler("Hips", Vector3(6.0, sin(_time * 0.7) * 4.0, 0.0))
-			_set_bone_euler("Spine", Vector3(14.0 + breath * 3.0, 0.0, sin(_time * 1.1) * 4.0))
-			_set_bone_euler("Chest", Vector3(16.0 + breath * 2.5, 0.0, 0.0))
-			_set_bone_euler("Neck", Vector3(12.0, 0.0, _head_snap_cur.z * 0.35))
-			_set_bone_euler("Head", _head_snap_cur)
+			_set_bone_euler("Hips", Vector3(2.0, sin(_time * 0.7) * 4.0, 0.0))
+			_set_bone_euler("Spine", Vector3(4.0 + breath * 3.0, 0.0, sin(_time * 1.1) * 4.0))
+			_set_bone_euler("Chest", Vector3(4.0 + breath * 2.5, 0.0, 0.0))
+			_set_bone_euler("Neck", Vector3(0.0, 0.0, _head_snap_cur.z * 0.35))
+			_set_bone_euler("Head", Vector3(-8.0, 0.0, 0.0) + snap * Vector3(0.2, 0.5, 0.7))
 			_set_bone_euler("Jaw", Vector3(8.0 + absf(sin(_time * 6.5)) * 10.0, 0.0, 0.0))
 			# Long arms hanging forward, twitching asymmetrically
 			var tw_l := sin(_time * 13.0) * 3.5
@@ -515,11 +583,11 @@ func _update_skeleton_pose(delta: float) -> void:
 			# Leans upper body, neck and claw hand out from behind a doorframe/corner
 			var s := _peek_side
 			_set_bone_offset("Hips", Vector3(0.0, -0.14, 0.0))
-			_set_bone_euler("Hips", Vector3(8.0, -s * 14.0, s * 10.0))
-			_set_bone_euler("Spine", Vector3(14.0, s * 10.0, s * 22.0))
-			_set_bone_euler("Chest", Vector3(16.0, s * 12.0, s * 18.0))
-			_set_bone_euler("Neck", Vector3(8.0, s * 14.0, s * 16.0))
-			_set_bone_euler("Head", Vector3(6.0, -s * 10.0, s * 28.0 + sin(_time * 9.0) * 3.0))
+			_set_bone_euler("Hips", Vector3(3.0, -s * 14.0, s * 10.0))
+			_set_bone_euler("Spine", Vector3(3.0, s * 10.0, s * 22.0))
+			_set_bone_euler("Chest", Vector3(3.0, s * 12.0, s * 18.0))
+			_set_bone_euler("Neck", Vector3(0.0, s * 14.0, s * 10.0))
+			_set_bone_euler("Head", Vector3(-8.0, -s * 10.0, s * 30.0 + sin(_time * 9.0) * 3.0))
 			_set_bone_euler("Jaw", Vector3(16.0 + breath * 4.0, 0.0, 0.0))
 			# One hand gripping the doorframe edge
 			_set_bone_euler("UpperArm_L", Vector3(-52.0 if s > 0 else 18.0, 0.0, -28.0 if s > 0 else -10.0))
@@ -535,11 +603,11 @@ func _update_skeleton_pose(delta: float) -> void:
 			var stride := sin(t * 1.65)
 			var opp := -stride
 			_set_bone_offset("Hips", Vector3(0.0, -0.10 + absf(stride) * 0.05, 0.0))
-			_set_bone_euler("Hips", Vector3(12.0, stride * 12.0, stride * 6.0))
-			_set_bone_euler("Spine", Vector3(22.0, -stride * 10.0, sin(t * 0.9) * 8.0))
-			_set_bone_euler("Chest", Vector3(20.0, -stride * 8.0, 0.0))
-			_set_bone_euler("Neck", Vector3(10.0, 0.0, _head_snap_cur.z * 0.4))
-			_set_bone_euler("Head", _head_snap_cur)
+			_set_bone_euler("Hips", Vector3(6.0, stride * 12.0, stride * 6.0))
+			_set_bone_euler("Spine", Vector3(8.0, -stride * 10.0, sin(t * 0.9) * 8.0))
+			_set_bone_euler("Chest", Vector3(6.0, -stride * 8.0, 0.0))
+			_set_bone_euler("Neck", Vector3(0.0, 0.0, _head_snap_cur.z * 0.4))
+			_set_bone_euler("Head", Vector3(-8.0, 0.0, 0.0) + snap * Vector3(0.2, 0.5, 0.7))
 			_set_bone_euler("Jaw", Vector3(18.0 + absf(stride) * 10.0, 0.0, 0.0))
 			_set_bone_euler("Thigh_L", Vector3(stride * 34.0 - 10.0, 0.0, 3.0))
 			_set_bone_euler("Shin_L", Vector3(maxf(0.0, -stride * 42.0) + 12.0, 0.0, 0.0))
@@ -558,8 +626,8 @@ func _update_skeleton_pose(delta: float) -> void:
 			_set_bone_euler("Hips", Vector3(72.0 + g * 8.0, 0.0, g2 * 6.0))
 			_set_bone_euler("Spine", Vector3(14.0 - g * 10.0, 0.0, 0.0))
 			_set_bone_euler("Chest", Vector3(-12.0, 0.0, 0.0))
-			_set_bone_euler("Neck", Vector3(-48.0, 0.0, 0.0))
-			_set_bone_euler("Head", Vector3(-28.0, sin(_time * 16.0) * 8.0, sin(_time * 11.0) * 16.0))
+			_set_bone_euler("Neck", Vector3(0.0, 0.0, 0.0))
+			_set_bone_euler("Head", Vector3(-12.0, sin(_time * 16.0) * 8.0, sin(_time * 11.0) * 16.0))
 			_set_bone_euler("Jaw", Vector3(44.0 + absf(g) * 10.0, 0.0, 0.0))
 			# Arms reaching far forward like front legs
 			_set_bone_euler("UpperArm_L", Vector3(-88.0 + g * 38.0, 0.0, -18.0))
@@ -576,18 +644,18 @@ func _update_skeleton_pose(delta: float) -> void:
 			# Clinging upside-down on ceiling or splayed on a wall
 			if model_root:
 				if _wall_normal.y < -0.5:
-					# Ceiling cling: back pressed against ceiling underside, limbs & head hanging below rafters
-					model_root.basis = Basis.from_euler(Vector3(PI * 0.52, 0.0, 0.0))
-					model_root.position = Vector3(0.0, -0.32, 0.0)
+					# Ceiling cling: body turned belly-up under the slab, head craned down toward the player
+					model_root.basis = Basis.from_euler(Vector3(-PI * 0.5, 0.0, 0.0))
+					model_root.position = Vector3(0.0, -0.30, 0.0)
 				else:
 					model_root.basis = Basis.from_euler(Vector3(-PI * 0.45, 0.0, 0.0))
 					model_root.position = Vector3(0.0, 0.25, 0.0)
 			var c := sin(t * 2.1)
-			_set_bone_offset("Hips", Vector3(0.0, -0.55, 0.0))
-			_set_bone_euler("Hips", Vector3(55.0, 0.0, c * 8.0))
-			_set_bone_euler("Spine", Vector3(12.0, c * 10.0, 0.0))
-			_set_bone_euler("Neck", Vector3(-42.0, 0.0, 0.0))
-			_set_bone_euler("Head", Vector3(-35.0, sin(_time * 8.0) * 14.0, _head_snap_cur.z * 0.6))
+			_set_bone_offset("Hips", Vector3(0.0, -0.10, 0.0))
+			_set_bone_euler("Hips", Vector3(4.0, 0.0, c * 6.0))
+			_set_bone_euler("Spine", Vector3(-6.0, c * 8.0, 0.0))
+			_set_bone_euler("Neck", Vector3(0.0, 0.0, 0.0))
+			_set_bone_euler("Head", Vector3(-14.0, sin(_time * 8.0) * 10.0, 18.0 + _head_snap_cur.z * 0.4))
 			_set_bone_euler("Jaw", Vector3(32.0, 0.0, 0.0))
 			_set_bone_euler("UpperArm_L", Vector3(-75.0 + c * 32.0, 0.0, -42.0))
 			_set_bone_euler("Forearm_L", Vector3(-35.0, 0.0, 18.0))
@@ -606,15 +674,16 @@ func _update_skeleton_pose(delta: float) -> void:
 			_set_bone_euler("Hips", Vector3(4.0, vib * 2.0, 0.0))
 			_set_bone_euler("Spine", Vector3(6.0, 0.0, vib2 * 2.0))
 			_set_bone_euler("Chest", Vector3(4.0, 0.0, 0.0))
-			_set_bone_euler("Neck", Vector3(-10.0, vib * 3.0, vib2 * 4.0))
-			_set_bone_euler("Head", Vector3(-10.0 + vib * 2.5, vib2 * 3.5, vib * 8.0))
+			_set_bone_euler("Neck", Vector3(0.0, vib * 3.0, vib2 * 4.0))
+			_set_bone_euler("Head", Vector3(-6.0 + vib * 2.5, vib2 * 3.5, 14.0 + vib * 4.0))
 			_set_bone_euler("Jaw", Vector3(58.0 + absf(vib) * 8.0, 0.0, 0.0))
 			# Arms flared out & reaching forward toward camera
-			_set_bone_euler("UpperArm_L", Vector3(-72.0 + vib * 4.0, 26.0, -32.0))
-			_set_bone_euler("Forearm_L", Vector3(-24.0, 0.0, 16.0))
-			_set_bone_euler("Hand_L", Vector3(22.0, 0.0, 0.0))
-			_set_bone_euler("UpperArm_R", Vector3(-72.0 - vib * 4.0, -26.0, 32.0))
-			_set_bone_euler("Forearm_R", Vector3(-24.0, 0.0, -16.0))
+			# Arms come up beside the head and reach past the lens, claws spread
+			_set_bone_euler("UpperArm_L", Vector3(-96.0 + vib * 4.0, 34.0, -14.0))
+			_set_bone_euler("Forearm_L", Vector3(-58.0, 0.0, 22.0))
+			_set_bone_euler("Hand_L", Vector3(34.0, 0.0, 0.0))
+			_set_bone_euler("UpperArm_R", Vector3(-96.0 - vib * 4.0, -34.0, 14.0))
+			_set_bone_euler("Forearm_R", Vector3(-58.0, 0.0, -22.0))
 			_set_bone_euler("Hand_R", Vector3(22.0, 0.0, 0.0))
 			_set_bone_euler("Thigh_L", Vector3(-22.0, 0.0, 6.0))
 			_set_bone_euler("Shin_L", Vector3(32.0, 0.0, 0.0))

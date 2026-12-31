@@ -396,3 +396,7 @@ $RECYCLE.BIN/
 *.msp
 *.lnk
 *.generated.props
+
+# Local-only Megascans (Fab Standard License): never commit
+sidecars/vibe_kit/horror/assets/megascans_local/
+/megascans/
