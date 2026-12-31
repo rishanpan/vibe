@@ -19,3 +19,10 @@
 - castle_01 foreground: extra dense grass carpet + meadow_grass_3d clumps on the near hillside, grass_tint set as a Color (sRGB-correct) and shifted greener.
 - First re-capture of castle_02 overshot: crowns went saturated lime and the river too dark/blue. Softened the grade and lifted the river depth colour.
 - Note: sidecars/forgen/engine/* is imported by the tracked sidecars/forgen/server.mjs and was shipped inside the 0.1.8 release zips, so it belongs in the repo.
+
+## Screenshots and builds
+- Screenshots (1920x1080 Vulkan Forward+ on llvmpipe):
+  - `docs/0.1.9/beach.png`
+  - `docs/0.1.9/castle_01.png`, `docs/0.1.9/castle_02.png`
+  - `docs/0.1.9/city_driving_01.png`, `docs/0.1.9/city_driving_02.png`
+- Builds: Compiled `Vibe 0.1.9-dev` for Linux (`Vibe-0.1.9-dev-linux.zip`) and Windows (`Vibe-0.1.9-dev-windows.zip`). Both include the new tree assets and their Poly Haven credit in `THIRD_PARTY_ASSETS/NOTICE`.
