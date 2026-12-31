@@ -17,6 +17,8 @@ signal stalk_started(cover_kind: String, world_pos: Vector3)
 signal fakeout_triggered(kind: String)
 signal jumpscare_triggered(world_pos: Vector3)
 signal player_caught()
+signal mist_behavior_changed(behavior_name: String)
+signal silence_cue_started(duration: float)
 
 enum Phase {
 	CALM,
@@ -25,12 +27,32 @@ enum Phase {
 	RELIEF,
 }
 
+enum MistBehavior {
+	CIRCLE_OUTSIDE,
+	APPROACH_UNSEEN,
+	FREEZE_OBSERVED,
+	RETREAT_LIT,
+	PRE_MOVE_SILENCE,
+	RARE_LUNGE,
+}
+
 @export var aggression: float = 0.72
 @export var jumpscare_cooldown: float = 22.0
 @export var fakeout_cooldown: float = 9.0
 @export var relief_duration: float = 12.0
 @export var presence_radius: float = 16.0
 @export var retreat_on_flashlight: bool = true
+@export var presence_mode: String = "standard" # "standard" | "hidden_in_fog"
+@export var visibility_range: float = 11.5
+@export var min_keepout_distance: float = 6.5
+
+var mist_behavior: MistBehavior = MistBehavior.CIRCLE_OUTSIDE
+var _wind_player: AudioStreamPlayer = null
+var _silence_timer: float = 0.0
+var _circle_angle: float = 0.8
+var _circle_dir: float = 1.0
+var _mist_step_timer: float = 1.1
+var _twig_timer: float = 5.5
 
 var phase: Phase = Phase.CALM
 var tension: float = 0.12
@@ -110,6 +132,19 @@ func configure(cfg: Dictionary) -> void:
 		presence_radius = maxf(5.0, float(cfg["presence_radius"]))
 	if cfg.has("retreat_on_flashlight"):
 		retreat_on_flashlight = bool(cfg["retreat_on_flashlight"])
+	if cfg.has("presence"):
+		presence_mode = String(cfg["presence"])
+	if cfg.has("visibility_range"):
+		visibility_range = clampf(float(cfg["visibility_range"]), 6.0, 24.0)
+	if cfg.has("min_keepout_distance"):
+		min_keepout_distance = clampf(float(cfg["min_keepout_distance"]), 3.5, 14.0)
+	if presence_mode == "hidden_in_fog":
+		if _wind_player == null and is_inside_tree():
+			_wind_player = VibeHorrorAudio.create_forest_wind_player(self)
+		if creature and is_instance_valid(creature):
+			creature.presence_mode = "hidden_in_fog"
+			creature.visibility_radius = visibility_range
+			creature.apply_presence_style()
 	if cfg.has("freeze_when_watched") and creature:
 		creature.freeze_when_watched = bool(cfg["freeze_when_watched"])
 
@@ -191,6 +226,20 @@ func _process(delta: float) -> void:
 		if _heartbeat_timer <= 0.0:
 			_heartbeat_timer = lerpf(1.05, 0.40, dread)
 			VibeHorrorAudio.play_heartbeat(self, dread)
+
+	# Pre-move dead silence ducking (pure mist-horror tension cue)
+	if _silence_timer > 0.0:
+		_silence_timer -= delta
+		if _drone_player and is_instance_valid(_drone_player):
+			_drone_player.volume_db = lerpf(_drone_player.volume_db, -42.0, clampf(delta * 8.0, 0.0, 1.0))
+		if _wind_player and is_instance_valid(_wind_player):
+			_wind_player.volume_db = lerpf(_wind_player.volume_db, -40.0, clampf(delta * 8.0, 0.0, 1.0))
+	elif _wind_player and is_instance_valid(_wind_player):
+		_wind_player.volume_db = lerpf(_wind_player.volume_db, lerpf(-13.0, -19.0, dread), clampf(delta * 3.0, 0.0, 1.0))
+
+	if presence_mode == "hidden_in_fog":
+		_process_mist_stalking(delta, dist, dread, hidden)
+		return
 
 	# CORE INVARIANT: never idle out in the open in the player's flashlight during CALM / BUILD_UP!
 	if retreat_on_flashlight and phase in [Phase.CALM, Phase.BUILD_UP]:
@@ -369,3 +418,111 @@ func _enter_relief_after_scare() -> void:
 	_set_phase(Phase.RELIEF)
 	tension = minf(tension, 0.35)
 	_retreat_to_cover()
+
+
+func get_mist_behavior_name() -> String:
+	match mist_behavior:
+		MistBehavior.CIRCLE_OUTSIDE: return "CIRCLE_OUTSIDE"
+		MistBehavior.APPROACH_UNSEEN: return "APPROACH_UNSEEN"
+		MistBehavior.FREEZE_OBSERVED: return "FREEZE_OBSERVED"
+		MistBehavior.RETREAT_LIT: return "RETREAT_LIT"
+		MistBehavior.PRE_MOVE_SILENCE: return "PRE_MOVE_SILENCE"
+		MistBehavior.RARE_LUNGE: return "RARE_LUNGE"
+	return "CIRCLE_OUTSIDE"
+
+
+func _set_mist_behavior(new_b: MistBehavior) -> void:
+	if mist_behavior == new_b:
+		return
+	mist_behavior = new_b
+	emit_signal("mist_behavior_changed", get_mist_behavior_name())
+
+
+func trigger_silence_cue(duration: float = 1.8) -> void:
+	_silence_timer = maxf(_silence_timer, duration)
+	_set_mist_behavior(MistBehavior.PRE_MOVE_SILENCE)
+	emit_signal("silence_cue_started", duration)
+
+
+func _process_mist_stalking(delta: float, dist: float, dread: float, hidden: bool) -> void:
+	var watched := creature.is_watched_by_player(46.0)
+	var fl_lit := creature.get_flashlight_exposure()
+
+	# 1. Never stand lit or let the player walk right up to it — melt back into the fog!
+	if (retreat_on_flashlight and fl_lit > 0.28) or (dist < min_keepout_distance and mist_behavior != MistBehavior.RARE_LUNGE):
+		if mist_behavior != MistBehavior.RETREAT_LIT:
+			_set_mist_behavior(MistBehavior.RETREAT_LIT)
+			var away := (creature.global_position - player.global_position)
+			away.y = 0.0
+			if away.length() < 0.1:
+				away = -player.global_transform.basis.z
+			away = away.normalized()
+			var side := away.cross(Vector3.UP).normalized() * _circle_dir
+			var retreat_pt := player.global_position + (away * 0.85 + side * 0.55).normalized() * (visibility_range + 4.8)
+			creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_RETREAT)
+			creature.set_move_goal(retreat_pt)
+			_circle_dir = -_circle_dir
+		return
+
+	if mist_behavior == MistBehavior.RETREAT_LIT:
+		if dist >= visibility_range + 2.2:
+			_set_mist_behavior(MistBehavior.CIRCLE_OUTSIDE)
+			creature.clear_move_goal()
+			creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_LURK)
+		return
+
+	# 2. Freeze dead still when glanced at from the edge of visibility
+	if watched and dist <= visibility_range + 2.8 and mist_behavior != MistBehavior.RARE_LUNGE:
+		_set_mist_behavior(MistBehavior.FREEZE_OBSERVED)
+		creature.clear_move_goal()
+		creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_LURK)
+		creature.face_toward(player.global_position, 4.0, delta)
+		return
+
+	# 3. Rare split-second shadowed lunge only at peak dread
+	if tension >= 0.92 and _jumpscare_cd_timer <= 0.0 and not hidden and dist <= visibility_range + 2.0:
+		_set_mist_behavior(MistBehavior.RARE_LUNGE)
+		_jumpscare_cd_timer = jumpscare_cooldown
+		_jumpscare_active_timer = 0.85
+		_set_phase(Phase.PEAK)
+		creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_SPLIT_REVEAL)
+		creature.face_toward(player.global_position, 20.0, delta)
+		VibeHorrorAudio.play_fog_reveal_stinger(self)
+		if presence_fx:
+			presence_fx.trigger_jumpscare_punch(0.65, 0.85)
+			presence_fx.trigger_flashlight_flicker(1.1)
+		emit_signal("jumpscare_triggered", creature.global_position)
+		return
+
+	# 4. Approach when player isn't looking; otherwise circle unseen outside visibility_range
+	var target_r := visibility_range + 3.2
+	if not watched and tension >= 0.45:
+		_set_mist_behavior(MistBehavior.APPROACH_UNSEEN)
+		target_r = maxf(min_keepout_distance + 1.8, visibility_range - 1.2)
+	else:
+		_set_mist_behavior(MistBehavior.CIRCLE_OUTSIDE)
+
+	# Pre-move silence cue occasionally before shifting flanking angle
+	_twig_timer -= delta
+	if _twig_timer <= 0.0:
+		_twig_timer = _rng.randf_range(5.0, 9.5)
+		if _rng.randf() < 0.45:
+			trigger_silence_cue(_rng.randf_range(1.4, 2.1))
+		else:
+			var back_dir := player.global_transform.basis.z.normalized()
+			var flank := player.global_transform.basis.x.normalized() * _rng.randf_range(-1.0, 1.0)
+			var snap_pos := player.global_position + (back_dir * 0.8 + flank * 0.6).normalized() * _rng.randf_range(5.5, 9.5)
+			VibeHorrorAudio.play_twig_snap_3d(self, snap_pos, _rng.randf_range(0.85, 1.2))
+			emit_signal("fakeout_triggered", "twig_snap_behind")
+
+	# Advance circling orbit outside visibility
+	_circle_angle += delta * _circle_dir * (0.28 if mist_behavior == MistBehavior.CIRCLE_OUTSIDE else 0.16)
+	var orbit_pos := player.global_position + Vector3(cos(_circle_angle) * target_r, 0.0, sin(_circle_angle) * target_r)
+	creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_CROSSING)
+	creature.set_move_goal(orbit_pos)
+
+	# Extra heavy off-screen footstep cues while circling in the fog
+	_mist_step_timer -= delta
+	if _mist_step_timer <= 0.0:
+		_mist_step_timer = _rng.randf_range(0.75, 1.45)
+		VibeHorrorAudio.play_forest_footstep_3d(self, creature.global_position, _rng.randf_range(0.85, 1.25), "leaves")

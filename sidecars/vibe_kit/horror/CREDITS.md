@@ -1,9 +1,13 @@
-# Vibe Horror Kit — Third-Party Assets & Licenses
+# Vibe Horror Kit — Third-Party Asset Credits
 
-All assets bundled with the Vibe Horror Kit are verified **CC0 1.0 Universal (Public Domain)** or procedurally generated in-engine at runtime with zero restrictive licensing.
+All bundled and referenced assets in the Vibe Horror Kit are CC0 (Public Domain):
 
-| Asset | Source | License | Notes |
-|---|---|---|---|
-| `assets/stalker_creature.glb` (deformed anatomical humanoid mesh & 20-bone rig) | Derived from MakeHuman Base Mesh (`base.obj`, https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj) | **CC0 1.0 Universal** (released CC0 Sept 2020; verified in MakeHuman `LICENSE.md` §C) | Parametrically sculpted into an emaciated, elongated-limb 2.42m humanoid with procedural wet-skin textures and a 20-bone glTF 2.0 skeleton by `tools/build_stalker_glb.py`. |
-| Horror audio suite (`horror_audio.gd`: proximity breathing, throat clicks, wet footsteps, sub-bass drone, heartbeat, door creak, whisper, jumpscare stinger) | Procedurally synthesized in GDScript (`AudioStreamWAV` / `AudioEffectReverb`) | **MIT / Public Domain** (original Vibe engine runtime code) | Self-contained, zero external dependencies, freely redistributable in exported Vibe games. |
-| Screen-space presence & jumpscare shader (`shaders/horror_presence.gdshader`) | Original Vibe Horror Kit shader | **MIT** (Vibe engine license) | Vignette, film grain, electromagnetic scan noise, chromatic aberration, radial blur, and hiding peek-slit mask. |
+1. **Hollow Stalker Base Mesh & Rig**
+   - Base human anatomy derived from MakeHuman Community (CC0 1.0 Universal), sculpted and rigged procedurally into the gaunt Hollow Stalker mesh.
+
+2. **Mist Forest Environment & PBR Surfaces**
+   - Forest floor PBR textures (`forest_floor`, `brown_mud_leaves_01`, `gravel_ground_01`) and 3D forest/ruin props (`dead_tree_trunk`, `boulder_01`, `tree_stump_01`, `dry_branches_medium_01`, `fern_02`, `large_iron_gate`): **Poly Haven** (https://polyhaven.com), CC0 1.0 Universal.
+   - Indoor facility PBR surfaces (concrete, metal, rust): **ambientCG** (https://ambientcg.com), CC0 1.0 Universal.
+
+3. **Audio**
+   - All 3D horror audio (sub-bass dread drone, nocturnal forest wind, heavy irregular leaf/gravel footsteps, twig snaps, ragged creature breathing, heartbeat, whispers, creaks, and reveal stingers) is synthesized procedurally in `horror_audio.gd` (CC0 / MIT).

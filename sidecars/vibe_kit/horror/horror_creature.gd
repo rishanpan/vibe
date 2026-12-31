@@ -9,6 +9,7 @@ signal player_spotted(player: Node3D)
 signal noise_heard(world_pos: Vector3, loudness: float)
 signal state_changed(old_state: int, new_state: int)
 signal caught_player(player: Node3D)
+signal footstep_landed(world_pos: Vector3, weight: float)
 
 enum AnimState {
 	IDLE_TWITCH,
@@ -19,6 +20,11 @@ enum AnimState {
 	FROZEN_WATCHED,
 	JUMPSCARE_LUNGE,
 	RECOIL_RETREAT,
+	FOG_LURK,
+	FOG_PEEK_TREE,
+	FOG_CROSSING,
+	FOG_RETREAT,
+	FOG_SPLIT_REVEAL,
 }
 
 @export var model_path: String = ""
@@ -31,6 +37,17 @@ enum AnimState {
 @export var freeze_when_watched: bool = false
 @export var stutter_movement: bool = true
 @export var catch_distance: float = 1.65
+@export var presence_mode: String = "standard" # "standard" | "hidden_in_fog"
+@export var visibility_radius: float = 11.0
+@export var eye_glint_intensity: float = 1.65
+@export var silhouette_darkness: float = 0.16
+@export var fog_retreat_speed: float = 4.6
+@export var footstep_surface: String = "leaves"
+
+var _eye_shader_mat: ShaderMaterial = null
+var _skin_shader_mat: ShaderMaterial = null
+var force_eye_glint: float = -1.0 # >= 0 overrides dynamic tapetum_glow for staging/cinematics
+var _cur_eye_glow: float = 0.12
 
 var anim_state: AnimState = AnimState.IDLE_TWITCH
 var target_player: Node3D = null
@@ -88,6 +105,7 @@ func _ready() -> void:
 	add_child(_nav_agent)
 
 	_load_creature_model()
+	apply_presence_style()
 	_setup_proximity_audio()
 
 
@@ -187,6 +205,7 @@ func _enhance_materials() -> void:
 			if ta: sm.set_shader_parameter("detail_albedo", ta)
 			if tn: sm.set_shader_parameter("detail_normal", tn)
 			if tr: sm.set_shader_parameter("detail_rough", tr)
+			_skin_shader_mat = sm
 			body_mesh.set_surface_override_material(0, sm)
 		else:
 			var sm := StandardMaterial3D.new()
@@ -204,6 +223,7 @@ func _enhance_materials() -> void:
 			esh.code = FileAccess.get_file_as_string(eye_shader)
 			var esm := ShaderMaterial.new()
 			esm.shader = esh
+			_eye_shader_mat = esm
 			body_mesh.set_surface_override_material(1, esm)
 		var em := StandardMaterial3D.new()
 		em.albedo_color = Color(0.012, 0.010, 0.010, 1.0)
@@ -247,6 +267,32 @@ func _enhance_materials() -> void:
 		km.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 		km.cull_mode = BaseMaterial3D.CULL_DISABLED
 		body_mesh.set_surface_override_material(5, km)
+
+
+func apply_presence_style() -> void:
+	if presence_mode == "hidden_in_fog":
+		# Tall, dark, ominous silhouette in dense mist; never stands cleanly lit
+		if model_root:
+			model_root.scale = Vector3(1.14, 1.18, 1.14)
+		if _skin_shader_mat:
+			var d := clampf(silhouette_darkness, 0.06, 0.55)
+			_skin_shader_mat.set_shader_parameter("skin_tint", Color(d * 0.92, d * 0.95, d * 1.02, 1.0))
+			_skin_shader_mat.set_shader_parameter("roughness_base", 0.92)
+			_skin_shader_mat.set_shader_parameter("specular_level", 0.12)
+			_skin_shader_mat.set_shader_parameter("sss_strength", 0.08)
+			_skin_shader_mat.set_shader_parameter("rim_strength", 0.05)
+		if _eye_shader_mat:
+			_eye_shader_mat.set_shader_parameter("glint_color", Color(0.96, 0.92, 0.68, 1.0))
+			_eye_shader_mat.set_shader_parameter("tapetum_glow", 0.12)
+	else:
+		if model_root:
+			model_root.scale = Vector3.ONE
+		if _skin_shader_mat:
+			_skin_shader_mat.set_shader_parameter("skin_tint", Color(0.56, 0.535, 0.50, 1.0))
+			_skin_shader_mat.set_shader_parameter("roughness_base", 0.80)
+			_skin_shader_mat.set_shader_parameter("specular_level", 0.28)
+			_skin_shader_mat.set_shader_parameter("sss_strength", 0.55)
+			_skin_shader_mat.set_shader_parameter("rim_strength", 0.10)
 
 
 func _cache_bones() -> void:
@@ -426,7 +472,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	# Movement along goal when active
-	if _has_move_goal and anim_state in [AnimState.WALK_STUTTER, AnimState.SPRINT_ALL_FOURS, AnimState.RECOIL_RETREAT]:
+	if _has_move_goal and anim_state in [AnimState.WALK_STUTTER, AnimState.SPRINT_ALL_FOURS, AnimState.RECOIL_RETREAT, AnimState.FOG_CROSSING, AnimState.FOG_RETREAT]:
 		var next_pt := _move_goal
 		if _nav_agent and not _nav_agent.is_navigation_finished():
 			var np := _nav_agent.get_next_path_position()
@@ -443,6 +489,10 @@ func _physics_process(delta: float) -> void:
 				spd = sprint_speed
 			elif anim_state == AnimState.RECOIL_RETREAT:
 				spd = sprint_speed * 0.92
+			elif anim_state == AnimState.FOG_RETREAT:
+				spd = fog_retreat_speed
+			elif anim_state == AnimState.FOG_CROSSING:
+				spd = walk_speed * 0.92
 			elif stutter_movement:
 				# Stop-motion lurching stutter cadence
 				var pulse := sin(_time * 7.5)
@@ -457,11 +507,18 @@ func _physics_process(delta: float) -> void:
 			face_toward(global_position + dir, 9.0, delta)
 			move_and_slide()
 
-			# Wet footsteps
-			_step_timer -= delta * (1.8 if anim_state == AnimState.SPRINT_ALL_FOURS else 1.0)
+			# Heavy, irregular 3D-positional footsteps
+			var step_rate := 1.8 if anim_state == AnimState.SPRINT_ALL_FOURS else (1.25 if anim_state == AnimState.FOG_RETREAT else 0.92)
+			_step_timer -= delta * step_rate
 			if _step_timer <= 0.0:
-				_step_timer = 0.58
-				VibeHorrorAudio.play_wet_step_3d(get_parent(), global_position, -5.0)
+				# Irregular unsettling stride cadence in mist mode
+				_step_timer = _rng.randf_range(0.52, 0.86) if presence_mode == "hidden_in_fog" else 0.58
+				var wt := _rng.randf_range(0.85, 1.25)
+				emit_signal("footstep_landed", global_position, wt)
+				if presence_mode == "hidden_in_fog":
+					VibeHorrorAudio.play_forest_footstep_3d(get_parent(), global_position, wt, footstep_surface)
+				else:
+					VibeHorrorAudio.play_wet_step_3d(get_parent(), global_position, -5.0)
 	elif anim_state == AnimState.WALL_CRAWL:
 		# Crawl along surface
 		pass
@@ -480,18 +537,32 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_eye_glint(delta: float) -> void:
-	if not _eye_mat:
-		return
 	var exp_lit := get_flashlight_exposure()
-	var target_e := 0.0 # Dead eyes do not glow in the dark
-	if anim_state == AnimState.JUMPSCARE_LUNGE:
-		target_e = 0.35
-	elif exp_lit > 0.05:
-		# Tapetum-lucidum-style cold pale glint ONLY when illuminated
-		target_e = clampf(exp_lit * 0.22, 0.0, 0.28)
-	elif anim_state == AnimState.STALK_PEEK:
-		target_e = 0.03 # Faintest catchlight in doorway shadow
-	_eye_mat.emission_energy_multiplier = lerpf(_eye_mat.emission_energy_multiplier, target_e, clampf(delta * 10.0, 0.0, 1.0))
+	var target_glow := 0.08
+	if force_eye_glint >= 0.0:
+		target_glow = force_eye_glint
+	elif presence_mode == "hidden_in_fog":
+		# Faint eerie reflective pinpoints when the flashlight sweeps toward the creature in the fog
+		if anim_state == AnimState.FOG_SPLIT_REVEAL:
+			target_glow = 2.6 * eye_glint_intensity
+		elif exp_lit > 0.02:
+			target_glow = clampf(0.35 + exp_lit * 2.8 * eye_glint_intensity, 0.25, 4.5)
+		elif anim_state in [AnimState.FOG_LURK, AnimState.FOG_PEEK_TREE]:
+			target_glow = 0.55 * eye_glint_intensity
+		else:
+			target_glow = 0.10
+	else:
+		if anim_state == AnimState.JUMPSCARE_LUNGE:
+			target_glow = 0.65
+		elif exp_lit > 0.05:
+			target_glow = clampf(exp_lit * 0.45, 0.0, 0.55)
+		elif anim_state == AnimState.STALK_PEEK:
+			target_glow = 0.18
+	_cur_eye_glow = lerpf(_cur_eye_glow, target_glow, clampf(delta * 10.0, 0.0, 1.0))
+	if _eye_shader_mat:
+		_eye_shader_mat.set_shader_parameter("tapetum_glow", _cur_eye_glow)
+	if _eye_mat:
+		_eye_mat.emission_energy_multiplier = lerpf(_eye_mat.emission_energy_multiplier, clampf(target_glow * 0.45, 0.0, 1.5), clampf(delta * 10.0, 0.0, 1.0))
 
 
 func _set_bone_euler(bone_name: String, euler_deg: Vector3) -> void:
@@ -620,7 +691,7 @@ func _update_skeleton_pose(delta: float) -> void:
 
 	# Reset model_root transform unless wall crawling
 	if model_root and anim_state != AnimState.WALL_CRAWL:
-		model_root.basis = model_root.basis.slerp(Basis.IDENTITY, clampf(delta * 8.0, 0.0, 1.0))
+		model_root.quaternion = model_root.quaternion.slerp(Quaternion.IDENTITY, clampf(delta * 8.0, 0.0, 1.0))
 		model_root.position = model_root.position.lerp(Vector3.ZERO, clampf(delta * 8.0, 0.0, 1.0))
 
 	# Spasmodic head-tilt jitter timer
@@ -795,6 +866,113 @@ func _update_skeleton_pose(delta: float) -> void:
 			_set_bone_euler("Thigh_R", Vector3(-16.0, 0.0, -6.0))
 			_set_bone_euler("Shin_R", Vector3(26.0, 0.0, 0.0))
 
+		AnimState.FOG_LURK:
+			# Tall, wrong silhouette standing eerily still at the edge of the mist; head cocked, arms too long
+			_set_bone_offset("Hips", Vector3(0.0, 0.04 + breath * 0.012, 0.0))
+			_set_bone_euler("Hips", Vector3(3.0, sin(_time * 0.45) * 3.0, 2.0))
+			_set_bone_euler("Spine", Vector3(7.0 + breath * 2.0, 0.0, -4.0))
+			_set_bone_euler("Chest", Vector3(8.0, 0.0, -3.0))
+			_set_bone_euler("Neck", Vector3(6.0, 0.0, 6.0))
+			_set_bone_euler("Head", Vector3(-4.0, 0.0, 9.0 + sin(_time * 0.9) * 2.5))
+			_set_bone_euler("Jaw", Vector3(14.0 + breath * 4.0, 0.0, 0.0) * jaw_scale)
+			# Long distorted arms hanging unnaturally low and slightly forward
+			_set_bone_euler("UpperArm_L", Vector3(14.0, 0.0, -18.0 + sin(_time * 1.1) * 2.0))
+			_set_bone_euler("Forearm_L", Vector3(16.0, 0.0, 6.0))
+			_set_bone_euler("Hand_L", Vector3(14.0, 0.0, 0.0))
+			_set_bone_euler("UpperArm_R", Vector3(20.0, 0.0, 16.0 + cos(_time * 0.9) * 2.0))
+			_set_bone_euler("Forearm_R", Vector3(22.0, 0.0, -8.0))
+			_set_bone_euler("Hand_R", Vector3(18.0, 0.0, 0.0))
+			_set_bone_euler("Thigh_L", Vector3(-4.0, 0.0, 2.0))
+			_set_bone_euler("Shin_L", Vector3(8.0, 0.0, 0.0))
+			_set_bone_euler("Thigh_R", Vector3(-6.0, 0.0, -2.0))
+			_set_bone_euler("Shin_R", Vector3(10.0, 0.0, 0.0))
+
+		AnimState.FOG_PEEK_TREE:
+			# Body mostly concealed behind a tree trunk; one long clawed hand grips the bark while the head leans out
+			var s := _peek_side
+			_set_bone_offset("Hips", Vector3(-s * 0.16, -0.06, 0.0))
+			_set_bone_euler("Hips", Vector3(4.0, -s * 18.0, s * 10.0))
+			_set_bone_euler("Spine", Vector3(6.0, s * 12.0, s * 24.0))
+			_set_bone_euler("Chest", Vector3(6.0, s * 14.0, s * 20.0))
+			_set_bone_euler("Neck", Vector3(4.0, s * 12.0, s * 14.0))
+			_set_bone_euler("Head", Vector3(-6.0, -s * 14.0, s * 26.0 + sin(_time * 1.4) * 3.0))
+			_set_bone_euler("Jaw", Vector3(10.0, 0.0, 0.0) * jaw_scale)
+			if s > 0.0:
+				# Right arm reaches around trunk to grip bark
+				_set_bone_euler("UpperArm_R", Vector3(62.0, -22.0, 28.0))
+				_set_bone_euler("Forearm_R", Vector3(38.0, 0.0, -18.0))
+				_set_bone_euler("Hand_R", Vector3(24.0, 0.0, -12.0))
+				_set_bone_euler("UpperArm_L", Vector3(12.0, 0.0, -14.0))
+				_set_bone_euler("Forearm_L", Vector3(18.0, 0.0, 6.0))
+			else:
+				_set_bone_euler("UpperArm_L", Vector3(62.0, 22.0, -28.0))
+				_set_bone_euler("Forearm_L", Vector3(38.0, 0.0, 18.0))
+				_set_bone_euler("Hand_L", Vector3(24.0, 0.0, 12.0))
+				_set_bone_euler("UpperArm_R", Vector3(12.0, 0.0, 14.0))
+				_set_bone_euler("Forearm_R", Vector3(18.0, 0.0, -6.0))
+			_set_bone_euler("Thigh_L", Vector3(-12.0, 0.0, 4.0))
+			_set_bone_euler("Shin_L", Vector3(18.0, 0.0, 0.0))
+			_set_bone_euler("Thigh_R", Vector3(-14.0, 0.0, -4.0))
+			_set_bone_euler("Shin_R", Vector3(20.0, 0.0, 0.0))
+
+		AnimState.FOG_CROSSING:
+			# Slow, lanky, slightly hunched predatory stride crossing between distant trees
+			var sw := sin(t * 1.15)
+			_set_bone_offset("Hips", Vector3(0.0, -0.08 + absf(sw) * 0.05, 0.0))
+			_set_bone_euler("Hips", Vector3(12.0, sw * 9.0, sw * 4.0))
+			_set_bone_euler("Spine", Vector3(16.0, -sw * 6.0, 0.0))
+			_set_bone_euler("Chest", Vector3(14.0, -sw * 8.0, 0.0))
+			_set_bone_euler("Neck", Vector3(-6.0, sw * 6.0, 8.0))
+			_set_bone_euler("Head", Vector3(-14.0, -sw * 8.0, 12.0))
+			_set_bone_euler("Jaw", Vector3(16.0, 0.0, 0.0) * jaw_scale)
+			_set_bone_euler("UpperArm_L", Vector3(24.0 - sw * 28.0, 0.0, -14.0))
+			_set_bone_euler("Forearm_L", Vector3(26.0, 0.0, 6.0))
+			_set_bone_euler("UpperArm_R", Vector3(24.0 + sw * 28.0, 0.0, 14.0))
+			_set_bone_euler("Forearm_R", Vector3(26.0, 0.0, -6.0))
+			_set_bone_euler("Thigh_L", Vector3(sw * 32.0 - 8.0, 0.0, 2.0))
+			_set_bone_euler("Shin_L", Vector3(maxf(0.0, -sw * 42.0) + 10.0, 0.0, 0.0))
+			_set_bone_euler("Thigh_R", Vector3(-sw * 32.0 - 8.0, 0.0, -2.0))
+			_set_bone_euler("Shin_R", Vector3(maxf(0.0, sw * 42.0) + 10.0, 0.0, 0.0))
+
+		AnimState.FOG_RETREAT:
+			# Recoils from the flashlight, hunched and turning away while glancing back over shoulder into the fog
+			var sw := sin(t * 2.2)
+			_set_bone_offset("Hips", Vector3(0.0, -0.18 + absf(sw) * 0.06, 0.0))
+			_set_bone_euler("Hips", Vector3(24.0, sw * 10.0, 0.0))
+			_set_bone_euler("Spine", Vector3(22.0, -14.0, 6.0))
+			_set_bone_euler("Chest", Vector3(18.0, -18.0, 4.0))
+			_set_bone_euler("Neck", Vector3(-8.0, -28.0, -8.0))
+			_set_bone_euler("Head", Vector3(-12.0, -34.0, -14.0))
+			_set_bone_euler("Jaw", Vector3(18.0, 0.0, 0.0) * jaw_scale)
+			_set_bone_euler("UpperArm_L", Vector3(48.0 - sw * 24.0, 0.0, -24.0))
+			_set_bone_euler("Forearm_L", Vector3(36.0, 0.0, 12.0))
+			_set_bone_euler("UpperArm_R", Vector3(48.0 + sw * 24.0, 0.0, 24.0))
+			_set_bone_euler("Forearm_R", Vector3(36.0, 0.0, -12.0))
+			_set_bone_euler("Thigh_L", Vector3(sw * 38.0 - 16.0, 0.0, 3.0))
+			_set_bone_euler("Shin_L", Vector3(maxf(0.0, -sw * 52.0) + 18.0, 0.0, 0.0))
+			_set_bone_euler("Thigh_R", Vector3(-sw * 38.0 - 16.0, 0.0, -3.0))
+			_set_bone_euler("Shin_R", Vector3(maxf(0.0, sw * 52.0) + 18.0, 0.0, 0.0))
+
+		AnimState.FOG_SPLIT_REVEAL:
+			# Split-second partial lunge out of shadow: hunched forward, one long claw slashing out of the mist
+			_set_bone_offset("Hips", Vector3(0.0, -0.14, 0.0))
+			_set_bone_euler("Hips", Vector3(18.0, -8.0, 0.0))
+			_set_bone_euler("Spine", Vector3(22.0, 6.0, -4.0))
+			_set_bone_euler("Chest", Vector3(18.0, 8.0, -4.0))
+			_set_bone_euler("Neck", Vector3(-10.0, 0.0, 4.0))
+			_set_bone_euler("Head", Vector3(-10.0, 0.0, 5.0))
+			_set_bone_euler("Jaw", Vector3(38.0, 0.0, 0.0) * jaw_scale)
+			_set_bone_euler("UpperArm_R", Vector3(95.0, -18.0, 18.0))
+			_set_bone_euler("Forearm_R", Vector3(18.0, 0.0, -8.0))
+			_set_bone_euler("Hand_R", Vector3(24.0, 0.0, 0.0))
+			_set_bone_euler("UpperArm_L", Vector3(44.0, 14.0, -28.0))
+			_set_bone_euler("Forearm_L", Vector3(34.0, 0.0, 10.0))
+			_set_bone_euler("Thigh_L", Vector3(-22.0, 0.0, 4.0))
+			_set_bone_euler("Shin_L", Vector3(26.0, 0.0, 0.0))
+			_set_bone_euler("Thigh_R", Vector3(-14.0, 0.0, -4.0))
+			_set_bone_euler("Shin_R", Vector3(20.0, 0.0, 0.0))
+
+
 	if anim_state == AnimState.JUMPSCARE_LUNGE and reach_to_camera:
 		if reach_blend >= 0.999:
 			_reach_arms_to_camera()
@@ -808,3 +986,4 @@ func _update_skeleton_pose(delta: float) -> void:
 				var bi := skeleton.find_bone(arm_names[k])
 				skeleton.set_bone_pose_rotation(bi, before[k].slerp(skeleton.get_bone_pose_rotation(bi), reach_blend))
 			skeleton.force_update_all_bone_transforms()
+

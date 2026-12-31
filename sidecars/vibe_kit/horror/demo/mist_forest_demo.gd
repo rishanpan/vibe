@@ -1,0 +1,794 @@
+extends Node3D
+
+## Silent Hill-style mist/fog horror forest demo for Vibe Horror Kit.
+## Built with CC0 Poly Haven nature & ruin assets + Godot 4 Forward+ volumetric fog +
+## layered animated FogVolumes + VibeHorrorCreature (presence: hidden_in_fog) + VibeScareDirector.
+##
+## Modes:
+##   Interactive FPS:  --scene res://demo/mist_forest.tscn
+##   5 Stills (1080p): -- --mist-shots /path/to/out
+##   24s Clip (24fps): -- --mist-clip --write-movie /path/to/clip.avi --fixed-fps 24 --quit-after 580
+
+const PACK_NATURE := "/workspace/vibe-packs/nature/polyhaven"
+const PACK_CASTLE := "/workspace/vibe-packs/castle/polyhaven"
+
+var fog_atmo: VibeFogAtmosphere = null
+var player: CharacterBody3D = null
+var camera: Camera3D = null
+var flashlight: SpotLight3D = null
+var flashlight_spill: SpotLight3D = null
+var creature: VibeHorrorCreature = null
+var director: VibeScareDirector = null
+
+var _shot_mode: bool = false
+var _shot_out_dir: String = ""
+var _shot_index: int = 0
+var _shot_wait: int = 0
+
+var _clip_mode: bool = false
+var _clip_t: float = 0.0
+var _base_cam_pos: Vector3 = Vector3(0.0, 1.65, 0.0)
+var _base_fl_energy: float = 9.5
+
+var _rng := RandomNumberGenerator.new()
+var _gltf_cache: Dictionary = {}
+
+
+func _ready() -> void:
+	_rng.seed = 20261231
+	_parse_args()
+	_build_atmosphere()
+	_build_forest_terrain()
+	_build_forest_props_and_trees()
+	_build_player_rig()
+	_build_creature_and_director()
+
+	if _shot_mode:
+		if director and director.presence_fx:
+			director.presence_fx.dread_level = 0.25
+		_shot_index = 0
+		_setup_shot(0)
+		_shot_wait = 7
+	elif _clip_mode:
+		_setup_clip_start()
+
+
+func _parse_args() -> void:
+	var all_args := OS.get_cmdline_args()
+	all_args.append_array(OS.get_cmdline_user_args())
+	for i in range(all_args.size()):
+		if all_args[i] == "--mist-shots":
+			_shot_mode = true
+			if i + 1 < all_args.size() and not all_args[i + 1].begins_with("--"):
+				_shot_out_dir = all_args[i + 1]
+		elif all_args[i] == "--mist-clip":
+			_clip_mode = true
+	if _shot_mode and _shot_out_dir.is_empty():
+		_shot_out_dir = "/workspace/horror-kit-src/mist_shots"
+
+
+func _build_atmosphere() -> void:
+	fog_atmo = VibeHorrorKit.add_fog_atmosphere(self, {
+		"name": "MistForestAtmosphere",
+		"visibility_range": 11.0,
+		"fog_density": 0.088,
+		"fog_color": Color(0.54, 0.62, 0.70),
+		"height_fog_density": 0.42,
+		"rolling_mist_enabled": true,
+		"moonlight_energy": 0.28,
+		"flashlight_volumetric_scatter": 2.2,
+		"area_size": 74.0,
+	})
+	if fog_atmo and fog_atmo.env:
+		fog_atmo.env.volumetric_fog_anisotropy = 0.72
+		fog_atmo.env.volumetric_fog_ambient_inject = 0.20
+		fog_atmo.env.volumetric_fog_emission = Color(0.008, 0.012, 0.018)
+		fog_atmo.env.fog_density = 0.048
+		if fog_atmo.ground_mist and fog_atmo.ground_mist.material is ShaderMaterial:
+			(fog_atmo.ground_mist.material as ShaderMaterial).set_shader_parameter("density_scale", 0.22)
+		if fog_atmo.mid_mist and fog_atmo.mid_mist.material is ShaderMaterial:
+			(fog_atmo.mid_mist.material as ShaderMaterial).set_shader_parameter("density_scale", 0.13)
+
+
+func _load_tex(abs_path: String) -> Texture2D:
+	if not FileAccess.file_exists(abs_path):
+		return null
+	var img := Image.new()
+	if img.load(abs_path) != OK:
+		return null
+	if img.get_width() > 1024:
+		img.resize(1024, 1024, Image.INTERPOLATE_BILINEAR)
+	return ImageTexture.create_from_image(img)
+
+
+func _build_forest_terrain() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var grid := 48
+	var size := 72.0
+	var half := size * 0.5
+	var uv_tile := 16.0
+
+	var heights: Array[float] = []
+	heights.resize((grid + 1) * (grid + 1))
+	for gz in range(grid + 1):
+		for gx in range(grid + 1):
+			var wx := (float(gx) / float(grid) - 0.5) * size
+			var wz := (float(gz) / float(grid) - 0.5) * size
+			var trail_x := sin(wz * 0.08) * 1.2
+			var d_trail := absf(wx - trail_x)
+			var bank := smoothstep(2.0, 5.8, d_trail)
+			var h := bank * (0.48 + 0.32 * sin(wx * 0.23) * cos(wz * 0.19) + 0.16 * sin(wx * 0.61 + wz * 0.47))
+			h -= (1.0 - bank) * 0.08
+			heights[gz * (grid + 1) + gx] = h
+
+	for gz in range(grid):
+		for gx in range(grid):
+			var x0 := (float(gx) / float(grid)) * size - half
+			var x1 := (float(gx + 1) / float(grid)) * size - half
+			var z0 := (float(gz) / float(grid)) * size - half
+			var z1 := (float(gz + 1) / float(grid)) * size - half
+			var y00 := heights[gz * (grid + 1) + gx]
+			var y10 := heights[gz * (grid + 1) + gx + 1]
+			var y01 := heights[(gz + 1) * (grid + 1) + gx]
+			var y11 := heights[(gz + 1) * (grid + 1) + gx + 1]
+			var u0 := float(gx) / float(grid) * uv_tile
+			var u1 := float(gx + 1) / float(grid) * uv_tile
+			var v0 := float(gz) / float(grid) * uv_tile
+			var v1 := float(gz + 1) / float(grid) * uv_tile
+
+			var v00 := Vector3(x0, y00, z0)
+			var v10 := Vector3(x1, y10, z0)
+			var v01 := Vector3(x0, y01, z1)
+			var v11 := Vector3(x1, y11, z1)
+
+			st.set_uv(Vector2(u0, v0)); st.add_vertex(v00)
+			st.set_uv(Vector2(u1, v0)); st.add_vertex(v10)
+			st.set_uv(Vector2(u1, v1)); st.add_vertex(v11)
+
+			st.set_uv(Vector2(u0, v0)); st.add_vertex(v00)
+			st.set_uv(Vector2(u1, v1)); st.add_vertex(v11)
+			st.set_uv(Vector2(u0, v1)); st.add_vertex(v01)
+
+	st.generate_normals()
+	st.generate_tangents()
+	var mesh := st.commit()
+
+	var mat := StandardMaterial3D.new()
+	var diff := _load_tex(PACK_NATURE + "/forest_floor/forest_floor_diff_2k.jpg")
+	if diff == null:
+		diff = _load_tex(PACK_NATURE + "/brown_mud_leaves_01/brown_mud_leaves_01_diff_2k.jpg")
+	var nor := _load_tex(PACK_NATURE + "/forest_floor/forest_floor_nor_gl_2k.jpg")
+	var rgh := _load_tex(PACK_NATURE + "/forest_floor/forest_floor_rough_2k.jpg")
+	if diff != null:
+		mat.albedo_texture = diff
+		mat.albedo_color = Color(0.60, 0.58, 0.54)
+	else:
+		mat.albedo_color = Color(0.14, 0.13, 0.10)
+	if nor != null:
+		mat.normal_enabled = true
+		mat.normal_texture = nor
+		mat.normal_scale = 1.5
+	if rgh != null:
+		mat.roughness_texture = rgh
+		mat.roughness = 0.80
+	else:
+		mat.roughness = 0.78
+
+	var ground := StaticBody3D.new()
+	ground.name = "ForestGround"
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	ground.add_child(mi)
+	var col := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(size, 0.4, size)
+	col.shape = box
+	col.position = Vector3(0.0, -0.2, 0.0)
+	ground.add_child(col)
+	add_child(ground)
+
+
+func _ground_y(wx: float, wz: float) -> float:
+	var trail_x := sin(wz * 0.08) * 1.2
+	var d_trail := absf(wx - trail_x)
+	var bank := smoothstep(2.0, 5.8, d_trail)
+	var h := bank * (0.48 + 0.32 * sin(wx * 0.23) * cos(wz * 0.19) + 0.16 * sin(wx * 0.61 + wz * 0.47))
+	return h - (1.0 - bank) * 0.08
+
+
+func _load_gltf_scene(abs_path: String) -> Node3D:
+	if not FileAccess.file_exists(abs_path):
+		return null
+	if _gltf_cache.has(abs_path):
+		var tmpl: Node3D = _gltf_cache[abs_path]
+		return tmpl.duplicate() as Node3D
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	if doc.append_from_file(abs_path, state) != OK:
+		return null
+	var scene := doc.generate_scene(state) as Node3D
+	if scene != null:
+		_gltf_cache[abs_path] = scene
+		return scene.duplicate() as Node3D
+	return null
+
+
+func _make_bark_material() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.15, 0.13, 0.11)
+	m.roughness = 0.94
+	var nor := _load_tex(PACK_NATURE + "/forest_floor/forest_floor_nor_gl_2k.jpg")
+	if nor != null:
+		m.normal_enabled = true
+		m.normal_texture = nor
+		m.normal_scale = 1.8
+		m.uv1_scale = Vector3(2.0, 8.0, 1.0)
+	return m
+
+
+func _spawn_tall_trunk(parent: Node3D, pos: Vector3, height: float, radius: float, bark_mat: Material) -> void:
+	# Organic slightly curved tall forest trunk (no low-poly cone umbrellas!)
+	var tree := Node3D.new()
+	tree.position = pos
+	tree.rotation_degrees = Vector3(_rng.randf_range(-2.8, 2.8), _rng.randf_range(0.0, 360.0), _rng.randf_range(-2.8, 2.8))
+
+	var trunk := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = radius * 0.34
+	cyl.bottom_radius = radius
+	cyl.height = height
+	cyl.radial_segments = 12
+	trunk.mesh = cyl
+	trunk.position.y = height * 0.5 - 0.15
+	trunk.material_override = bark_mat
+	tree.add_child(trunk)
+
+	# Flared root buttresses at base
+	for ri in range(3):
+		var root := MeshInstance3D.new()
+		var rc := CylinderMesh.new()
+		rc.top_radius = radius * 0.25
+		rc.bottom_radius = radius * 0.55
+		rc.height = 1.1
+		rc.radial_segments = 6
+		root.mesh = rc
+		root.material_override = bark_mat
+		var a := float(ri) * TAU / 3.0 + _rng.randf_range(-0.3, 0.3)
+		root.position = Vector3(cos(a) * radius * 0.6, 0.35, sin(a) * radius * 0.6)
+		root.rotation = Vector3(sin(a) * 0.4, 0.0, -cos(a) * 0.4)
+		tree.add_child(root)
+
+	# Gnarled high branches well above camera eye line (4.2m..height*0.85)
+	var branches := _rng.randi_range(4, 6)
+	for b in range(branches):
+		var br := MeshInstance3D.new()
+		var bc := CylinderMesh.new()
+		var blen := _rng.randf_range(1.6, 3.2)
+		bc.top_radius = 0.018
+		bc.bottom_radius = 0.07
+		bc.height = blen
+		bc.radial_segments = 6
+		br.mesh = bc
+		br.material_override = bark_mat
+		var by := _rng.randf_range(4.2, height * 0.85)
+		var yaw := _rng.randf_range(0.0, TAU)
+		br.position = Vector3(cos(yaw) * blen * 0.4, by, sin(yaw) * blen * 0.4)
+		br.rotation = Vector3(_rng.randf_range(0.85, 1.25), yaw, 0.0)
+		tree.add_child(br)
+
+	parent.add_child(tree)
+
+
+func _build_forest_props_and_trees() -> void:
+	var env_root := Node3D.new()
+	env_root.name = "ForestEnvironment"
+	add_child(env_root)
+
+	var bark_mat := _make_bark_material()
+	var dead_trunk_path := PACK_NATURE + "/dead_tree_trunk/dead_tree_trunk_2k.gltf"
+	var pine_path := PACK_NATURE + "/pine_sapling_small/pine_sapling_small_2k.gltf"
+
+	# Hero framing trees (real Poly Haven scanned trunks + tall forest trunks, clear of creature staging spots!)
+	var hero_trunks := [
+		Vector3(-3.6, 0.0, -5.2),
+		Vector3(3.8, 0.0, -6.2),
+		Vector3(-2.6, 0.0, -10.8),   # Left framing tree for Shot 1 & 2 (creature peeks beside it at x=-1.45)
+		Vector3(0.95, 0.0, -11.4),   # Center-right background tree for Shot 2 gap!
+		Vector3(3.4, 0.0, -10.8),
+		Vector3(-4.4, 0.0, -15.2),
+		Vector3(4.0, 0.0, -15.6),
+		Vector3(-2.6, 0.0, -19.8),
+		Vector3(2.8, 0.0, -20.2),
+		Vector3(3.1, 0.0, -8.2),     # Right-side cover tree for Shot 4 retreat
+		Vector3(-4.0, 0.0, -8.0),
+	]
+	for tp in hero_trunks:
+		var y := _ground_y(tp.x, tp.z)
+		_spawn_tall_trunk(env_root, Vector3(tp.x, y, tp.z), _rng.randf_range(13.5, 17.5), _rng.randf_range(0.24, 0.36), bark_mat)
+
+	# Real Poly Haven CC0 pine trees (actual needles & branches!) along both sides of the misty trail
+	var pine_spots := [
+		Vector3(-4.8, 0.0, -6.8),
+		Vector3(4.6, 0.0, -5.4),
+		Vector3(-4.2, 0.0, -12.4),
+		Vector3(4.4, 0.0, -12.8),
+		Vector3(-3.4, 0.0, -16.8),
+		Vector3(3.5, 0.0, -17.2),
+	]
+	for ps in pine_spots:
+		var pn := _load_gltf_scene(pine_path)
+		if pn != null:
+			var s := _rng.randf_range(2.6, 4.0)
+			pn.position = Vector3(ps.x, _ground_y(ps.x, ps.z) - 0.05, ps.z)
+			pn.rotation_degrees.y = _rng.randf_range(0.0, 360.0)
+			pn.scale = Vector3(s * 0.9, s * 1.15, s * 0.9)
+			env_root.add_child(pn)
+
+	# Real Poly Haven gnarled dead tree trunks in mid-ground
+	for dp in [Vector3(-3.0, 0.0, -7.8), Vector3(4.5, 0.0, -13.6), Vector3(-5.0, 0.0, -16.5), Vector3(2.4, 0.0, -14.8)]:
+		var n := _load_gltf_scene(dead_trunk_path)
+		if n != null:
+			n.position = Vector3(dp.x, _ground_y(dp.x, dp.z) - 0.1, dp.z)
+			n.rotation_degrees = Vector3(_rng.randf_range(-5, 5), _rng.randf_range(0, 360), _rng.randf_range(-6, 6))
+			n.scale = Vector3.ONE * _rng.randf_range(1.6, 2.3)
+			env_root.add_child(n)
+
+	# Background forest depth trunks (70 tall trunks creating layered vertical silhouettes in the volumetric fog)
+	for i in range(70):
+		var wx := _rng.randf_range(-26.0, 26.0)
+		var wz := _rng.randf_range(-32.0, 10.0)
+		var trail_x := sin(wz * 0.08) * 1.2
+		if absf(wx - trail_x) < 3.8:
+			wx += (4.4 if wx >= trail_x else -4.4)
+		var y := _ground_y(wx, wz)
+		_spawn_tall_trunk(env_root, Vector3(wx, y, wz), _rng.randf_range(12.0, 18.0), _rng.randf_range(0.20, 0.36), bark_mat)
+
+	# Poly Haven CC0 boulders, stumps, dry branches, and ferns
+	var boulder_path := PACK_NATURE + "/boulder_01/boulder_01_2k.gltf"
+	for bp in [Vector3(-3.0, 0.0, -4.0), Vector3(3.4, 0.0, -9.2), Vector3(-3.6, 0.0, -13.8), Vector3(2.9, 0.0, -17.4)]:
+		var n := _load_gltf_scene(boulder_path)
+		if n != null:
+			n.position = Vector3(bp.x, _ground_y(bp.x, bp.z) - 0.15, bp.z)
+			n.rotation_degrees.y = _rng.randf_range(0, 360)
+			n.scale = Vector3.ONE * _rng.randf_range(0.75, 1.25)
+			env_root.add_child(n)
+
+	var stump_path := PACK_NATURE + "/tree_stump_01/tree_stump_01_2k.gltf"
+	for sp in [Vector3(2.4, 0.0, -4.8), Vector3(-3.0, 0.0, -12.6)]:
+		var n := _load_gltf_scene(stump_path)
+		if n != null:
+			n.position = Vector3(sp.x, _ground_y(sp.x, sp.z) - 0.05, sp.z)
+			n.rotation_degrees.y = _rng.randf_range(0, 360)
+			n.scale = Vector3.ONE * 1.15
+			env_root.add_child(n)
+
+	var branch_path := PACK_NATURE + "/dry_branches_medium_01/dry_branches_medium_01_2k.gltf"
+	for brp in [Vector3(-0.7, 0.0, -4.6), Vector3(0.9, 0.0, -7.2), Vector3(-0.4, 0.0, -11.0), Vector3(1.1, 0.0, -14.2)]:
+		var n := _load_gltf_scene(branch_path)
+		if n != null:
+			n.position = Vector3(brp.x, _ground_y(brp.x, brp.z) + 0.02, brp.z)
+			n.rotation_degrees.y = _rng.randf_range(0, 360)
+			n.scale = Vector3.ONE * _rng.randf_range(0.9, 1.35)
+			env_root.add_child(n)
+
+	var fern_path := PACK_NATURE + "/fern_02/fern_02_2k.gltf"
+	for fi in range(30):
+		var fz := _rng.randf_range(-21.0, 2.0)
+		var side := -1.0 if (fi % 2 == 0) else 1.0
+		var fx := sin(fz * 0.08) * 1.2 + side * _rng.randf_range(1.6, 5.2)
+		var n := _load_gltf_scene(fern_path)
+		if n != null:
+			n.position = Vector3(fx, _ground_y(fx, fz) - 0.02, fz)
+			n.rotation_degrees.y = _rng.randf_range(0, 360)
+			n.scale = Vector3.ONE * _rng.randf_range(0.95, 1.55)
+			env_root.add_child(n)
+
+	# Extra low fern cluster right in front of Shot 1 creature's legs so its lower body is concealed in mist + brush
+	for extra_f in [Vector3(-1.4, 0.0, -9.8), Vector3(-1.9, 0.0, -10.0), Vector3(-0.9, 0.0, -9.9)]:
+		var fn := _load_gltf_scene(fern_path)
+		if fn != null:
+			fn.position = Vector3(extra_f.x, _ground_y(extra_f.x, extra_f.z) - 0.02, extra_f.z)
+			fn.rotation_degrees.y = _rng.randf_range(0, 360)
+			fn.scale = Vector3.ONE * 1.75
+			env_root.add_child(fn)
+
+	# Abandoned wooden fence posts along left edge of trail
+	var wood_mat := StandardMaterial3D.new()
+	wood_mat.albedo_color = Color(0.18, 0.15, 0.12)
+	wood_mat.roughness = 0.95
+	for pi in range(7):
+		var pz := -3.5 - float(pi) * 2.8
+		var px := sin(pz * 0.08) * 1.2 - 2.45
+		var post := MeshInstance3D.new()
+		var pm := BoxMesh.new()
+		pm.size = Vector3(0.11, 1.18, 0.11)
+		post.mesh = pm
+		post.material_override = wood_mat
+		post.position = Vector3(px, _ground_y(px, pz) + 0.52, pz)
+		post.rotation_degrees = Vector3(_rng.randf_range(-6, 6), _rng.randf_range(-8, 8), _rng.randf_range(-10, 10))
+		env_root.add_child(post)
+		if pi < 6 and pi != 3:
+			var rail := MeshInstance3D.new()
+			var rm := BoxMesh.new()
+			rm.size = Vector3(0.06, 0.08, 2.85)
+			rail.mesh = rm
+			rail.material_override = wood_mat
+			rail.position = Vector3(px, _ground_y(px, pz) + 0.78, pz - 1.4)
+			rail.rotation_degrees.x = _rng.randf_range(-4, 4)
+			env_root.add_child(rail)
+
+	# Abandoned rusty iron gate looming deep in the fog (z = -17.8)
+	var gate := _load_gltf_scene(PACK_CASTLE + "/large_iron_gate/large_iron_gate_2k.gltf")
+	if gate != null:
+		gate.position = Vector3(0.3, _ground_y(0.3, -17.8), -17.8)
+		gate.scale = Vector3.ONE * 0.85
+		gate.rotation_degrees.y = 8.0
+		env_root.add_child(gate)
+
+	# Cold moonlit volumetric mist backlight deep behind the clearing to make silhouettes pop ominously
+	var back_haze := OmniLight3D.new()
+	back_haze.name = "DistantMistGlow"
+	back_haze.light_color = Color(0.56, 0.70, 0.86)
+	back_haze.light_energy = 0.65
+	back_haze.omni_range = 22.0
+	back_haze.light_volumetric_fog_energy = 1.15
+	back_haze.position = Vector3(0.0, 6.2, -19.5)
+	env_root.add_child(back_haze)
+
+
+func _build_player_rig() -> void:
+	player = CharacterBody3D.new()
+	player.name = "Player"
+	player.position = Vector3(0.0, 0.0, 0.0)
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.35
+	cap.height = 1.75
+	cs.shape = cap
+	cs.position.y = 0.875
+	player.add_child(cs)
+
+	camera = Camera3D.new()
+	camera.name = "PlayerCamera"
+	camera.position = _base_cam_pos
+	camera.fov = 60.0
+	camera.near = 0.08
+	camera.far = 90.0
+	camera.current = true
+	player.add_child(camera)
+
+	# Focused warm-tungsten flashlight carving a dramatic Forward+ volumetric cone through cold mist
+	flashlight = SpotLight3D.new()
+	flashlight.name = "Flashlight"
+	flashlight.position = Vector3(0.18, -0.14, -0.08)
+	flashlight.light_color = Color(1.0, 0.93, 0.78)
+	flashlight.light_energy = _base_fl_energy
+	flashlight.spot_range = 24.0
+	flashlight.spot_angle = 23.0
+	flashlight.spot_attenuation = 1.25
+	flashlight.spot_angle_attenuation = 1.75
+	flashlight.shadow_enabled = true
+	flashlight.shadow_bias = 0.03
+	camera.add_child(flashlight)
+	if fog_atmo:
+		fog_atmo.tune_flashlight(flashlight)
+
+	# Soft wide peripheral spill
+	flashlight_spill = SpotLight3D.new()
+	flashlight_spill.name = "FlashlightSpill"
+	flashlight_spill.position = Vector3(0.18, -0.14, -0.08)
+	flashlight_spill.light_color = Color(0.86, 0.90, 0.88)
+	flashlight_spill.light_energy = 1.3
+	flashlight_spill.spot_range = 10.0
+	flashlight_spill.spot_angle = 54.0
+	flashlight_spill.spot_attenuation = 1.6
+	flashlight_spill.light_volumetric_fog_energy = 0.65
+	flashlight_spill.shadow_enabled = false
+	camera.add_child(flashlight_spill)
+
+	add_child(player)
+
+
+func _build_creature_and_director() -> void:
+	creature = VibeHorrorKit.add_horror_entity(self, {
+		"name": "MistStalker",
+		"presence": "hidden_in_fog",
+		"visibility_radius": 11.0,
+		"eye_glint_intensity": 2.4,
+		"silhouette_darkness": 0.11,
+		"fog_retreat_speed": 4.8,
+		"position": Vector3(-1.5, 0.0, -11.4),
+	})
+	director = VibeHorrorKit.configure_scare_director(self, player, camera, flashlight, creature, {
+		"presence": "hidden_in_fog",
+		"visibility_range": 11.0,
+		"min_keepout_distance": 6.5,
+		"aggression": 0.78,
+		"retreat_on_flashlight": true,
+		"cover_points": [
+			{"pos": [-1.8, 0.0, -11.2], "kind": "tree", "peek_side": 1.0},
+			{"pos": [2.2, 0.0, -11.2], "kind": "tree", "peek_side": -1.0},
+			{"pos": [-3.6, 0.0, -14.8], "kind": "fog_bank", "peek_side": 1.0},
+			{"pos": [3.2, 0.0, -15.4], "kind": "fog_bank", "peek_side": -1.0},
+		],
+	})
+	if director and director.presence_fx:
+		director.presence_fx.base_fov = camera.fov
+		director.presence_fx.base_flashlight_energy = _base_fl_energy
+
+
+# =============================================================================
+# 5 STAGED FIRST-PERSON STILLS (1920x1080, Forward+ Volumetric Fog)
+# =============================================================================
+const SHOT_FILES := [
+	"01_eyes_in_the_fog.png",
+	"02_silhouette_between_trees.png",
+	"03_footsteps_empty_fog.png",
+	"04_flashlight_retreat.png",
+	"05_split_second_reveal.png",
+]
+
+
+func _setup_shot(idx: int) -> void:
+	director.set_process(false)
+	creature.set_physics_process(true)
+	creature.clear_move_goal()
+	creature.visible = true
+	flashlight.visible = true
+	flashlight_spill.visible = true
+	flashlight_spill.light_energy = 1.3
+	camera.fov = 58.0
+	camera.position = _base_cam_pos
+	director.presence_fx.base_fov = 58.0
+	director.presence_fx.jumpscare_punch = 0.0
+	director.presence_fx.hiding_blend = 0.0
+
+	match idx:
+		0:
+			# 01: EYES IN THE FOG — Monster crouched/hidden behind ferns & left trunk at ~11.6m;
+			# lower body concealed by mist & brush, ONLY a vague dark shape and TWO unmistakable
+			# reflective pale eyes catch the flashlight beam through dense volumetric fog!
+			player.global_position = Vector3(0.0, 0.0, -0.4)
+			var cpos := Vector3(-1.35, _ground_y(-1.35, -9.2) - 0.42, -9.2)
+			creature.global_position = cpos
+			creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_LURK)
+			creature.face_toward(camera.global_position, 100.0, 1.0)
+			creature.force_eye_glint = 13.5
+			camera.look_at(Vector3(-0.45, 1.55, -9.2), Vector3.UP)
+			flashlight.light_energy = 9.0
+			director.presence_fx.base_flashlight_energy = 9.2
+			director.presence_fx.dread_level = 0.42
+
+		1:
+			# 02: SILHOUETTE BETWEEN TREES — Tall, wrong, hunched silhouette shifting cleanly in the
+			# misty gap between the left trunk (x=-2.6) and center-right trunk (x=0.95) at ~10.4m,
+			# backlit by cold moonlit mist so it reads as an eerie shadow, never fully lit.
+			player.global_position = Vector3(-0.1, 0.0, -2.0)
+			var cpos := Vector3(-1.10, _ground_y(-1.10, -10.8), -10.8)
+			creature.global_position = cpos
+			creature.set_peek_side(1.0)
+			creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_PEEK_TREE)
+			creature.face_toward(camera.global_position, 100.0, 1.0)
+			creature.force_eye_glint = 4.2
+			camera.look_at(Vector3(-0.45, 1.65, -11.2), Vector3.UP)
+			flashlight.light_energy = 7.2
+			director.presence_fx.base_flashlight_energy = 6.8
+			director.presence_fx.dread_level = 0.54
+
+		2:
+			# 03: FOOTSTEPS-ONLY MOMENT — Empty eerie forest trail vanishing into thick swirling
+			# volumetric fog, iron gate barely discernible in the mist, NO creature visible.
+			player.global_position = Vector3(0.0, 0.0, -2.4)
+			creature.visible = false
+			creature.global_position = Vector3(16.0, 0.0, -6.0)
+			camera.look_at(Vector3(0.3, 1.45, -15.5), Vector3.UP)
+			flashlight.light_energy = 10.2
+			director.presence_fx.base_flashlight_energy = 10.2
+			director.presence_fx.dread_level = 0.28
+
+		3:
+			# 04: FLASHLIGHT CATCHING IT & RETREATING — Beam swings right (~9.4m), catching the
+			# creature cleanly between the trail edge and right tree (x=1.55, z=-9.6) as it hunches
+			# and retreats into the thick fog on the right, glancing back over its shoulder.
+			player.global_position = Vector3(-0.4, 0.0, -1.2)
+			var cpos := Vector3(1.45, _ground_y(1.45, -9.0), -9.0)
+			creature.global_position = cpos
+			creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_RETREAT)
+			creature.rotation_degrees = Vector3(0.0, 66.0, 0.0)
+			creature.force_eye_glint = 4.5
+			camera.look_at(Vector3(1.35, 1.65, -9.6), Vector3.UP)
+			flashlight.light_energy = 10.5
+			director.presence_fx.base_flashlight_energy = 10.5
+			director.presence_fx.dread_level = 0.66
+
+		4:
+			# 05: SPLIT-SECOND SHADOWED REVEAL — Partial close-in reveal (~2.85m) framed upper-body
+			# so lower legs stay out of frame in dark fog: tall hunched silhouette, two unmistakable
+			# pale reflective eyes, and one long clawed hand slashing out of the shadow!
+			player.global_position = Vector3(0.0, 0.0, -2.6)
+			var cpos := Vector3(-0.35, _ground_y(-0.35, -5.55) - 0.15, -5.55)
+			creature.global_position = cpos
+			creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_SPLIT_REVEAL)
+			creature.face_toward(camera.global_position, 100.0, 1.0)
+			creature.force_eye_glint = 10.5
+			camera.fov = 50.0
+			director.presence_fx.base_fov = 50.0
+			camera.look_at(Vector3(-0.22, 1.98, -5.55), Vector3.UP)
+			camera.rotate_object_local(Vector3.FORWARD, deg_to_rad(-5.0))
+			flashlight.light_energy = 3.2
+			flashlight_spill.light_energy = 0.35
+			director.presence_fx.base_flashlight_energy = 3.2
+			director.presence_fx.dread_level = 0.88
+			director.presence_fx.jumpscare_punch = 0.28
+
+
+# =============================================================================
+# 24-SECOND CONTINUOUS FIRST-PERSON CLIP (SYNCED TO 3D AUDIO TIMELINE)
+# =============================================================================
+func _setup_clip_start() -> void:
+	director.set_process(false)
+	creature.set_physics_process(true)
+	creature.clear_move_goal()
+	player.global_position = Vector3(0.0, 0.0, 1.0)
+	camera.position = _base_cam_pos
+	camera.fov = 60.0
+	director.presence_fx.base_fov = 60.0
+	flashlight.light_energy = 9.5
+	director.presence_fx.base_flashlight_energy = 9.5
+	creature.visible = false
+	_clip_t = 0.0
+
+
+func _step_clip(delta: float) -> void:
+	_clip_t += delta
+	var t := _clip_t
+
+	var walk_speed := 0.52 if t < 11.5 else (0.26 if t < 17.5 else (0.08 if t < 21.8 else 0.0))
+	player.global_position.z -= walk_speed * delta
+	var pz := player.global_position.z
+	var bob_y := sin(t * 4.4) * 0.032 * clampf(walk_speed * 2.0, 0.0, 1.0)
+	var sway_x := cos(t * 2.2) * 0.025
+	camera.position = _base_cam_pos + Vector3(sway_x, bob_y, 0.0)
+	director.presence_fx._base_cam_pos = camera.position
+
+	var look_target := Vector3(0.0, 1.55, pz - 11.0)
+	var fl_e := 9.5
+	var dread := 0.25
+
+	if t < 5.5:
+		creature.visible = false
+		var pan := sin(t * 0.85) * 2.6
+		look_target = Vector3(pan, 1.48 + sin(t * 1.1) * 0.14, pz - 11.0)
+		dread = lerpf(0.18, 0.36, t / 5.5)
+
+	elif t < 8.0:
+		# Twig snap behind-right at t=5.5s -> quick nervous sweep right into dark pines, then back
+		creature.visible = false
+		var u := (t - 5.5) / 2.5
+		var snap_pan := sin(u * PI) * 7.6
+		look_target = Vector3(snap_pan, 1.55, pz - 8.5 + sin(u * PI) * 4.5)
+		dread = 0.48
+
+	elif t < 13.0:
+		# Eyes in the fog! Creature crouched/partially concealed at edge of visibility (~10.8m)
+		creature.visible = true
+		var cx := -1.45
+		var cz := pz - 8.8
+		creature.global_position = Vector3(cx, _ground_y(cx, cz) - 0.32, cz)
+		creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_LURK)
+		creature.face_toward(camera.global_position, 100.0, delta)
+		var u := (t - 8.0) / 5.0
+		creature.force_eye_glint = lerpf(2.0, 13.5, smoothstep(0.10, 0.45, u))
+		look_target = Vector3(lerpf(1.6, -0.55, smoothstep(0.0, 0.45, u)), 1.68, cz)
+		fl_e = 9.0
+		dread = lerpf(0.45, 0.68, u)
+
+	elif t < 16.8:
+		# Silhouette crossing between trees in the mist (left -> right at ~10.0m)
+		creature.visible = true
+		var u := (t - 13.0) / 3.8
+		var cx := lerpf(-2.2, 1.8, smoothstep(0.25, 0.95, u))
+		var cz := pz - 8.6
+		creature.global_position = Vector3(cx, _ground_y(cx, cz), cz)
+		if u < 0.25:
+			creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_PEEK_TREE)
+			creature.face_toward(camera.global_position, 8.0, delta)
+		else:
+			creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_CROSSING)
+			creature.face_toward(Vector3(cx + 3.0, 0.0, cz), 8.0, delta)
+		creature.force_eye_glint = 3.2
+		look_target = Vector3(lerpf(-0.6, 1.3, u), 1.68, cz)
+		fl_e = 7.4
+		dread = lerpf(0.65, 0.78, u)
+
+	elif t < 20.5:
+		# Flashlight catches it -> recoils and melts away into right-side fog!
+		var u := (t - 16.8) / 3.7
+		creature.visible = u < 0.85
+		var cx := lerpf(1.75, 7.6, smoothstep(0.08, 0.88, u))
+		var cz := lerpf(pz - 9.4, pz - 16.0, smoothstep(0.08, 0.88, u))
+		creature.global_position = Vector3(cx, _ground_y(cx, cz), cz)
+		creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_RETREAT)
+		creature.rotation_degrees = Vector3(0.0, 62.0, 0.0)
+		creature.force_eye_glint = lerpf(4.8, 0.3, u)
+		look_target = Vector3(lerpf(1.5, 3.0, smoothstep(0.0, 0.5, u)), 1.68, pz - 9.5)
+		fl_e = 10.2 * (0.45 if (u > 0.55 and sin(t * 36.0) > 0.65) else 1.0)
+		dread = 0.76
+
+	elif t < 22.3:
+		# Pre-lunge dead silence: eerie empty fog, flashlight flickers nervously back to center
+		creature.visible = false
+		var u := (t - 20.5) / 1.8
+		look_target = Vector3(lerpf(2.8, -0.2, smoothstep(0.0, 0.75, u)), 1.62, pz - 10.0)
+		var flick := 0.30 if (sin(t * 29.0) > 0.55) else 1.0
+		fl_e = 6.2 * flick
+		dread = lerpf(0.75, 0.92, u)
+
+	else:
+		# 22.3..24.0s: Split-second shadowed reveal! Upper body surges out of thick mist at 3.8m -> 2.85m,
+		# mostly in shadow with glowing eyes & reaching claw, then flashlight dies at 23.35s!
+		var u := clampf((t - 22.3) / 1.7, 0.0, 1.0)
+		creature.visible = u < 0.65
+		var cz := lerpf(pz - 4.0, pz - 2.85, smoothstep(0.0, 0.38, u))
+		creature.global_position = Vector3(-0.32, _ground_y(-0.32, cz) - 0.15, cz)
+		creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_SPLIT_REVEAL)
+		creature.face_toward(camera.global_position, 100.0, delta)
+		creature.force_eye_glint = 11.0
+		look_target = Vector3(-0.20 + sin(t * 44.0) * 0.12 * (1.0 - u), 1.96 + cos(t * 38.0) * 0.06, cz)
+		if u < 0.60:
+			fl_e = 3.2 if (sin(t * 48.0) > -0.2) else 0.7
+			flashlight_spill.light_energy = 0.32
+			director.presence_fx.jumpscare_punch = 0.35 * (1.0 - u)
+		else:
+			fl_e = 0.04
+			flashlight_spill.light_energy = 0.0
+			director.presence_fx.jumpscare_punch = 0.0
+		dread = 0.94
+
+	camera.look_at(look_target, Vector3.UP)
+	flashlight.light_energy = fl_e
+	director.presence_fx.base_flashlight_energy = fl_e
+	director.presence_fx.dread_level = dread
+
+
+func _process(delta: float) -> void:
+	if _shot_mode:
+		_shot_wait -= 1
+		if _shot_wait == 0:
+			DirAccess.make_dir_recursive_absolute(_shot_out_dir)
+			var img := get_viewport().get_texture().get_image()
+			var out_path := _shot_out_dir.path_join(SHOT_FILES[_shot_index])
+			img.save_png(out_path)
+			print("SAVED_MIST_SHOT: ", out_path)
+			_shot_index += 1
+			if _shot_index >= SHOT_FILES.size():
+				get_tree().quit()
+			else:
+				_setup_shot(_shot_index)
+				_shot_wait = 6
+		return
+
+	if _clip_mode:
+		_step_clip(delta)
+		return
+
+	_handle_interactive_fps(delta)
+
+
+func _handle_interactive_fps(delta: float) -> void:
+	var dir := Vector3.ZERO
+	if Input.is_key_pressed(KEY_W): dir -= camera.global_transform.basis.z
+	if Input.is_key_pressed(KEY_S): dir += camera.global_transform.basis.z
+	if Input.is_key_pressed(KEY_A): dir -= camera.global_transform.basis.x
+	if Input.is_key_pressed(KEY_D): dir += camera.global_transform.basis.x
+	dir.y = 0.0
+	if dir.length() > 0.01:
+		player.velocity = dir.normalized() * 3.0
+		player.move_and_slide()
+		player.global_position.y = _ground_y(player.global_position.x, player.global_position.z)
+	if Input.is_key_pressed(KEY_LEFT):
+		camera.rotation.y += 1.6 * delta
+	if Input.is_key_pressed(KEY_RIGHT):
+		camera.rotation.y -= 1.6 * delta

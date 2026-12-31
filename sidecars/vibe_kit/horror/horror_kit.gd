@@ -2,18 +2,38 @@ class_name VibeHorrorKit
 extends RefCounted
 
 ## High-level plug-in facade for Vibe AI games.
-## Matches the clean static helper pattern of VibeRenderPreset / VibeAudio / VibeGLB.
+## Supports both indoor stalker horror and Silent Hill-style mist/fog horror.
 ##
-## Usage in any AI-generated Vibe horror game:
-##   var entity = VibeHorrorKit.add_horror_entity(self, {"position": Vector3(0, 0, -12), "freeze_when_watched": false})
-##   var director = VibeHorrorKit.configure_scare_director(self, player, cam, flashlight, entity, {"aggression": 0.75})
-##   VibeHorrorKit.add_hiding_spot(self, Transform3D(Basis.IDENTITY, Vector3(-4, 0, -5)), "closet")
+## Usage in any AI-generated Vibe mist-horror game:
+##   var fog = VibeHorrorKit.add_fog_atmosphere(self, {"visibility_range": 11.0, "rolling_mist_enabled": true})
+##   var entity = VibeHorrorKit.add_horror_entity(self, {"presence": "hidden_in_fog", "visibility_radius": 11.0})
+##   var director = VibeHorrorKit.configure_scare_director(self, player, cam, flashlight, entity, {"presence": "hidden_in_fog", "aggression": 0.75})
+
+static func add_fog_atmosphere(parent: Node, config: Dictionary = {}) -> VibeFogAtmosphere:
+	var fog := VibeFogAtmosphere.new()
+	fog.name = String(config.get("name", "VibeFogAtmosphere"))
+	fog.configure(config)
+	parent.add_child(fog)
+	if config.has("visibility_range") and not config.has("fog_density"):
+		fog.set_visibility_range(float(config["visibility_range"]))
+	return fog
+
 
 static func add_horror_entity(parent: Node, config: Dictionary = {}) -> VibeHorrorCreature:
 	var entity := VibeHorrorCreature.new()
 	entity.name = String(config.get("name", "HorrorEntity"))
 	if config.has("model_path"):
 		entity.model_path = String(config["model_path"])
+	if config.has("presence"):
+		entity.presence_mode = String(config["presence"])
+	if config.has("visibility_radius"):
+		entity.visibility_radius = float(config["visibility_radius"])
+	if config.has("eye_glint_intensity"):
+		entity.eye_glint_intensity = float(config["eye_glint_intensity"])
+	if config.has("silhouette_darkness"):
+		entity.silhouette_darkness = float(config["silhouette_darkness"])
+	if config.has("fog_retreat_speed"):
+		entity.fog_retreat_speed = float(config["fog_retreat_speed"])
 	if config.has("walk_speed"):
 		entity.walk_speed = float(config["walk_speed"])
 	if config.has("sprint_speed"):

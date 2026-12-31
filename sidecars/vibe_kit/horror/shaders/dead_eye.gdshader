@@ -1,11 +1,14 @@
 shader_type spatial;
 render_mode specular_schlick_ggx;
 
-// Milky, bloodshot dead eyes with a small dark pupil.
-// Eye UV: the front of each eyeball is at u = 0.25, v = 0.5.
+// Milky, bloodshot dead eyes with tapetum-lucidum flashlight reflectance.
+// In mist-horror mode, tapetum_glow rises when the flashlight beam sweeps near the creature,
+// making two faint eerie pinpoints catch the light through dense volumetric fog.
 
 uniform vec4 sclera : source_color = vec4(0.86, 0.85, 0.80, 1.0);
 uniform vec4 iris : source_color = vec4(0.34, 0.35, 0.33, 1.0);
+uniform vec4 glint_color : source_color = vec4(0.95, 0.91, 0.70, 1.0);
+uniform float tapetum_glow : hint_range(0.0, 14.0) = 0.38;
 
 void fragment() {
 	vec2 d = vec2((UV.x - 0.75) * 2.0, (UV.y - 0.5));
@@ -20,8 +23,13 @@ void fragment() {
 	col = mix(col, vec3(0.005, 0.005, 0.006), pu);
 	// cataract film
 	col = mix(col, vec3(0.70, 0.70, 0.67), 0.18);
+
+	// Tapetum lucidum center reflection (brightest in iris/pupil core when facing viewer)
+	float facing = pow(clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.6);
+	float core_glint = (1.0 - smoothstep(0.0, 1.15, r)) * facing;
+
 	ALBEDO = col;
-	EMISSION = col * 0.38;
-	ROUGHNESS = 0.08;
-	SPECULAR = 0.9;
+	EMISSION = col * min(tapetum_glow, 0.55) + glint_color.rgb * (0.28 + 0.72 * core_glint) * tapetum_glow * 1.65;
+	ROUGHNESS = 0.06;
+	SPECULAR = 0.95;
 }

@@ -12,3 +12,8 @@ Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
 ---
 Terrain3D (Tokisan Games) — MIT License
 https://github.com/TokisanGames/Terrain3D
+
+Vibe Horror Kit mist-forest environment assets:
+- Poly Haven (https://polyhaven.com) — CC0 1.0 Universal (forest floor PBR textures, dead tree trunks, pine saplings, boulders, stumps, dry branches, ferns, iron gate).
+- MakeHuman Community — CC0 1.0 Universal (base human mesh derived into the Hollow Stalker).
+- Procedural 3D horror audio synthesized in horror_audio.gd (CC0 / MIT).

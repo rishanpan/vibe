@@ -1,14 +1,60 @@
 {
   "kit": "horror",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "runtime_dir": "sidecars/vibe_kit/horror",
   "entry_class": "VibeHorrorKit",
   "tools": [
     {
       "type": "function",
       "function": {
+        "name": "add_fog_atmosphere",
+        "description": "Add a dense, layered mist-horror atmosphere (VibeFogAtmosphere) with Godot volumetric fog, exponential depth + height fog, animated 3D-noise rolling FogVolumes, and dim nocturnal moonlight. Ideal for Silent Hill-style fog forests and abandoned areas with 8-15m visibility.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "scene_path": {
+              "type": "string",
+              "description": "Target .tscn scene path inside res:// (e.g. res://main.tscn)"
+            },
+            "visibility_range": {
+              "type": "number",
+              "description": "Effective sightline in meters before the fog swallows everything (default 11.5, recommended 8..15)"
+            },
+            "fog_density": {
+              "type": "number",
+              "description": "Optional explicit volumetric fog density override (default auto-calibrated from visibility_range)"
+            },
+            "fog_color": {
+              "type": "array",
+              "items": { "type": "number" },
+              "description": "Mist tint RGB [r, g, b] in 0..1 (default [0.52, 0.58, 0.64])"
+            },
+            "height_fog_density": {
+              "type": "number",
+              "description": "Ground-hugging height fog density (default 0.38)"
+            },
+            "rolling_mist_enabled": {
+              "type": "boolean",
+              "description": "Enable layered animated 3D-noise FogVolumes for swirling mist banks (default true)"
+            },
+            "moonlight_energy": {
+              "type": "number",
+              "description": "Dim moonlight energy casting tree silhouettes through the fog (default 0.24)"
+            },
+            "flashlight_volumetric_scatter": {
+              "type": "number",
+              "description": "Volumetric scatter multiplier for the player's flashlight cone (default 2.6)"
+            }
+          },
+          "required": ["scene_path"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
         "name": "add_horror_entity",
-        "description": "Add a rigged, gaunt, procedurally animated horror creature (VibeHorrorCreature) to a scene or script. Supports twitchy idle, doorway peeking, stuttered walk, all-fours sprint, wall/ceiling crawl, freeze-when-watched, and jumpscare lunge.",
+        "description": "Add a rigged, gaunt, procedurally animated horror creature (VibeHorrorCreature). Supports 'hidden_in_fog' mist-horror presence (stays a tall shadowy silhouette at the edge of visibility with faint reflective eyes, retreats when lit, emits heavy 3D footsteps) as well as 'standard' indoor stalking.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -20,10 +66,27 @@
               "type": "string",
               "description": "Node name for the creature (default: HorrorEntity)"
             },
+            "presence": {
+              "type": "string",
+              "enum": ["standard", "hidden_in_fog"],
+              "description": "Presence style: 'hidden_in_fog' keeps the monster ominous and mostly concealed in dense fog with reflective eyes and dark silhouette; 'standard' for indoor corridor stalking."
+            },
+            "visibility_radius": {
+              "type": "number",
+              "description": "Edge-of-visibility distance in meters for hidden_in_fog stalking (default 11.0)"
+            },
+            "eye_glint_intensity": {
+              "type": "number",
+              "description": "Reflective tapetum-lucidum eye glint multiplier when caught by the flashlight (default 1.5)"
+            },
+            "silhouette_darkness": {
+              "type": "number",
+              "description": "Darkens creature albedo in hidden_in_fog mode so it reads as an ominous shadow (0.08..0.5, default 0.18)"
+            },
             "position": {
               "type": "array",
               "items": { "type": "number" },
-              "description": "Initial world position [x, y, z] — place in darkness, a side room, or behind a corner, never centered in a lit corridor"
+              "description": "Initial world position [x, y, z] — place at the edge of fog visibility or behind trees/cover, never centered in full light"
             },
             "model_path": {
               "type": "string",
@@ -38,7 +101,7 @@
               "description": "If true, creature moves with an unsettling stop-motion stutter cadence"
             },
             "walk_speed": { "type": "number", "description": "Stalk/walk speed in m/s (default 2.4)" },
-            "sprint_speed": { "type": "number", "description": "All-fours chase speed in m/s (default 6.2)" }
+            "sprint_speed": { "type": "number", "description": "Chase/retreat speed in m/s (default 6.2)" }
           },
           "required": ["scene_path"]
         }
@@ -48,7 +111,7 @@
       "type": "function",
       "function": {
         "name": "configure_scare_director",
-        "description": "Attach and configure the AI Scare Director (VibeScareDirector) + screen-space dread/jumpscare post-processing + procedural horror audio. Keeps the creature mostly unseen in doorways, corners, vents and ceilings, triggers fake-outs (footsteps behind, door creak, whisper, light flicker), and gates full-reveal jumpscares with cooldowns.",
+        "description": "Attach and configure the AI Scare Director (VibeScareDirector) + screen-space dread post-processing + 3D procedural horror audio. In 'hidden_in_fog' mode, circles unseen outside visibility with heavy 3D footsteps and twig snaps, approaches when player looks away, freezes when glanced at, melts back into the fog when lit, uses pre-move silence tension cues, and reserves split-second shadowed reveals for peak dread.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -56,43 +119,44 @@
               "type": "string",
               "description": "Target .tscn scene path inside res://"
             },
+            "presence": {
+              "type": "string",
+              "enum": ["standard", "hidden_in_fog"],
+              "description": "Director stalking mode: 'hidden_in_fog' for Silent Hill mist-stalking state machine, 'standard' for indoor facility pacing."
+            },
+            "visibility_range": {
+              "type": "number",
+              "description": "Fog visibility radius in meters used to keep the monster at the fog edge (default 11.5)"
+            },
+            "min_keepout_distance": {
+              "type": "number",
+              "description": "Closest distance before the creature melts back into the fog during stalking (default 6.5)"
+            },
             "aggression": {
               "type": "number",
               "description": "Pacing intensity 0.1..1.0 (default 0.72)"
             },
             "jumpscare_cooldown": {
               "type": "number",
-              "description": "Minimum seconds between jumpscares (default 22.0)"
+              "description": "Minimum seconds between rare lunges/reveals (default 26.0)"
             },
             "fakeout_cooldown": {
               "type": "number",
-              "description": "Minimum seconds between audio/light fake-outs (default 9.0)"
+              "description": "Minimum seconds between audio/light fake-outs (default 8.0)"
             },
             "retreat_on_flashlight": {
               "type": "boolean",
-              "description": "If true (default), creature darts back into cover when caught in flashlight during stalking"
+              "description": "If true (default), creature melts back into the fog/cover when caught in flashlight"
             },
             "cover_points": {
               "type": "array",
-              "description": "Lurking cover anchors (doorways, corners, ceiling perches, dark shadows)",
+              "description": "Lurking cover anchors (trees, fog banks, doorways, corners, ceiling perches, shadows)",
               "items": {
                 "type": "object",
                 "properties": {
                   "pos": { "type": "array", "items": { "type": "number" } },
-                  "kind": { "type": "string", "enum": ["doorway", "corner", "ceiling", "shadow"] },
+                  "kind": { "type": "string", "enum": ["tree", "fog_bank", "doorway", "corner", "ceiling", "shadow"] },
                   "peek_side": { "type": "number" }
-                },
-                "required": ["pos", "kind"]
-              }
-            },
-            "hiding_spots": {
-              "type": "array",
-              "description": "Optional closet/locker/under-bed hiding spots for the player",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "pos": { "type": "array", "items": { "type": "number" } },
-                  "kind": { "type": "string", "enum": ["closet", "locker", "under_bed"] }
                 },
                 "required": ["pos", "kind"]
               }

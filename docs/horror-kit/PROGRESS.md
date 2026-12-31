@@ -73,3 +73,14 @@
 - Screen-left hand: the extra -1.7 rad roll on that hand twisted the wrist. With the roll removed both hands use the same aim, and the replacement claws (4 long separated fingers per hand, built onto the Hand bones) read as clawed hands on both sides.
 - Eyes: the jumpscare head roll went from 14 degrees to 3, so the eyes sit level and the pupils line up. The eye shader was left as it was; moving the iris centre to u=0.25 put the pupils on the back of the eyeballs.
 - Re-captured 04_jumpscare_lunge.png. Tests: failures=0.
+
+## Pass: Mist/Fog Horror Rework (~19:50 Paramaribo)
+- Reworked Vibe Horror Kit for Silent Hill-style mist/fog horror where the monster remains ominous, shadowed, and hidden at the edge of visibility (~8–15 m).
+- Added `fog_atmosphere.gd` (`VibeFogAtmosphere`) + `shaders/rolling_mist.gdshader`: Forward+ volumetric fog with forward-scattering anisotropy, exponential depth + height fog, layered animated 3D-noise `FogVolume`s, and dim cold moonlight.
+- Extended `horror_creature.gd` + `shaders/dead_eye.gdshader`: added `presence_mode = "hidden_in_fog"`, darkened matte silhouette shading, dynamic tapetum-lucidum eye glint catching the flashlight beam through fog, `footstep_landed` signal, and 5 new mist-stalking poses (`FOG_LURK`, `FOG_PEEK_TREE`, `FOG_CROSSING`, `FOG_RETREAT`, `FOG_SPLIT_REVEAL`).
+- Extended `scare_director.gd`: added mist-stalking state machine (`CIRCLE_OUTSIDE`, `APPROACH_UNSEEN`, `FREEZE_OBSERVED`, `RETREAT_LIT`, `PRE_MOVE_SILENCE`, `RARE_LUNGE`) with pre-move dead-silence audio ducking and tension pacing.
+- Extended `horror_audio.gd`: added heavy irregular 3D leaf/gravel footsteps (`play_forest_footstep_3d`), 3D twig snaps behind player (`play_twig_snap_3d`), nocturnal forest wind (`create_forest_wind_player`), and split-second reveal stinger (`play_fog_reveal_stinger`).
+- Exposed `add_fog_atmosphere` and `add_horror_entity` (`presence: "hidden_in_fog"` + visibility/eye glint params) in `horror_kit.gd`, `horror_kit_tools.json`, and `horror_kit_bridge.h`.
+- Added `demo/mist_forest.tscn` & `demo/mist_forest_demo.gd` built with Poly Haven CC0 forest assets.
+- Captured 5x 1920x1080 Vulkan Forward+ stills in `docs/horror-kit/mist/` (`01_eyes_in_the_fog.png`, `02_silhouette_between_trees.png`, `03_footsteps_empty_fog.png`, `04_flashlight_retreat.png`, `05_split_second_reveal.png`).
+- Tests: 23/23 passing (`TEST SUMMARY: failures=0`). Next: render 24s first-person clip with 3D-spatialized audio mix and run video frame review.

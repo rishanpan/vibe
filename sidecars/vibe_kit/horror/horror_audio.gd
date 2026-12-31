@@ -304,3 +304,153 @@ static func play_fakeout_whisper(parent: Node, world_pos: Vector3) -> void:
 	p.global_position = world_pos
 	p.play()
 	p.finished.connect(p.queue_free)
+
+
+static func play_forest_footstep_3d(parent: Node, world_pos: Vector3, weight: float = 1.0, surface: String = "leaves") -> AudioStreamPlayer3D:
+	## Heavy, irregular 3D-positional creature footstep on forest leaves or gravel.
+	## Combines a deep sub-bass weight thud with granular crunch transients and subtle twig crackle.
+	ensure_horror_bus()
+	var sr := 22050
+	var dur := 0.42
+	var n := int(sr * dur)
+	var buf := PackedFloat32Array()
+	buf.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var lp := 0.0
+	var prev := 0.0
+	var base_freq := rng.randf_range(54.0, 82.0)
+	var gravel := (surface == "gravel")
+	for i in range(n):
+		var t := float(i) / float(sr)
+		# Heavy footfall impact thud
+		var thud_env := exp(-t * 16.0)
+		var f := lerpf(base_freq * 1.6, base_freq * 0.65, minf(t / 0.14, 1.0))
+		var thud := sin(TAU * f * t) * thud_env * 0.72 * weight
+		# Granular crunch of dry leaves or gravel shifting under weight
+		var crunch_env := pow(sin(PI * minf(t / 0.34, 1.0)), 1.4) * exp(-t * 5.2)
+		var raw := rng.randf_range(-1.0, 1.0)
+		var hp := raw - prev * (0.78 if gravel else 0.90)
+		prev = raw
+		lp = lp * 0.62 + hp * 0.38
+		# Micro-crackle spikes (dry twigs / brittle leaves)
+		var crackle := 0.0
+		if rng.randf() < (0.018 if gravel else 0.012) and t > 0.02 and t < 0.28:
+			crackle = rng.randf_range(-1.0, 1.0) * 0.85
+		var crunch := (hp * (0.48 if gravel else 0.38) + lp * 0.35 + crackle) * crunch_env
+		buf[i] = clampf(tanh((thud + crunch * 0.9) * 1.15), -1.0, 1.0)
+	var p := AudioStreamPlayer3D.new()
+	p.stream = _make_wav(buf, sr, false)
+	p.bus = BUS_HORROR
+	p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_SQUARE_DISTANCE
+	p.unit_size = 4.5
+	p.max_distance = 28.0
+	p.volume_db = lerpf(-7.0, 0.0, clampf(weight, 0.2, 1.4) - 0.2)
+	parent.add_child(p)
+	p.global_position = world_pos
+	p.play()
+	p.finished.connect(p.queue_free)
+	return p
+
+
+static func play_twig_snap_3d(parent: Node, world_pos: Vector3, intensity: float = 1.0) -> AudioStreamPlayer3D:
+	## Sharp woody twig snap in 3D space (typically behind or flanking the player in the mist).
+	ensure_horror_bus()
+	var sr := 22050
+	var dur := 0.32
+	var n := int(sr * dur)
+	var buf := PackedFloat32Array()
+	buf.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var prev := 0.0
+	for i in range(n):
+		var t := float(i) / float(sr)
+		# Double-crack woody transient (0ms and 18ms)
+		var env1 := exp(-t * 85.0)
+		var env2 := exp(-maxf(t - 0.018, 0.0) * 65.0) if t >= 0.018 else 0.0
+		var wood := sin(TAU * 1380.0 * t) * 0.5 + sin(TAU * 2640.0 * t) * 0.35 + sin(TAU * 620.0 * t) * 0.4
+		var raw := rng.randf_range(-1.0, 1.0)
+		var hp := raw - prev * 0.85
+		prev = raw
+		var snap := (wood * 0.65 + hp * 0.85) * (env1 + env2 * 0.65)
+		# Brief dry leaf scatter tail
+		var tail := hp * exp(-maxf(t - 0.03, 0.0) * 14.0) * 0.16 if t >= 0.03 else 0.0
+		buf[i] = clampf(tanh((snap + tail) * 1.4 * intensity), -1.0, 1.0)
+	var p := AudioStreamPlayer3D.new()
+	p.stream = _make_wav(buf, sr, false)
+	p.bus = BUS_HORROR
+	p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_SQUARE_DISTANCE
+	p.unit_size = 5.0
+	p.max_distance = 32.0
+	p.volume_db = -2.0
+	parent.add_child(p)
+	p.global_position = world_pos
+	p.play()
+	p.finished.connect(p.queue_free)
+	return p
+
+
+static func create_forest_wind_player(parent: Node) -> AudioStreamPlayer:
+	## Eerie nocturnal wind moving through pine branches (ducked right before the monster moves).
+	ensure_horror_bus()
+	var sr := 22050
+	var dur := 6.0
+	var n := int(sr * dur)
+	var buf := PackedFloat32Array()
+	buf.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4091
+	var lp1 := 0.0
+	var lp2 := 0.0
+	for i in range(n):
+		var t := float(i) / float(sr)
+		var gust := 0.52 + 0.34 * sin(TAU * t / dur) + 0.14 * sin(TAU * 2.0 * t / dur + 1.1)
+		var raw := rng.randf_range(-1.0, 1.0)
+		lp1 = lp1 * 0.94 + raw * 0.06
+		lp2 = lp2 * 0.82 + (raw - lp1) * 0.18
+		var howl := sin(TAU * (185.0 + 22.0 * sin(TAU * t / dur)) * t) * 0.08
+		buf[i] = clampf((lp1 * 0.55 + lp2 * 0.42 + howl) * gust * 0.65, -1.0, 1.0)
+	var p := AudioStreamPlayer.new()
+	p.name = "HorrorForestWind"
+	p.stream = _make_wav(buf, sr, true)
+	p.bus = BUS_HORROR
+	p.volume_db = -14.0
+	parent.add_child(p)
+	p.play()
+	return p
+
+
+static func play_fog_reveal_stinger(parent: Node) -> AudioStreamPlayer:
+	## Stark, chilling split-second reveal sting: bowed-metal screech, deep sub drop, ragged hiss.
+	ensure_horror_bus()
+	var sr := 22050
+	var dur := 1.45
+	var n := int(sr * dur)
+	var buf := PackedFloat32Array()
+	buf.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var prev := 0.0
+	for i in range(n):
+		var t := float(i) / float(sr)
+		var sub := sin(TAU * lerpf(88.0, 31.0, minf(t / 0.45, 1.0)) * t) * exp(-t * 2.4) * 0.9
+		var bow := (
+			sin(TAU * (1040.0 + 28.0 * sin(TAU * 7.0 * t)) * t) * 0.45
+			+ sin(TAU * 1495.0 * t) * 0.35
+			+ sin(TAU * 2210.0 * t) * 0.25
+		) * minf(t / 0.03, 1.0) * exp(-t * 2.8)
+		var raw := rng.randf_range(-1.0, 1.0)
+		var hp := raw - prev * 0.86
+		prev = raw
+		var hiss := hp * exp(-t * 3.6) * 0.48
+		buf[i] = clampf(tanh((sub + bow * 0.7 + hiss) * 1.25), -1.0, 1.0)
+	var p := AudioStreamPlayer.new()
+	p.name = "FogRevealStinger"
+	p.stream = _make_wav(buf, sr, false)
+	p.bus = BUS_HORROR
+	p.volume_db = -2.0
+	parent.add_child(p)
+	p.play()
+	p.finished.connect(p.queue_free)
+	return p

@@ -10,20 +10,18 @@
 // Designed to be included by VibeEditorToolBridge with zero merge friction:
 //   1) Call VibeHorrorKitBridge::install_kit_files(project_root, src_vibe_kit_dir) in set_project_root().
 //   2) Append VibeHorrorKitBridge::get_tool_schemas() in get_tool_schemas().
-//   3) Dispatch "add_horror_entity" and "configure_scare_director" to VibeHorrorKitBridge::execute_tool().
+//   3) Dispatch "add_fog_atmosphere", "add_horror_entity", and "configure_scare_director" to VibeHorrorKitBridge::execute_tool().
 class VibeHorrorKitBridge {
 public:
 	static String get_planner_prompt_guidance() {
-		return "HORROR KIT (res://vibe_kit/horror/):
-"
-			   "- For horror games, call add_horror_entity and configure_scare_director (or use VibeHorrorKit in GDScript).
-"
-			   "- Design levels with blind corners, recessed doorways, side rooms, overhead vents/ceilings, and hiding closets.
-"
-			   "- Register cover_points (doorway, corner, ceiling, shadow) so the Scare Director keeps the creature mostly unseen
-"
-			   "  in darkness and peripheral vision, retreating when hit by the flashlight and reserving full reveals for jumpscares.
-";
+		return "HORROR KIT (res://vibe_kit/horror/):\n"
+			   "- For mist/fog horror games (Silent Hill-style), call add_fog_atmosphere (visibility_range 8..15m),\n"
+			   "  add_horror_entity with presence='hidden_in_fog', and configure_scare_director with presence='hidden_in_fog'.\n"
+			   "- Keep the creature mostly hidden at the edge of fog visibility: tall dark silhouette, faint reflective eyes,\n"
+			   "  heavy 3D footsteps and twig snaps circling the player, retreating into the mist when lit by the flashlight,\n"
+			   "  and reserving split-second shadowed reveals for peak tension.\n"
+			   "- Register cover_points (tree, fog_bank, doorway, corner, ceiling, shadow) so the Scare Director never\n"
+			   "  leaves the monster standing fully lit in the open.\n";
 	}
 
 	static void install_kit_files(const String &p_project_root, const String &p_src_vibe_kit_dir) {
@@ -36,6 +34,7 @@ public:
 		DirAccess::make_dir_recursive_absolute(dst_horror.path_join("shaders"));
 
 		const char *text_files[] = {
+			"fog_atmosphere.gd",
 			"horror_audio.gd",
 			"horror_creature.gd",
 			"horror_hiding_spot.gd",
@@ -44,6 +43,9 @@ public:
 			"horror_kit.gd",
 			"CREDITS.md",
 			"shaders/horror_presence.gdshader",
+			"shaders/rolling_mist.gdshader",
+			"shaders/dead_eye.gdshader",
+			"shaders/dead_skin.gdshader",
 		};
 		for (const char *rel : text_files) {
 			String s = src_horror.path_join(rel);
@@ -67,7 +69,7 @@ public:
 	}
 
 	static bool handles_tool(const String &p_tool_name) {
-		return p_tool_name == "add_horror_entity" || p_tool_name == "configure_scare_director";
+		return p_tool_name == "add_fog_atmosphere" || p_tool_name == "add_horror_entity" || p_tool_name == "configure_scare_director";
 	}
 
 	static Array get_tool_schemas(const String &p_schema_json_path = "modules/vibe_ai/kits/horror/horror_kit_tools.json") {
@@ -96,6 +98,17 @@ public:
 		String cfg_dir = p_project_root.path_join("vibe_kit/horror");
 		DirAccess::make_dir_recursive_absolute(cfg_dir);
 
+		if (p_tool_name == "add_fog_atmosphere") {
+			String cfg_path = cfg_dir.path_join("fog_config.json");
+			Ref<FileAccess> fa = FileAccess::open(cfg_path, FileAccess::WRITE);
+			if (fa.is_valid()) {
+				fa->store_string(JSON::stringify(p_args, "  "));
+			}
+			res["ok"] = true;
+			res["config_path"] = "res://vibe_kit/horror/fog_config.json";
+			res["gdscript_snippet"] = "var fog = VibeHorrorKit.add_fog_atmosphere(self, config)";
+			return res;
+		}
 		if (p_tool_name == "add_horror_entity") {
 			String cfg_path = cfg_dir.path_join("entity_config.json");
 			Ref<FileAccess> fa = FileAccess::open(cfg_path, FileAccess::WRITE);
