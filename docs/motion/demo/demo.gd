@@ -477,10 +477,14 @@ func _process(dt: float) -> void:
 	# Low rear three-quarter on the car so drift angle and body roll read.
 	var offset := Vector3(-6.4, 2.0, 3.2) if on_car else Vector3(3.1, 1.05, 0.35)
 	var desired := target + offset
+	# Snap to the offset. A slow lerp trails behind the walk and turns the
+	# side view into a rear view, which hides the planted feet.
 	if cam.global_position == Vector3.ZERO or on_car != cam_on_car or cam.global_position.distance_to(desired) > 12.0:
 		cam.global_position = desired
+	elif on_car:
+		cam.global_position = cam.global_position.lerp(desired, 0.12)
 	else:
-		cam.global_position = cam.global_position.lerp(desired, 0.08)
+		cam.global_position = desired
 	cam_on_car = on_car
 	var floor_y := terrain_height(cam.global_position.x, cam.global_position.z) + 1.1
 	if cam.global_position.y < floor_y:
