@@ -1,9 +1,9 @@
 class_name VibeTerrain
 extends Node3D
 
-# VibeTerrain: uses MIT Terrain3D GDExtension when available in GPU runtime,
-# and provides a sculpted heightmap + layered PBR splatmap shader + collision
-# that runs identically in software/headless and Vulkan forward+ renderers.
+# VibeTerrain (Vibe 0.1.6):
+# Sculpted heightmap + 2K PBR normal/roughness + dual-scale macro anti-tiling +
+# slope rock blend + height meadow/dirt blend + wet glossy shoreline sand + collision!
 
 var size_x: float = 160.0
 var size_z: float = 160.0
@@ -18,7 +18,7 @@ static func has_terrain3d_extension() -> bool:
 func initialize(width: float = 160.0, depth: float = 160.0, resolution: int = 96) -> void:
 	size_x = width
 	size_z = depth
-	grid_res = clampi(resolution, 16, 160)
+	grid_res = clampi(resolution, 16, 180)
 	heights.resize((grid_res + 1) * (grid_res + 1))
 	heights.fill(0.0)
 
@@ -44,6 +44,17 @@ func sculpt_hill(cx: float, cz: float, radius: float, peak_height: float, flat_t
 					var u := (t - flat_top_ratio) / maxf(1.0 - flat_top_ratio, 0.001)
 					falloff = 0.5 * (1.0 + cos(PI * clampf(u, 0.0, 1.0)))
 				heights[_idx(ix, iz)] += peak_height * falloff
+
+func sculpt_valley_river(river_z: float, half_width: float, depth: float, curve_amp: float = 10.0) -> void:
+	for iz in range(grid_res + 1):
+		for ix in range(grid_res + 1):
+			var w := _grid_to_world(ix, iz)
+			var rz := river_z + sin(w.x * 0.032) * curve_amp
+			var d := absf(w.y - rz)
+			if d < half_width:
+				var t := d / half_width
+				var carve := 0.5 * (1.0 + cos(PI * t))
+				heights[_idx(ix, iz)] -= depth * carve
 
 func sculpt_noise(amplitude: float = 2.5, freq: float = 0.045, seed_val: int = 42) -> void:
 	var fn := FastNoiseLite.new()
@@ -74,19 +85,23 @@ func height_at(wx: float, wz: float) -> float:
 	var h10 := heights[_idx(ix + 1, iz)]
 	var h01 := heights[_idx(ix, iz + 1)]
 	var h11 := heights[_idx(ix + 1, iz + 1)]
-	var hx0 := lerpf(h00, h10, tx)
-	var hx1 := lerpf(h01, h11, tx)
-	return lerpf(hx0, hx1, tz)
+	return lerpf(lerpf(h00, h10, tx), lerpf(h01, h11, tx), tz)
 
 func normal_at(wx: float, wz: float) -> Vector3:
 	var e := size_x / float(grid_res)
-	var hL := height_at(wx - e, wz)
-	var hR := height_at(wx + e, wz)
-	var hD := height_at(wx, wz - e)
-	var hU := height_at(wx, wz + e)
-	return Vector3(hL - hR, 2.0 * e, hD - hU).normalized()
+	return Vector3(height_at(wx - e, wz) - height_at(wx + e, wz), 2.0 * e, height_at(wx, wz - e) - height_at(wx, wz + e)).normalized()
 
-func build_mesh(grass_albedo: Texture2D = null, rock_albedo: Texture2D = null, dirt_albedo: Texture2D = null, rock_slope_threshold: float = 0.78, dirt_height_max: float = -999.0) -> void:
+func build_mesh(
+	grass_albedo: Texture2D = null,
+	rock_albedo: Texture2D = null,
+	dirt_albedo: Texture2D = null,
+	rock_slope_threshold: float = 0.78,
+	dirt_height_max: float = -999.0,
+	wet_sand_level: float = -999.0,
+	grass_normal: Texture2D = null,
+	grass_rough: Texture2D = null,
+	uv_scale_val: float = 0.18
+) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for iz in range(grid_res):
@@ -110,6 +125,7 @@ func build_mesh(grass_albedo: Texture2D = null, rock_albedo: Texture2D = null, d
 			st.set_uv(uv11); st.add_vertex(v11)
 			st.set_uv(uv01); st.add_vertex(v01)
 	st.generate_normals()
+	st.generate_tangents()
 	var arr_mesh := st.commit()
 
 	var sh := Shader.new()
@@ -118,17 +134,28 @@ shader_type spatial;
 render_mode specular_schlick_ggx;
 
 uniform sampler2D tex_grass : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D tex_grass_nor : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D tex_grass_rough : filter_linear_mipmap, repeat_enable;
 uniform sampler2D tex_rock : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D tex_dirt : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool has_grass = false;
+uniform bool has_grass_nor = false;
+uniform bool has_grass_rough = false;
 uniform bool has_rock = false;
 uniform bool has_dirt = false;
 uniform float rock_slope = 0.78;
 uniform float dirt_max_y = -999.0;
-uniform float uv_scale = 0.14;
+uniform float uv_scale = 0.18;
+uniform float wet_sand_y = -999.0;
 
 varying vec3 v_world_pos;
 varying vec3 v_world_norm;
+
+vec2 rot2d(vec2 v, float a) {
+	float c = cos(a);
+	float s = sin(a);
+	return vec2(v.x * c - v.y * s, v.x * s + v.y * c);
+}
 
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -136,50 +163,77 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 wuv = v_world_pos.xz * uv_scale;
-	vec3 g_col = has_grass ? texture(tex_grass, wuv).rgb : vec3(0.22, 0.34, 0.15);
-	vec3 r_col = has_rock ? texture(tex_rock, wuv * 0.8).rgb : vec3(0.36, 0.35, 0.33);
-	vec3 d_col = has_dirt ? texture(tex_dirt, wuv * 1.1).rgb : vec3(0.46, 0.39, 0.28);
+	// Dual-scale rotated anti-tiling + low-frequency macro variation
+	vec2 wuv1 = v_world_pos.xz * uv_scale;
+	vec2 wuv2 = rot2d(v_world_pos.xz * (uv_scale * 0.37), 0.73);
+	float macro = sin(v_world_pos.x * 0.065) * cos(v_world_pos.z * 0.058) * 0.5 + 0.5;
+	float micro_patch = sin(v_world_pos.x * 0.21 + sin(v_world_pos.z * 0.18)) * 0.5 + 0.5;
 
-	float slope_w = smoothstep(rock_slope - 0.12, rock_slope + 0.08, v_world_norm.y);
-	vec3 col = mix(r_col, g_col, slope_w);
-	if (dirt_max_y > -500.0) {
-		float low_w = 1.0 - smoothstep(dirt_max_y - 1.5, dirt_max_y + 1.5, v_world_pos.y);
-		col = mix(col, d_col, low_w);
+	vec3 g_col = has_grass ? mix(texture(tex_grass, wuv1).rgb, texture(tex_grass, wuv2).rgb, 0.36) : vec3(0.22, 0.34, 0.15);
+	g_col *= mix(vec3(0.88, 0.89, 0.84), vec3(1.08, 1.05, 0.96), macro * 0.65 + micro_patch * 0.35);
+
+	vec3 r_col = has_rock ? mix(texture(tex_rock, wuv1 * 0.65).rgb, texture(tex_rock, wuv2 * 0.65).rgb, 0.35) : vec3(0.32, 0.30, 0.28);
+	vec3 d_col = has_dirt ? texture(tex_dirt, wuv1 * 0.9).rgb : vec3(0.36, 0.28, 0.20);
+
+	float rock_w = 1.0 - smoothstep(rock_slope - 0.10, rock_slope + 0.08, v_world_norm.y);
+	float dirt_w = 1.0 - smoothstep(dirt_max_y - 1.5, dirt_max_y + 1.5, v_world_pos.y);
+	vec3 col = mix(g_col, d_col, clamp(dirt_w, 0.0, 1.0));
+	col = mix(col, r_col, clamp(rock_w, 0.0, 1.0));
+
+	float base_rough = has_grass_rough ? mix(texture(tex_grass_rough, wuv1).r, texture(tex_grass_rough, wuv2).r, 0.35) : 0.86;
+	base_rough = clamp(base_rough * mix(0.85, 1.12, macro), 0.35, 0.96);
+
+	if (has_grass_nor) {
+		vec3 n1 = texture(tex_grass_nor, wuv1).rgb;
+		vec3 n2 = texture(tex_grass_nor, wuv2).rgb;
+		NORMAL_MAP = mix(n1, n2, 0.35);
+		NORMAL_MAP_DEPTH = 1.25;
 	}
-	float macro = 0.88 + 0.24 * sin(v_world_pos.x * 0.07) * cos(v_world_pos.z * 0.07);
-	ALBEDO = col * macro;
-	ROUGHNESS = mix(0.82, 0.92, slope_w);
-	METALLIC = 0.0;
+
+	// Wet darker reflective shoreline sand band
+	float tide_wave = sin(v_world_pos.x * 0.17) * 0.18 + cos(v_world_pos.x * 0.41) * 0.09;
+	float wet_band = 1.0 - smoothstep(wet_sand_y - 0.55 + tide_wave, wet_sand_y + 0.55 + tide_wave, v_world_pos.y);
+	wet_band = wet_sand_y > -500.0 ? wet_band : 0.0;
+
+	ALBEDO = col * mix(1.0, 0.44, wet_band);
+	ROUGHNESS = mix(base_rough, 0.11, wet_band);
+	SPECULAR = mix(0.30, 0.82, wet_band);
 }
 """
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
-	mat.set_shader_parameter("rock_slope", rock_slope_threshold)
-	mat.set_shader_parameter("dirt_max_y", dirt_height_max)
-	if grass_albedo:
+	if grass_albedo != null:
 		mat.set_shader_parameter("tex_grass", grass_albedo)
 		mat.set_shader_parameter("has_grass", true)
-	if rock_albedo:
+	if grass_normal != null:
+		mat.set_shader_parameter("tex_grass_nor", grass_normal)
+		mat.set_shader_parameter("has_grass_nor", true)
+	if grass_rough != null:
+		mat.set_shader_parameter("tex_grass_rough", grass_rough)
+		mat.set_shader_parameter("has_grass_rough", true)
+	if rock_albedo != null:
 		mat.set_shader_parameter("tex_rock", rock_albedo)
 		mat.set_shader_parameter("has_rock", true)
-	if dirt_albedo:
+	if dirt_albedo != null:
 		mat.set_shader_parameter("tex_dirt", dirt_albedo)
 		mat.set_shader_parameter("has_dirt", true)
+	mat.set_shader_parameter("rock_slope", rock_slope_threshold)
+	mat.set_shader_parameter("dirt_max_y", dirt_height_max)
+	mat.set_shader_parameter("wet_sand_y", wet_sand_level)
+	mat.set_shader_parameter("uv_scale", uv_scale_val)
 
-	if mesh_instance:
+	if mesh_instance != null:
 		mesh_instance.queue_free()
 	mesh_instance = MeshInstance3D.new()
 	mesh_instance.name = "TerrainMesh"
 	mesh_instance.mesh = arr_mesh
 	mesh_instance.material_override = mat
-	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(mesh_instance)
 
-	if static_body:
+	if static_body != null:
 		static_body.queue_free()
 	static_body = StaticBody3D.new()
-	static_body.name = "TerrainCollision"
+	static_body.name = "TerrainBody"
 	var cs := CollisionShape3D.new()
 	cs.shape = arr_mesh.create_trimesh_shape()
 	static_body.add_child(cs)

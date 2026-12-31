@@ -1,19 +1,83 @@
 class_name VibeCastleKit
 extends RefCounted
 
-# Modular Medieval Hilltop Fortress Builder (Vibe 0.1.5)
-# Builds a historically believable, asymmetrical medieval castle:
-# - Wide crenellated curtain walls (38m x 32m) with parapet walkways & stone buttresses
-# - Varied towers (NO identical stubby cylinder cones!):
-#     * Tall buttressed square Central Keep (21.5m) with bartizans, lancet windows & timber-slate roof
-#     * Tall square NW Bell/Command Tower (17.2m, flat crenellated parapet)
-#     * Wide flat-crenellated NE Round Watchtower (14.0m, stone battlements, NO cone roof)
-#     * Slender steep-roofed SE Corner Turret (15.2m) for genuine silhouette contrast
-#     * Flat-crenellated SW Bastion Tower (12.8m)
-# - Arched Gatehouse Barbican with iron portcullis grate, murder holes, warm wall lanterns,
-#   grounded timber-and-iron drawbridge & stone arched causeway ramp
-# - Interior cobblestone courtyard, Great Hall facade, and stone rampart stairs to the walkway
-# - Winding hillside cobblestone road helper with stone curb edging
+# Flagship Modular Medieval Hilltop Fortress Builder (Vibe 0.1.6)
+# - Weathered stonework with moss & grime vertical shader helper
+# - Wide crenellated curtain walls (38m x 32m) with parapet walkways, buttresses & wooden defensive hoardings
+# - Varied towers: 21.5m Central Keep w/ bartizan & gabled slate roof, tall square NW Command Tower,
+#   flat-crenellated NE/SW Watchtowers, slender SE Corner Turret
+# - Arched Gatehouse Barbican with iron portcullis, warm torches, iron drawbridge chains & timber causeway
+# - Interior cobblestone courtyard with Great Hall, timber-framed barracks/stables & stone rampart stairs
+# - Multi-arch stone river bridge & winding hillside cobblestone road with stone curbs
+
+static func make_weathered_stone_material(albedo_tex: Texture2D, normal_tex: Texture2D = null, rough_tex: Texture2D = null, tint: Color = Color(0.82, 0.80, 0.75)) -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode specular_schlick_ggx;
+
+uniform sampler2D tex_albedo : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D tex_normal : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D tex_rough : filter_linear_mipmap, repeat_enable;
+uniform bool has_albedo = false;
+uniform bool has_normal = false;
+uniform bool has_rough = false;
+uniform vec3 stone_tint : source_color = vec3(0.82, 0.80, 0.75);
+uniform vec3 moss_color : source_color = vec3(0.18, 0.25, 0.12);
+uniform float uv_scale = 0.24;
+
+varying vec3 v_wp;
+varying vec3 v_wn;
+
+void vertex() {
+	v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+void fragment() {
+	vec3 w = abs(v_wn);
+	w = w / max(w.x + w.y + w.z, 0.001);
+	vec2 uvx = v_wp.zy * uv_scale;
+	vec2 uvy = v_wp.xz * uv_scale;
+	vec2 uvz = v_wp.xy * uv_scale;
+
+	vec3 col = stone_tint;
+	if (has_albedo) {
+		col = (texture(tex_albedo, uvx).rgb * w.x + texture(tex_albedo, uvy).rgb * w.y + texture(tex_albedo, uvz).rgb * w.z) * stone_tint;
+	}
+	// Grime streaks & damp moss creeping up from base + horizontal ledges
+	float noise_patch = sin(v_wp.x * 0.42 + cos(v_wp.z * 0.37)) * cos(v_wp.y * 0.28 + sin(v_wp.x * 0.22)) * 0.5 + 0.5;
+	float grime = smoothstep(0.35, 0.85, noise_patch) * 0.22;
+	float moss = smoothstep(0.55, 0.92, noise_patch) * (0.28 + 0.45 * max(0.0, v_wn.y));
+	col = col * (1.0 - grime);
+	col = mix(col, moss_color, clamp(moss * 0.55, 0.0, 0.52));
+
+	float r = 0.84;
+	if (has_rough) {
+		r = texture(tex_rough, uvx).r * w.x + texture(tex_rough, uvy).r * w.y + texture(tex_rough, uvz).r * w.z;
+	}
+	if (has_normal) {
+		NORMAL_MAP = texture(tex_normal, uvx).rgb * w.x + texture(tex_normal, uvy).rgb * w.y + texture(tex_normal, uvz).rgb * w.z;
+		NORMAL_MAP_DEPTH = 1.15;
+	}
+	ALBEDO = col;
+	ROUGHNESS = clamp(r, 0.55, 0.96);
+	SPECULAR = 0.24;
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	if albedo_tex != null:
+		mat.set_shader_parameter("tex_albedo", albedo_tex)
+		mat.set_shader_parameter("has_albedo", true)
+	if normal_tex != null:
+		mat.set_shader_parameter("tex_normal", normal_tex)
+		mat.set_shader_parameter("has_normal", true)
+	if rough_tex != null:
+		mat.set_shader_parameter("tex_rough", rough_tex)
+		mat.set_shader_parameter("has_rough", true)
+	mat.set_shader_parameter("stone_tint", Vector3(tint.r, tint.g, tint.b))
+	return mat
 
 static func build_castle(parent: Node3D, origin: Vector3, mat_stone: Material, mat_cobble: Material, mat_dark_stone: Material = null) -> Node3D:
 	var castle := Node3D.new()
@@ -24,17 +88,21 @@ static func build_castle(parent: Node3D, origin: Vector3, mat_stone: Material, m
 	var mat_trim: Material = mat_dark_stone if mat_dark_stone != null else mat_stone
 
 	var mat_slate := StandardMaterial3D.new()
-	mat_slate.albedo_color = Color(0.18, 0.21, 0.26)
-	mat_slate.roughness = 0.78
+	mat_slate.albedo_color = Color(0.16, 0.19, 0.24)
+	mat_slate.roughness = 0.76
 
 	var mat_iron := StandardMaterial3D.new()
 	mat_iron.albedo_color = Color(0.11, 0.12, 0.14)
 	mat_iron.metallic = 0.85
-	mat_iron.roughness = 0.44
+	mat_iron.roughness = 0.42
 
 	var mat_timber := StandardMaterial3D.new()
-	mat_timber.albedo_color = Color(0.24, 0.16, 0.10)
+	mat_timber.albedo_color = Color(0.24, 0.15, 0.09)
 	mat_timber.roughness = 0.88
+
+	var mat_plaster := StandardMaterial3D.new()
+	mat_plaster.albedo_color = Color(0.76, 0.71, 0.61)
+	mat_plaster.roughness = 0.90
 
 	var mat_banner := StandardMaterial3D.new()
 	mat_banner.albedo_color = Color(0.52, 0.10, 0.11)
@@ -49,113 +117,118 @@ static func build_castle(parent: Node3D, origin: Vector3, mat_stone: Material, m
 	mat_lit_win.albedo_color = Color(1.0, 0.80, 0.46)
 	mat_lit_win.emission_enabled = true
 	mat_lit_win.emission = Color(1.0, 0.68, 0.28)
-	mat_lit_win.emission_energy_multiplier = 2.2
+	mat_lit_win.emission_energy_multiplier = 2.6
 
-	# 1. Deep stepped stone bedrock foundation plinth + wide cobblestone courtyard
-	_box(castle, Vector3(42.0, 5.5, 36.0), Vector3(0, -2.5, 0), mat_trim, true)
-	_box(castle, Vector3(39.0, 1.4, 33.0), Vector3(0, 0.7, 0), mat_stone, true)
-	_box(castle, Vector3(36.0, 0.25, 30.0), Vector3(0, 1.45, 0), mat_cobble, true)
+	# 1. Deep stepped stone bedrock foundation plinth + cobblestone courtyard
+	_box(castle, Vector3(44.0, 6.5, 38.0), Vector3(0, -3.0, 0), mat_trim, true)
+	_box(castle, Vector3(39.5, 1.5, 33.5), Vector3(0, 0.75, 0), mat_stone, true)
+	_box(castle, Vector3(36.0, 0.25, 30.0), Vector3(0, 1.52, 0), mat_cobble, true)
 
-	# 2. Long, Readable Buttressed Curtain Walls with Stone Parapet Walkways & Crenellations
-	# North (back), West, East, and South (left & right of wide gatehouse)
+	# 2. Buttressed Curtain Walls with Parapet Walkways, Crenellations & Wooden Defensive Hoardings!
 	_curtain_wall(castle, Vector3(0, 4.6, -15.2), 36.0, 7.2, 2.4, mat_stone, mat_trim, true)
 	_curtain_wall(castle, Vector3(-18.2, 4.6, 0.0), 29.5, 7.2, 2.4, mat_stone, mat_trim, false)
 	_curtain_wall(castle, Vector3( 18.2, 4.6, 0.0), 29.5, 7.2, 2.4, mat_stone, mat_trim, false)
 	_curtain_wall(castle, Vector3(-11.8, 4.6, 15.2), 12.6, 7.2, 2.4, mat_stone, mat_trim, true)
 	_curtain_wall(castle, Vector3( 11.8, 4.6, 15.2), 12.6, 7.2, 2.4, mat_stone, mat_trim, true)
 
-	# 3. Varied Corner Towers (Asymmetrical Medieval Silhouette — NO 4 identical cones!)
-	# NW: Tall Square Command / Bell Tower (17.2m, flat crenellated battlement + corner bartizan)
-	_square_tower(castle, Vector3(-18.6, 0, -15.4), 5.8, 17.2, mat_stone, mat_trim, mat_window, mat_lit_win, mat_banner, true)
-	# NE: Wide Flat-Crenellated Round Watchtower (14.2m, stone battlements, NO cone roof!)
-	_round_crenellated_tower(castle, Vector3(18.6, 0, -15.4), 3.4, 14.2, mat_stone, mat_trim, mat_window, mat_banner)
-	# SW: Sturdy Flat-Crenellated Round Bastion (12.6m, NO cone roof!)
-	_round_crenellated_tower(castle, Vector3(-18.6, 0, 15.4), 3.1, 12.6, mat_stone, mat_trim, mat_window, mat_banner)
-	# SE: Slender Steep-Roofed Corner Turret (15.4m, ONLY conical slate roof on outer wall for contrast!)
-	_turret_tower(castle, Vector3(18.6, 0, 15.4), 2.7, 13.4, 4.8, mat_stone, mat_slate, mat_window)
+	# Overhanging Wooden Defensive Hoarding Galleries on the South & East Curtain Walls!
+	_wooden_hoarding(castle, Vector3(-11.8, 8.6, 16.3), 7.8, mat_timber, mat_slate, true)
+	_wooden_hoarding(castle, Vector3( 11.8, 8.6, 16.3), 7.8, mat_timber, mat_slate, true)
 
-	# 4. Grand Arched Gatehouse Barbican (Flat-crenellated flanking drum towers, wide arch, iron portcullis, timber drawbridge)
-	_round_crenellated_tower(castle, Vector3(-4.6, 0, 15.8), 2.55, 11.6, mat_stone, mat_trim, mat_window, null)
-	_round_crenellated_tower(castle, Vector3( 4.6, 0, 15.8), 2.55, 11.6, mat_stone, mat_trim, mat_window, null)
-	# Gatehouse central block with crenellations & murder-hole corbels
+	# 3. Varied Corner Towers (Asymmetrical Medieval Silhouette)
+	_square_tower(castle, Vector3(-18.6, 0, -15.4), 5.8, 17.8, mat_stone, mat_trim, mat_window, mat_lit_win, mat_banner, true)
+	_round_crenellated_tower(castle, Vector3(18.6, 0, -15.4), 3.4, 14.5, mat_stone, mat_trim, mat_window, mat_banner)
+	_round_crenellated_tower(castle, Vector3(-18.6, 0, 15.4), 3.1, 12.8, mat_stone, mat_trim, mat_window, mat_banner)
+	_turret_tower(castle, Vector3(18.6, 0, 15.4), 2.75, 13.8, 5.2, mat_stone, mat_slate, mat_window)
+
+	# 4. Grand Arched Gatehouse Barbican + Iron Portcullis + Drawbridge + Stone Causeway
+	_round_crenellated_tower(castle, Vector3(-4.6, 0, 15.8), 2.55, 11.8, mat_stone, mat_trim, mat_window, null)
+	_round_crenellated_tower(castle, Vector3( 4.6, 0, 15.8), 2.55, 11.8, mat_stone, mat_trim, mat_window, null)
 	_box(castle, Vector3(7.4, 4.4, 5.2), Vector3(0, 8.8, 15.4), mat_stone, true)
 	for mx in [-2.8, -1.4, 0.0, 1.4, 2.8]:
 		_box(castle, Vector3(0.75, 1.15, 0.65), Vector3(mx, 11.55, 17.7), mat_trim, false)
-	# Vaulted entry passage side walls (forming real interior gatehouse tunnel)
 	_box(castle, Vector3(1.4, 6.8, 5.6), Vector3(-2.9, 4.4, 15.4), mat_stone, true)
 	_box(castle, Vector3(1.4, 6.8, 5.6), Vector3( 2.9, 4.4, 15.4), mat_stone, true)
-	# Recessed stone arch voussoirs over gate opening
 	for ai in range(9):
 		var ang := lerpf(-1.32, 1.32, float(ai) / 8.0)
 		var ap := Vector3(sin(ang) * 2.35, 5.15 + cos(ang) * 1.65, 18.05)
 		var v := _box(castle, Vector3(0.65, 0.58, 0.58), ap, mat_trim, false)
 		v.rotation.z = -ang
-	# Heavy Iron Portcullis Grate (vertical spears + horizontal crossbars)
 	for px in [-1.65, -1.1, -0.55, 0.0, 0.55, 1.1, 1.65]:
 		_box(castle, Vector3(0.09, 3.3, 0.09), Vector3(px, 5.25, 17.65), mat_iron, false)
 	for py in [4.0, 4.8, 5.6, 6.4]:
 		_box(castle, Vector3(3.9, 0.10, 0.10), Vector3(0, py, 17.65), mat_iron, false)
-	# Grounded Timber-and-Iron Drawbridge + Arched Stone Causeway Ramp (anchored deep into hill!)
-	_box(castle, Vector3(5.4, 3.8, 8.2), Vector3(0, -0.45, 22.0), mat_stone, true)
-	_box(castle, Vector3(4.5, 0.28, 7.6), Vector3(0, 1.56, 21.8), mat_timber, true)
-	# Iron drawbridge chains angled up to gatehouse chain holes
+	_box(castle, Vector3(5.4, 4.2, 8.4), Vector3(0, -0.6, 22.1), mat_stone, true)
+	_box(castle, Vector3(4.5, 0.28, 7.8), Vector3(0, 1.58, 21.9), mat_timber, true)
 	for sx in [-2.05, 2.05]:
 		var chain := _box(castle, Vector3(0.08, 0.08, 6.8), Vector3(sx, 4.6, 21.2), mat_iron, false)
 		chain.rotation.x = 0.68
-		# Low stone causeway parapets
-		_box(castle, Vector3(0.55, 1.05, 8.2), Vector3(sx * 1.18, 2.0, 22.0), mat_trim, true)
-	# Warm gatehouse wall torches
+		_box(castle, Vector3(0.55, 1.05, 8.4), Vector3(sx * 1.18, 2.02, 22.1), mat_trim, true)
 	for sx in [-2.75, 2.75]:
 		_box(castle, Vector3(0.14, 0.62, 0.14), Vector3(sx, 4.0, 18.35), mat_iron, false)
 		var l := OmniLight3D.new()
 		l.position = Vector3(sx, 4.5, 18.65)
 		l.light_color = Color(1.0, 0.66, 0.28)
-		l.light_energy = 4.2
-		l.omni_range = 12.0
+		l.light_energy = 4.8
+		l.omni_range = 14.0
 		castle.add_child(l)
-	# Hanging gatehouse banner
-	_box(castle, Vector3(1.15, 2.6, 0.06), Vector3(0, 9.0, 18.12), mat_banner, false)
+	_box(castle, Vector3(1.15, 2.8, 0.06), Vector3(0, 9.0, 18.14), mat_banner, false)
 
-	# 5. Grand Central Keep (21.5m Tall Buttressed Donjon rising dramatically above the curtain walls!)
-	_box(castle, Vector3(12.2, 18.8, 10.6), Vector3(-1.5, 10.4, -3.2), mat_stone, true)
-	# Corner stone buttresses on Keep
-	for bx in [-6.1, 6.1]:
-		for bz in [-5.3, 5.3]:
-			_box(castle, Vector3(1.6, 17.5, 1.6), Vector3(-1.5 + bx, 9.8, -3.2 + bz), mat_trim, true)
-	# Keep upper battlements (crenellations)
+	# 5. Grand Central Keep (22m Tall Buttressed Donjon with Bartizan, Hoarding & Gable Roof)
+	_box(castle, Vector3(12.6, 19.5, 10.8), Vector3(-1.5, 10.8, -3.2), mat_stone, true)
+	for bx in [-6.3, 6.3]:
+		for bz in [-5.4, 5.4]:
+			_box(castle, Vector3(1.7, 18.2, 1.7), Vector3(-1.5 + bx, 10.1, -3.2 + bz), mat_trim, true)
 	for kx in range(-5, 6, 2):
-		_box(castle, Vector3(1.1, 1.3, 0.7), Vector3(-1.5 + float(kx) * 1.08, 20.4, 1.9), mat_trim, false)
-		_box(castle, Vector3(1.1, 1.3, 0.7), Vector3(-1.5 + float(kx) * 1.08, 20.4, -8.3), mat_trim, false)
-	# Keep pitched timber-and-slate gable roof inside battlements
-	var roof_l := _box(castle, Vector3(10.8, 0.35, 5.4), Vector3(-1.5, 21.3, -5.2), mat_slate, false)
-	roof_l.rotation.x = 0.55
-	var roof_r := _box(castle, Vector3(10.8, 0.35, 5.4), Vector3(-1.5, 21.3, -1.2), mat_slate, false)
-	roof_r.rotation.x = -0.55
-	# Keep tall corner watch bartizan turret (NW corner of Keep)
-	_round_crenellated_tower(castle, Vector3(-7.0, 12.0, 1.8), 1.65, 11.2, mat_stone, mat_trim, mat_window, mat_banner)
-	# Warm glowing lancet windows on Keep facade
+		_box(castle, Vector3(1.1, 1.3, 0.7), Vector3(-1.5 + float(kx) * 1.12, 21.1, 2.0), mat_trim, false)
+		_box(castle, Vector3(1.1, 1.3, 0.7), Vector3(-1.5 + float(kx) * 1.12, 21.1, -8.4), mat_trim, false)
+	var roof_l := _box(castle, Vector3(11.2, 0.35, 5.6), Vector3(-1.5, 22.1, -5.2), mat_slate, false)
+	roof_l.rotation.x = 0.56
+	var roof_r := _box(castle, Vector3(11.2, 0.35, 5.6), Vector3(-1.5, 22.1, -1.2), mat_slate, false)
+	roof_r.rotation.x = -0.56
+	_round_crenellated_tower(castle, Vector3(-7.2, 12.2, 1.9), 1.7, 11.8, mat_stone, mat_trim, mat_window, mat_banner)
 	for wx in [-4.5, -1.5, 1.5]:
-		_box(castle, Vector3(0.75, 2.2, 0.2), Vector3(wx, 14.8, 2.18), mat_lit_win, false)
-		_box(castle, Vector3(0.70, 1.9, 0.2), Vector3(wx, 10.2, 2.18), mat_window, false)
-	# Keep arched Great Hall doorway & interior warm light
-	_box(castle, Vector3(2.8, 4.2, 0.4), Vector3(-1.5, 3.6, 2.12), mat_timber, true)
-	var keep_glow := OmniLight3D.new()
-	keep_glow.position = Vector3(-1.5, 5.0, 3.6)
-	keep_glow.light_color = Color(1.0, 0.72, 0.36)
-	keep_glow.light_energy = 3.2
-	keep_glow.omni_range = 14.0
-	castle.add_child(keep_glow)
+		_box(castle, Vector3(0.75, 2.2, 0.2), Vector3(wx, 15.2, 2.28), mat_lit_win, false)
+		_box(castle, Vector3(0.70, 1.9, 0.2), Vector3(wx, 10.5, 2.28), mat_window, false)
+	_box(castle, Vector3(2.8, 4.2, 0.4), Vector3(-1.5, 3.6, 2.22), mat_timber, true)
 
-	# 6. Interior Courtyard Great Hall Wing & Stone Rampart Stairs climbing to Parapet Walkway
-	_box(castle, Vector3(6.8, 6.2, 13.0), Vector3(12.2, 4.4, -3.0), mat_stone, true)
-	var wing_roof := _box(castle, Vector3(7.6, 0.35, 13.4), Vector3(12.2, 8.2, -3.0), mat_slate, false)
+	# 6. Courtyard Buildings (Great Hall Wing + Timber-Framed Barracks/Stables + Stone Rampart Stairs)
+	_box(castle, Vector3(7.0, 6.4, 13.5), Vector3(12.2, 4.5, -3.0), mat_stone, true)
+	var wing_roof := _box(castle, Vector3(7.8, 0.35, 14.0), Vector3(12.2, 8.4, -3.0), mat_slate, false)
 	wing_roof.rotation.z = -0.32
+	# Timber-framed courtyard barracks on West side
+	_box(castle, Vector3(5.6, 3.2, 10.5), Vector3(-12.5, 3.1, 4.5), mat_stone, true)
+	_box(castle, Vector3(5.8, 2.6, 10.7), Vector3(-12.5, 6.0, 4.5), mat_plaster, true)
+	for tz in [-4.0, -1.3, 1.3, 4.0]:
+		_box(castle, Vector3(6.0, 2.7, 0.26), Vector3(-12.5, 6.0, 4.5 + tz), mat_timber, false)
+	var bar_roof := _box(castle, Vector3(6.6, 0.32, 11.2), Vector3(-12.5, 8.1, 4.5), mat_slate, false)
+	bar_roof.rotation.z = 0.32
+	# Stone rampart stairs
 	for si in range(14):
-		var st_y := 1.65 + float(si) * 0.44
-		var st_z := 10.5 - float(si) * 0.72
-		_box(castle, Vector3(2.0, 0.44, 0.78), Vector3(-15.6, st_y, st_z), mat_trim, true)
+		_box(castle, Vector3(2.0, 0.44, 0.78), Vector3(-15.6, 1.65 + float(si) * 0.44, 10.5 - float(si) * 0.72), mat_trim, true)
 
 	return castle
+
+static func build_stone_bridge(parent: Node3D, p0: Vector3, p1: Vector3, width: float, mat_stone: Material, mat_cobble: Material) -> Node3D:
+	var br := Node3D.new()
+	br.name = "ArchedStoneBridge"
+	parent.add_child(br)
+	var seg := p1 - p0
+	var length := seg.length()
+	var mid := (p0 + p1) * 0.5
+	var yaw := atan2(seg.x, seg.z)
+	br.position = mid
+	br.rotation.y = yaw
+	# Stone deck + cobble surface
+	_box(br, Vector3(width, 0.9, length), Vector3(0, 0.0, 0), mat_stone, true)
+	_box(br, Vector3(width - 0.8, 0.16, length + 0.3), Vector3(0, 0.48, 0), mat_cobble, false)
+	# Parapet walls
+	for sx in [-width * 0.46, width * 0.46]:
+		_box(br, Vector3(0.48, 1.15, length), Vector3(sx, 0.98, 0), mat_stone, true)
+	# Heavy stone bridge piers rooted deep into river bed
+	for pz in [-length * 0.32, 0.0, length * 0.32]:
+		_box(br, Vector3(width + 0.5, 6.5, 1.8), Vector3(0, -3.5, pz), mat_stone, true)
+	return br
 
 static func build_winding_road(parent: Node3D, points: Array, width: float, mat_cobble: Material, mat_curb: Material) -> Node3D:
 	var road := Node3D.new()
@@ -172,23 +245,32 @@ static func build_winding_road(parent: Node3D, points: Array, width: float, mat_
 		var yaw := atan2(seg.x, seg.z)
 		var horiz := Vector2(seg.x, seg.z).length()
 		var pitch := -atan2(seg.y, max(0.05, horiz))
-		# Cobblestone road slab embedded cleanly into terrain
 		var slab := _box(road, Vector3(width, 0.42, dist + 0.85), mid - Vector3(0, 0.12, 0), mat_cobble, true)
 		slab.rotation = Vector3(pitch, yaw, 0.0)
-		# Low mossy stone curb edging along both sides
 		var right_vec := Vector3(cos(yaw), 0.0, -sin(yaw))
 		for side in [-1.0, 1.0]:
 			var curb := _box(road, Vector3(0.42, 0.52, dist + 0.45), mid + right_vec * (side * (width * 0.5 + 0.15)) - Vector3(0, 0.02, 0), mat_curb, false)
 			curb.rotation = Vector3(pitch, yaw, 0.0)
 	return road
 
+static func _wooden_hoarding(parent: Node3D, center: Vector3, length: float, mat_timber: Material, mat_slate: Material, along_x: bool) -> void:
+	# Overhanging timber defensive gallery with corbel beams & shingled pent roof!
+	var body_sz := Vector3(length, 2.0, 1.55) if along_x else Vector3(1.55, 2.0, length)
+	_box(parent, body_sz, center, mat_timber, false)
+	var roof_sz := Vector3(length + 0.5, 0.22, 2.2) if along_x else Vector3(2.2, 0.22, length + 0.5)
+	var rf := _box(parent, roof_sz, center + Vector3(0, 1.25, 0.15), mat_slate, false)
+	rf.rotation.x = 0.28 if along_x else 0.0
+	for k in [-0.38, -0.13, 0.13, 0.38]:
+		var off: float = float(k) * length
+		var cp := center + (Vector3(off, -1.25, -0.3) if along_x else Vector3(-0.3, -1.25, off))
+		var c := _box(parent, Vector3(0.24, 0.24, 1.4), cp, mat_timber, false)
+		c.rotation.x = 0.55
+
 static func _curtain_wall(parent: Node3D, center: Vector3, length: float, height: float, thick: float, mat: Material, mat_trim: Material, along_x: bool) -> void:
 	var sz := Vector3(length, height, thick) if along_x else Vector3(thick, height, length)
 	_box(parent, sz, center, mat, true)
-	# Parapet walkway ledge
 	var walk_sz := Vector3(length, 0.42, thick + 0.9) if along_x else Vector3(thick + 0.9, 0.42, length)
 	_box(parent, walk_sz, center + Vector3(0, height * 0.5 + 0.15, 0), mat_trim, true)
-	# Stone merlons (crenellations) & exterior buttresses
 	var count := int(length / 2.2)
 	for i in range(count):
 		var off := -length * 0.5 + 1.1 + float(i) * (length / float(count))
@@ -202,14 +284,11 @@ static func _curtain_wall(parent: Node3D, center: Vector3, length: float, height
 
 static func _square_tower(parent: Node3D, base: Vector3, width: float, h: float, mat_stone: Material, mat_trim: Material, mat_win: Material, mat_lit: Material, mat_banner: Material, has_bartizan: bool) -> void:
 	_box(parent, Vector3(width, h, width), base + Vector3(0, h * 0.5, 0), mat_stone, true)
-	# Corbelled parapet ledge
 	_box(parent, Vector3(width + 0.75, 0.65, width + 0.75), base + Vector3(0, h + 0.25, 0), mat_trim, false)
-	# Crenellations around all 4 sides
 	for s in [-1.0, 1.0]:
 		for k in [-1.0, 0.0, 1.0]:
 			_box(parent, Vector3(0.95, 1.2, 0.55), base + Vector3(k * (width * 0.36), h + 1.15, s * (width * 0.52)), mat_trim, false)
 			_box(parent, Vector3(0.55, 1.2, 0.95), base + Vector3(s * (width * 0.52), h + 1.15, k * (width * 0.36)), mat_trim, false)
-	# Arrow slits & warm upper belfry window
 	_box(parent, Vector3(0.45, 1.65, 0.2), base + Vector3(0, h * 0.45, width * 0.5 + 0.05), mat_win, false)
 	_box(parent, Vector3(0.85, 1.9, 0.2), base + Vector3(0, h * 0.78, width * 0.5 + 0.05), mat_lit, false)
 	if has_bartizan:
@@ -219,35 +298,21 @@ static func _square_tower(parent: Node3D, base: Vector3, width: float, h: float,
 		_box(parent, Vector3(1.5, 0.85, 0.06), base + Vector3(0.75, h + 3.2, 0), mat_banner, false)
 
 static func _round_crenellated_tower(parent: Node3D, base: Vector3, r: float, h: float, mat_stone: Material, mat_trim: Material, mat_win: Material, mat_banner: Material) -> void:
-	# Main cylindrical masonry shaft with flat stone battlement crown (NO cone roof!)
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = r * 0.96
-	cyl.bottom_radius = r * 1.08
-	cyl.height = h
-	cyl.radial_segments = 24
+	cyl.top_radius = r * 0.96; cyl.bottom_radius = r * 1.08; cyl.height = h; cyl.radial_segments = 24
 	var body := MeshInstance3D.new()
-	body.mesh = cyl
-	body.material_override = mat_stone
-	body.position = base + Vector3(0, h * 0.5, 0)
+	body.mesh = cyl; body.material_override = mat_stone; body.position = base + Vector3(0, h * 0.5, 0)
 	parent.add_child(body)
-	# Corbelled machicolation parapet ring
 	var corb := CylinderMesh.new()
-	corb.top_radius = r * 1.12
-	corb.bottom_radius = r * 0.97
-	corb.height = 0.95
-	corb.radial_segments = 24
+	corb.top_radius = r * 1.12; corb.bottom_radius = r * 0.97; corb.height = 0.95; corb.radial_segments = 24
 	var cm := MeshInstance3D.new()
-	cm.mesh = corb
-	cm.material_override = mat_trim
-	cm.position = base + Vector3(0, h + 0.4, 0)
+	cm.mesh = corb; cm.material_override = mat_trim; cm.position = base + Vector3(0, h + 0.4, 0)
 	parent.add_child(cm)
-	# Ring of 10 stone merlons around the flat parapet!
 	for i in range(10):
 		var a := float(i) * TAU / 10.0
 		var mp := base + Vector3(cos(a) * (r * 0.98), h + 1.4, sin(a) * (r * 0.98))
 		var m := _box(parent, Vector3(0.88, 1.15, 0.52), mp, mat_trim, false)
 		m.rotation.y = -a + PI * 0.5
-	# Recessed arrow slits
 	for ay in [h * 0.42, h * 0.72]:
 		for ang in [0.0, PI * 0.5, PI, -PI * 0.5]:
 			var sl := _box(parent, Vector3(0.24, 1.25, 0.24), base + Vector3(sin(ang) * (r * 0.99), ay, cos(ang) * (r * 0.99)), mat_win, false)
@@ -258,54 +323,30 @@ static func _round_crenellated_tower(parent: Node3D, base: Vector3, r: float, h:
 
 static func _turret_tower(parent: Node3D, base: Vector3, r: float, h: float, roof_h: float, mat_stone: Material, mat_slate: Material, mat_win: Material) -> void:
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = r * 0.95
-	cyl.bottom_radius = r * 1.06
-	cyl.height = h
-	cyl.radial_segments = 24
+	cyl.top_radius = r * 0.95; cyl.bottom_radius = r * 1.06; cyl.height = h; cyl.radial_segments = 24
 	var body := MeshInstance3D.new()
-	body.mesh = cyl
-	body.material_override = mat_stone
-	body.position = base + Vector3(0, h * 0.5, 0)
+	body.mesh = cyl; body.material_override = mat_stone; body.position = base + Vector3(0, h * 0.5, 0)
 	parent.add_child(body)
 	var corb := CylinderMesh.new()
-	corb.top_radius = r * 1.10
-	corb.bottom_radius = r * 0.96
-	corb.height = 0.85
-	corb.radial_segments = 24
+	corb.top_radius = r * 1.10; corb.bottom_radius = r * 0.96; corb.height = 0.85; corb.radial_segments = 24
 	var cm := MeshInstance3D.new()
-	cm.mesh = corb
-	cm.material_override = mat_stone
-	cm.position = base + Vector3(0, h + 0.35, 0)
+	cm.mesh = corb; cm.material_override = mat_stone; cm.position = base + Vector3(0, h + 0.35, 0)
 	parent.add_child(cm)
 	var roof := CylinderMesh.new()
-	roof.top_radius = 0.06
-	roof.bottom_radius = r * 1.24
-	roof.height = roof_h
-	roof.radial_segments = 24
+	roof.top_radius = 0.06; roof.bottom_radius = r * 1.24; roof.height = roof_h; roof.radial_segments = 24
 	var rm := MeshInstance3D.new()
-	rm.mesh = roof
-	rm.material_override = mat_slate
-	rm.position = base + Vector3(0, h + 0.75 + roof_h * 0.5, 0)
+	rm.mesh = roof; rm.material_override = mat_slate; rm.position = base + Vector3(0, h + 0.75 + roof_h * 0.5, 0)
 	parent.add_child(rm)
 	for ay in [h * 0.45, h * 0.75]:
-		var sl := _box(parent, Vector3(0.24, 1.2, 0.24), base + Vector3(0, ay, r * 0.99), mat_win, false)
-		sl.rotation.y = 0.0
+		_box(parent, Vector3(0.24, 1.2, 0.24), base + Vector3(0, ay, r * 0.99), mat_win, false)
 
 static func _box(parent: Node3D, sz: Vector3, pos: Vector3, mat: Material, with_col: bool) -> MeshInstance3D:
-	var bm := BoxMesh.new()
-	bm.size = sz
+	var bm := BoxMesh.new(); bm.size = sz
 	var mi := MeshInstance3D.new()
-	mi.mesh = bm
-	mi.material_override = mat
-	mi.position = pos
+	mi.mesh = bm; mi.material_override = mat; mi.position = pos
 	parent.add_child(mi)
 	if with_col:
-		var sb := StaticBody3D.new()
-		sb.position = pos
-		var cs := CollisionShape3D.new()
-		var sh := BoxShape3D.new()
-		sh.size = sz
-		cs.shape = sh
-		sb.add_child(cs)
-		parent.add_child(sb)
+		var sb := StaticBody3D.new(); sb.position = pos
+		var cs := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = sz
+		cs.shape = sh; sb.add_child(cs); parent.add_child(sb)
 	return mi

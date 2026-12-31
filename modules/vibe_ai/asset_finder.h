@@ -27,6 +27,7 @@ private:
 	Array _search_ambientcg(const String &p_query, int p_limit);
 	Array _search_kenney_catalog(const String &p_query, const String &p_type, int p_limit);
 	Array _search_sketchfab(const String &p_query, int p_limit);
+	Array _search_local_megascans(const String &p_query, const String &p_type, int p_limit, const String &p_project_dir = String());
 	String _resolve_polyhaven_download_url(const String &p_id, const String &p_type);
 	void _append_credit(
 			const String &p_project_dir,
@@ -56,6 +57,10 @@ public:
 			const String &p_license,
 			const String &p_author,
 			const String &p_source_url,
+			const String &p_project_dir);
+
+	Dictionary import_megascans(
+			const String &p_source_path,
 			const String &p_project_dir);
 
 	Dictionary modify_asset(

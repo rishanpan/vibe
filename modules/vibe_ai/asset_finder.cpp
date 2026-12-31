@@ -478,6 +478,11 @@ Dictionary VibeAssetFinder::search(
 		}
 	}
 
+	Array ms = _search_local_megascans(p_query, p_type, 4);
+	for (int i = 0; i < ms.size(); i++) {
+		items.push_back(ms[i]);
+	}
+
 	Array kn = _search_kenney_catalog(p_query, p_type, 3);
 	for (int i = 0; i < kn.size(); i++) {
 		items.push_back(kn[i]);
@@ -921,8 +926,261 @@ Dictionary VibeAssetFinder::modify_asset(
 	return out;
 }
 
+
+static bool _af_is_megascans_license_allowed(const Dictionary &p_meta, String &r_license, String &r_reason) {
+	String combined;
+	const char *keys[7] = { "license", "licenseType", "fabLicense", "license_type", "distribution", "compatibility", "tier" };
+	for (int i = 0; i < 7; i++) {
+		if (p_meta.has(keys[i])) {
+			combined += " " + String(p_meta[keys[i]]);
+		}
+	}
+	if (p_meta.has("tags") && p_meta["tags"].get_type() == Variant::ARRAY) {
+		Array tags = p_meta["tags"];
+		for (int i = 0; i < tags.size(); i++) {
+			combined += " " + String(tags[i]);
+		}
+	}
+	String low = combined.to_lower();
+	const char *blocked[11] = {
+		"ue-only", "ue_only", "ue only",
+		"unreal-only", "unreal_only", "unreal engine only", "unreal only",
+		"reference-only", "reference_only", "reference only", "editorial only"
+	};
+	for (int i = 0; i < 11; i++) {
+		if (low.contains(blocked[i])) {
+			r_license = String(p_meta.get("license", p_meta.get("licenseType", blocked[i])));
+			r_reason = String("Rejected by Fab license gate: contains '") + blocked[i] + "' (UE-Only / Reference-Only assets are prohibited).";
+			return false;
+		}
+	}
+	r_license = String(p_meta.get("license", p_meta.get("fabLicense", p_meta.get("licenseType", "Fab Standard"))));
+	if (r_license.strip_edges().is_empty()) {
+		r_license = "Fab Standard";
+	}
+	return true;
+}
+
+static void _af_collect_files_rec(const String &p_dir, Vector<String> &r_files) {
+	Ref<DirAccess> da = DirAccess::open(p_dir);
+	if (da.is_null()) {
+		return;
+	}
+	da->list_dir_begin();
+	String fn = da->get_next();
+	while (!fn.is_empty()) {
+		if (!fn.begins_with(".")) {
+			String full = p_dir.path_join(fn);
+			if (da->current_is_dir()) {
+				_af_collect_files_rec(full, r_files);
+			} else {
+				r_files.push_back(full);
+			}
+		}
+		fn = da->get_next();
+	}
+	da->list_dir_end();
+}
+
+Array VibeAssetFinder::_search_local_megascans(const String &p_query, const String &p_type, int p_limit, const String &p_project_dir) {
+	Array out;
+	Vector<String> reg_paths;
+	if (!p_project_dir.is_empty()) {
+		reg_paths.push_back(p_project_dir.path_join("assets/megascans/registry.json"));
+	}
+	reg_paths.push_back("/workspace/megascans/registry.json");
+
+	String q = p_query.to_lower().strip_edges();
+	for (const String &rp : reg_paths) {
+		if (!FileAccess::exists(rp)) {
+			continue;
+		}
+		Ref<JSON> j;
+		j.instantiate();
+		if (j->parse(FileAccess::get_file_as_string(rp)) != OK || j->get_data().get_type() != Variant::DICTIONARY) {
+			continue;
+		}
+		Dictionary root = j->get_data();
+		Array assets = root.get("assets", Array());
+		for (int i = 0; i < assets.size() && out.size() < p_limit; i++) {
+			Dictionary a = assets[i];
+			String hay = (String(a.get("title", "")) + " " + String(a.get("id", "")) + " " + String(a.get("type", ""))).to_lower();
+			if (!q.is_empty() && !hay.contains(q)) {
+				continue;
+			}
+			Dictionary item;
+			item["id"] = a.get("id", "");
+			item["title"] = a.get("title", "");
+			item["source"] = "megascans_local";
+			item["type"] = a.get("type", "surface");
+			item["license"] = String(a.get("license", "Fab Standard")) + " (local only)";
+			item["pbr_manifest"] = a.get("pbr_manifest", "");
+			item["lods"] = a.get("lods", Array());
+			out.push_back(item);
+		}
+	}
+	return out;
+}
+
+Dictionary VibeAssetFinder::import_megascans(const String &p_source_path, const String &p_project_dir) {
+	Dictionary out;
+	out["ok"] = false;
+
+	String src = p_source_path.strip_edges();
+	if (src.is_empty()) {
+		out["error"] = "source_path is required (path to a user-downloaded Fab/Megascans folder or .zip).";
+		return out;
+	}
+
+	String work_dir = src;
+	String slug = _af_slugify(src.get_file().get_basename());
+	String rel_dir = "assets/megascans/" + slug;
+	String abs_dst = p_project_dir.path_join(rel_dir);
+
+	if (src.to_lower().ends_with(".zip")) {
+		Ref<ZIPReader> zr;
+		zr.instantiate();
+		if (zr->open(src) != OK) {
+			out["error"] = "Failed to open Megascans zip: " + src;
+			return out;
+		}
+		DirAccess::make_dir_recursive_absolute(abs_dst);
+		PackedStringArray zfiles = zr->get_files();
+		for (int i = 0; i < zfiles.size(); i++) {
+			String zf = zfiles[i];
+			if (zf.ends_with("/") || zf.contains("..")) {
+				continue;
+			}
+			String target = abs_dst.path_join(zf.get_file());
+			Ref<FileAccess> fa = FileAccess::open(target, FileAccess::WRITE);
+			if (fa.is_valid()) {
+				fa->store_buffer(zr->read_file(zf, true));
+			}
+		}
+		zr->close();
+		work_dir = abs_dst;
+	}
+
+	Vector<String> files;
+	_af_collect_files_rec(work_dir, files);
+	if (files.is_empty()) {
+		out["error"] = "No files found in Megascans path: " + src;
+		return out;
+	}
+
+	Dictionary meta;
+	for (const String &f : files) {
+		if (f.get_extension().to_lower() == "json") {
+			Ref<JSON> j;
+			j.instantiate();
+			if (j->parse(FileAccess::get_file_as_string(f)) == OK && j->get_data().get_type() == Variant::DICTIONARY) {
+				meta = j->get_data();
+				break;
+			}
+		}
+	}
+
+	String lic_label, lic_reason;
+	if (!_af_is_megascans_license_allowed(meta, lic_label, lic_reason)) {
+		out["rejected"] = true;
+		out["license"] = lic_label;
+		out["error"] = lic_reason;
+		return out;
+	}
+
+	DirAccess::make_dir_recursive_absolute(abs_dst);
+	Dictionary maps;
+	Array lods;
+	for (const String &f : files) {
+		String ext = f.get_extension().to_lower();
+		String fn = f.get_file();
+		String low = fn.to_lower();
+		String dst_f = abs_dst.path_join(fn);
+		if (f != dst_f) {
+			Vector<uint8_t> bytes = FileAccess::get_file_as_bytes(f);
+			Ref<FileAccess> fa = FileAccess::open(dst_f, FileAccess::WRITE);
+			if (fa.is_valid()) {
+				fa->store_buffer(bytes.ptr(), bytes.size());
+			}
+		}
+		String res_p = "res://" + rel_dir + "/" + fn;
+		if (ext == "glb" || ext == "gltf") {
+			int lv = 0;
+			for (int k = 0; k < 6; k++) {
+				if (low.contains("lod" + itos(k))) {
+					lv = k;
+					break;
+				}
+			}
+			Dictionary le;
+			le["level"] = lv;
+			le["path"] = res_p;
+			lods.push_back(le);
+		} else if (ext == "jpg" || ext == "jpeg" || ext == "png" || ext == "webp") {
+			if ((low.contains("albedo") || low.contains("basecolor") || low.contains("diffuse")) && !maps.has("albedo")) {
+				maps["albedo"] = res_p;
+			} else if ((low.contains("normal") || low.contains("_nor")) && !maps.has("normal")) {
+				maps["normal"] = res_p;
+			} else if (low.contains("rough") && !maps.has("roughness")) {
+				maps["roughness"] = res_p;
+			} else if ((low.contains("_ao") || low.contains("occlusion")) && !maps.has("ao")) {
+				maps["ao"] = res_p;
+			} else if ((low.contains("opacity") || low.contains("alpha")) && !maps.has("opacity")) {
+				maps["opacity"] = res_p;
+			}
+		}
+	}
+
+	String man_res = "res://" + rel_dir + "/pbr_manifest.json";
+	Ref<FileAccess> mfa = FileAccess::open(abs_dst.path_join("pbr_manifest.json"), FileAccess::WRITE);
+	if (mfa.is_valid()) {
+		mfa->store_string(JSON::stringify(maps, "\t"));
+	}
+
+	String title = String(meta.get("name", slug));
+	String reg_abs = p_project_dir.path_join("assets/megascans/registry.json");
+	Dictionary reg;
+	Array reg_assets;
+	if (FileAccess::exists(reg_abs)) {
+		Ref<JSON> rj;
+		rj.instantiate();
+		if (rj->parse(FileAccess::get_file_as_string(reg_abs)) == OK && rj->get_data().get_type() == Variant::DICTIONARY) {
+			reg = rj->get_data();
+			reg_assets = reg.get("assets", Array());
+		}
+	}
+	Dictionary rec;
+	rec["id"] = slug;
+	rec["title"] = title;
+	rec["type"] = lods.size() > 0 ? "3d" : "surface";
+	rec["license"] = lic_label;
+	rec["redistributable"] = false;
+	rec["pbr_manifest"] = man_res;
+	rec["maps"] = maps;
+	rec["lods"] = lods;
+	reg_assets.push_back(rec);
+	reg["assets"] = reg_assets;
+	Ref<FileAccess> rfa = FileAccess::open(reg_abs, FileAccess::WRITE);
+	if (rfa.is_valid()) {
+		rfa->store_string(JSON::stringify(reg, "\t"));
+	}
+
+	_append_credit(p_project_dir, title, "Fab / Quixel Megascans (local)", "Quixel", lic_label + " (no raw redistribution)", "https://www.fab.com", man_res);
+
+	out["ok"] = true;
+	out["id"] = slug;
+	out["title"] = title;
+	out["type"] = rec["type"];
+	out["license"] = lic_label;
+	out["pbr_manifest"] = man_res;
+	out["lods"] = lods;
+	out["maps"] = maps;
+	return out;
+}
+
 void VibeAssetFinder::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("search", "query", "type", "license_filter", "limit"), &VibeAssetFinder::search, DEFVAL("all"), DEFVAL("cc0"), DEFVAL(10));
 	ClassDB::bind_method(D_METHOD("download_asset", "source", "id", "download_url", "title", "type", "license", "author", "source_url", "project_dir"), &VibeAssetFinder::download_asset);
+	ClassDB::bind_method(D_METHOD("import_megascans", "source_path", "project_dir"), &VibeAssetFinder::import_megascans);
 	ClassDB::bind_method(D_METHOD("modify_asset", "res_path", "project_dir", "mods"), &VibeAssetFinder::modify_asset);
 }

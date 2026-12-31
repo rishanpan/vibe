@@ -56,6 +56,7 @@ public:
 	Dictionary generate_3d_asset(const String &p_prompt, const String &p_category = "prop", const String &p_detail = "standard");
 	Dictionary search_online_assets(const String &p_query, const String &p_type = "all", const String &p_license_filter = "cc0", int p_limit = 8);
 	Dictionary download_online_asset(const String &p_source, const String &p_id, const String &p_download_url, const String &p_title, const String &p_type, const String &p_license, const String &p_author, const String &p_source_url);
+	Dictionary import_megascans(const String &p_source_path);
 	Dictionary modify_asset(const String &p_res_path, const Dictionary &p_mods);
 	Dictionary create_storyboard(const String &p_title, const Array &p_acts, const Array &p_scenes);
 	Dictionary get_storyboard() const;

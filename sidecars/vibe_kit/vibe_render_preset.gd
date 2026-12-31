@@ -209,36 +209,88 @@ void fragment() {
 	root.add_child(cl)
 	return cl
 
-static func make_ocean_material() -> ShaderMaterial:
+static func make_ocean_material(shore_z: float = -10.0, golden_hour: bool = false) -> ShaderMaterial:
 	var sh := Shader.new()
 	sh.code = """
 shader_type spatial;
 render_mode cull_disabled, specular_schlick_ggx;
 
-uniform vec3 shallow_color : source_color = vec3(0.02, 0.54, 0.64);
-uniform vec3 deep_color : source_color = vec3(0.01, 0.14, 0.34);
-uniform vec3 sky_tint : source_color = vec3(0.45, 0.72, 0.92);
-uniform vec3 foam_color : source_color = vec3(0.92, 0.97, 0.99);
+uniform vec3 shallow_color : source_color = vec3(0.05, 0.46, 0.48);
+uniform vec3 deep_color : source_color = vec3(0.015, 0.11, 0.26);
+uniform vec3 sky_tint : source_color = vec3(0.54, 0.76, 0.94);
+uniform vec3 sun_glint_col : source_color = vec3(1.0, 0.95, 0.84);
+uniform vec3 foam_color : source_color = vec3(0.93, 0.96, 0.98);
+uniform float shore_z = -10.0;
+
+varying vec3 v_world_pos;
+
+float wave_h(vec2 p, float t) {
+	float h = 0.0;
+	h += sin(p.x * 0.28 + p.y * 0.16 + t * 1.45) * 0.14;
+	h += cos(p.y * 0.36 - p.x * 0.12 + t * 1.15) * 0.11;
+	h += sin(p.x * 0.85 - p.y * 0.62 + t * 2.1) * 0.045;
+	return h;
+}
 
 void vertex() {
-	float w = sin(VERTEX.x * 0.22 + TIME * 1.3) * 0.13 + cos(VERTEX.z * 0.28 + TIME * 1.0) * 0.10;
-	VERTEX.y += w;
+	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float shore_dist = max(0.0, shore_z - wp.z);
+	float damp = clamp(shore_dist / 12.0, 0.15, 1.0);
+	float h = wave_h(wp.xz, TIME) * damp;
+	VERTEX.y += h;
+	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
-	vec2 p1 = UV * 34.0 + vec2(TIME * 0.03, TIME * 0.02);
-	vec2 p2 = UV * 58.0 - vec2(TIME * 0.025, TIME * 0.035);
-	float ripple = (sin(p1.x) * cos(p1.y) + sin(p2.x + 1.4) * cos(p2.y - 0.8)) * 0.25 + 0.5;
-	float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.8);
-	vec3 col = mix(shallow_color, deep_color, clamp(fresnel * 0.72 + 0.18, 0.0, 1.0));
-	col = mix(col, sky_tint, fresnel * 0.35);
-	col = mix(col, foam_color, smoothstep(0.84, 0.97, ripple) * 0.12);
+	vec2 wp = v_world_pos.xz;
+	float shore_dist = max(0.0, shore_z - wp.y);
+
+	// Dual-scrolling multi-octave surface ripples for realistic normal perturbation & specular sparkle!
+	vec2 p1 = wp * 0.45 + vec2(TIME * 0.35, TIME * 0.24);
+	vec2 p2 = wp * 0.92 + vec2(-TIME * 0.28, TIME * 0.42);
+	vec2 p3 = wp * 2.10 + vec2(TIME * 0.55, -TIME * 0.38);
+	float nx = cos(p1.x) * sin(p1.y) * 0.22 + cos(p2.x + 1.1) * cos(p2.y) * 0.16 + sin(p3.x) * 0.09;
+	float nz = sin(p1.x) * cos(p1.y) * 0.22 - sin(p2.x) * sin(p2.y - 0.7) * 0.16 + cos(p3.y) * 0.09;
+	NORMAL = normalize(NORMAL + vec3(nx * 0.42, 0.0, nz * 0.42));
+
+	// Real depth gradient: translucent emerald-turquoise shallows -> deep oceanic cobalt-indigo offshore
+	float depth_t = clamp(shore_dist / 52.0, 0.0, 1.0);
+	depth_t = pow(depth_t, 0.65);
+	vec3 water_col = mix(shallow_color, deep_color, depth_t);
+	// Shallow sunlit water caustics near shoreline
+	float c1 = sin(wp.x * 2.2 + TIME * 1.6 + sin(wp.y * 1.8 - TIME)) * cos(wp.y * 2.4 - TIME * 1.3);
+	float c2 = sin(wp.x * 3.5 - TIME * 1.2) * sin(wp.y * 3.1 + TIME * 1.5);
+	float caustic = pow(clamp((c1 + c2) * 0.5 + 0.5, 0.0, 1.0), 4.0) * (1.0 - smoothstep(0.0, 16.0, shore_dist));
+	water_col += vec3(0.12, 0.34, 0.32) * caustic * 0.65;
+
+	// Schlick Fresnel sky & horizon reflection
+	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float fresnel = pow(1.0 - ndv, 3.6);
+	vec3 col = mix(water_col, sky_tint, fresnel * 0.36);
+
+	// Animated breaking shore foam bands + organic lace where water meets wet sand
+	float foam_noise = sin(wp.x * 0.75 + sin(wp.y * 0.5)) * 0.5 + 0.5;
+	float foam_detail = sin(wp.x * 2.4 - TIME * 1.1) * cos(wp.y * 1.9 + TIME * 0.8) * 0.5 + 0.5;
+	float shore_wave = shore_dist + sin(wp.x * 0.22 + TIME * 0.9) * 1.35 + (foam_noise - 0.5) * 1.6;
+	float primary_foam = (1.0 - smoothstep(0.0, 2.8, shore_wave)) * (0.65 + 0.35 * foam_detail);
+	float surf_band = smoothstep(4.2, 5.2, shore_wave) * (1.0 - smoothstep(5.4, 7.2, shore_wave)) * smoothstep(0.32, 0.78, foam_detail) * 0.62;
+	// Subtle offshore wave-crest whitecaps
+	float crest = smoothstep(0.28, 0.46, abs(nx) + abs(nz)) * 0.16 * clamp(shore_dist / 18.0, 0.0, 1.0);
+	float total_foam = clamp(primary_foam + surf_band + crest, 0.0, 0.95);
+	col = mix(col, foam_color, total_foam);
+
 	ALBEDO = col;
-	ROUGHNESS = 0.05;
-	METALLIC = 0.14;
-	SPECULAR = 0.92;
+	ROUGHNESS = mix(0.06, 0.52, total_foam);
+	METALLIC = mix(0.18, 0.0, total_foam);
+	SPECULAR = mix(0.92, 0.25, total_foam);
 }
 """
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
+	mat.set_shader_parameter("shore_z", shore_z)
+	if golden_hour:
+		mat.set_shader_parameter("shallow_color", Vector3(0.08, 0.34, 0.40))
+		mat.set_shader_parameter("deep_color", Vector3(0.04, 0.10, 0.22))
+		mat.set_shader_parameter("sky_tint", Vector3(0.92, 0.62, 0.44))
+		mat.set_shader_parameter("foam_color", Vector3(0.96, 0.88, 0.80))
 	return mat

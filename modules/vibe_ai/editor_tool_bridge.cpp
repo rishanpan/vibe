@@ -45,17 +45,33 @@ void VibeEditorToolBridge::set_project_root(const String &p_abs_path) {
 		String dst_kit = project_root.path_join("vibe_kit");
 		DirAccess::make_dir_recursive_absolute(dst_kit);
 		DirAccess::make_dir_recursive_absolute(dst_kit.path_join("kits"));
-		const char *files[11] = {
+		DirAccess::make_dir_recursive_absolute(dst_kit.path_join("assets"));
+		const char *files[14] = {
 			"vibe_render_preset.gd", "vibe_pbr.gd", "vibe_glb.gd", "vibe_audio.gd",
-			"vibe_terrain.gd", "vibe_foliage.gd", "vibe_story.gd", "vibe_entity_interface.gd",
+			"vibe_terrain.gd", "vibe_foliage.gd", "vibe_foliage_cards.gd", "vibe_palm.gd", "vibe_megascans.gd",
+			"vibe_story.gd", "vibe_entity_interface.gd",
 			"kits/kit_registry.gd", "kits/castle_kit.gd", "kits/city_driving_kit.gd"
 		};
-		for (int i = 0; i < 11; i++) {
+		for (int i = 0; i < 14; i++) {
 			String content = FileAccess::get_file_as_string(src_kit.path_join(files[i]));
 			if (!content.is_empty()) {
 				Ref<FileAccess> fa = FileAccess::open(dst_kit.path_join(files[i]), FileAccess::WRITE);
 				if (fa.is_valid()) {
 					fa->store_string(content);
+				}
+			}
+		}
+		const char *bin_assets[5] = {
+			"assets/palm_frond_alpha.png", "assets/palm_frond_dead_alpha.png",
+			"assets/leaf_cluster_alpha.png", "assets/dune_grass_alpha.png",
+			"assets/meadow_grass_alpha.png"
+		};
+		for (int i = 0; i < 5; i++) {
+			Vector<uint8_t> bytes = FileAccess::get_file_as_bytes(src_kit.path_join(bin_assets[i]));
+			if (!bytes.is_empty()) {
+				Ref<FileAccess> fa = FileAccess::open(dst_kit.path_join(bin_assets[i]), FileAccess::WRITE);
+				if (fa.is_valid()) {
+					fa->store_buffer(bytes.ptr(), bytes.size());
 				}
 			}
 		}
@@ -613,6 +629,17 @@ Dictionary VibeEditorToolBridge::download_online_asset(const String &p_source, c
 	return res;
 }
 
+Dictionary VibeEditorToolBridge::import_megascans(const String &p_source_path) {
+	if (asset_finder.is_null()) {
+		asset_finder.instantiate();
+	}
+	Dictionary res = asset_finder->import_megascans(p_source_path, project_root);
+	if (bool(res.get("ok", false))) {
+		_refresh_editor_fs();
+	}
+	return res;
+}
+
 Dictionary VibeEditorToolBridge::modify_asset(const String &p_res_path, const Dictionary &p_mods) {
 	if (asset_finder.is_null()) {
 		asset_finder.instantiate();
@@ -761,7 +788,12 @@ Array VibeEditorToolBridge::get_tool_schemas() const {
 		p["license"] = _prop_str("License string (e.g. CC0)");
 		p["author"] = _prop_str("Author name");
 		p["source_url"] = _prop_str("Source page URL");
-		tools.push_back(_make_tool_schema("download_online_asset", "Download a free online asset into res://assets/online/ and automatically record its license in res://CREDITS.md", p, { "source", "id", "type" }));
+		{
+		Dictionary mp;
+		mp["source_path"] = _prop_str("Absolute path to a user-downloaded Fab/Quixel Megascans folder or .zip (rejects UE-Only and Reference-Only licenses; gitignored)");
+		tools.push_back(_make_tool_schema("import_megascans", "Import a locally downloaded Fab/Quixel Megascans surface, 3D scan, or Megaplant into res://assets/megascans/ with LODs and license enforcement", mp, { "source_path" }));
+	}
+	tools.push_back(_make_tool_schema("download_online_asset", "Download a free online asset into res://assets/online/ and automatically record its license in res://CREDITS.md", p, { "source", "id", "type" }));
 	}
 	{
 		Dictionary p;
@@ -834,6 +866,8 @@ Dictionary VibeEditorToolBridge::execute_tool(const String &p_tool_name, const D
 		return generate_3d_asset(String(p_args.get("prompt", "")), String(p_args.get("category", "prop")), String(p_args.get("detail", "standard")));
 	} else if (p_tool_name == "search_online_assets") {
 		return search_online_assets(String(p_args.get("query", "")), String(p_args.get("type", "all")), String(p_args.get("license_filter", "cc0")), int(p_args.get("limit", 8)));
+	} else if (p_tool_name == "import_megascans") {
+		return import_megascans(String(p_args.get("source_path", "")));
 	} else if (p_tool_name == "download_online_asset") {
 		return download_online_asset(
 				String(p_args.get("source", "")),
