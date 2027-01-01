@@ -138,3 +138,6 @@
 - 00:58 Paramaribo: mist v2 segment frames 240-299 rendered; 300/520 frames on disk in /workspace/horror-kit-src/mist_v2_segments.
 - 01:01 Paramaribo: mist v2 segment frames 300-359 rendered; 360/520 frames on disk in /workspace/horror-kit-src/mist_v2_segments.
 - 01:08 Paramaribo: mist v2 segment frames 360-419 rendered; 420/520 frames on disk in /workspace/horror-kit-src/mist_v2_segments.
+- 01:14 Paramaribo: mist v2 segment frames 420-479 rendered; 480/520 frames on disk in /workspace/horror-kit-src/mist_v2_segments.
+- 01:18 Paramaribo: mist v2 segment frames 480-519 rendered; 495/520 frames on disk in /workspace/horror-kit-src/mist_v2_segments.
+- 01:20 Paramaribo: resumed after interruption. HEAD 7247ddc committed, not pushed. All 520 frames accounted for: frames 0-494 rendered, and frames 495-519 were the intended black after the cut at 24.75 s; the segment script deleted them because a black PNG is under 10 KB. They will be recreated as black frames for the encode.
