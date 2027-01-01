@@ -127,3 +127,14 @@
 - Hand on the trunk and the crossing shape still read as partial glimpses.
 - Old partial v2 frames moved to /workspace/horror-kit-src/mist_v2_segments_old. Full 520-frame render restarted with render_segments_v2.sh.
 - Audio rebuild started in /workspace/horror-kit-src/mix_mist_audio_v3.py (all synthesized).
+- 00:35 Paramaribo: mist v2 segment frames 0-59 rendered; 60/520 frames on disk in /workspace/horror-kit-src/mist_v2_segments.
+- 00:37 Paramaribo: resumed after interruption. HEAD 6288cbd committed, not pushed (remote horror-kit is at 4df89f4). Render still running, segment 60-120 started 00:35.
+- Soundtrack mastered: /workspace/horror-kit-src/mist_clip_v2_audio.wav, 26.0 s, 48 kHz stereo. ebur128 integrated -16.1 LUFS, LRA 6.4 LU, true peak -1.3 dBTP. astats sample peak -1.51 dBFS, no samples at full scale. All layers synthesized by tools/mix_mist_clip_v2_audio.py, credited in CREDITS.md.
+- Opening frames 0-59: dark trail, flashlight cone, near trunks passing. Fog settled from frame 0 (mean brightness ~28.4).
+- 00:40 Paramaribo: mist v2 segment frames 60-119 rendered; 120/520 frames on disk in /workspace/horror-kit-src/mist_v2_segments.
+- 00:46 Paramaribo: mist v2 segment frames 120-179 rendered; 180/520 frames on disk in /workspace/horror-kit-src/mist_v2_segments.
+- 00:53 Paramaribo: mist v2 segment frames 180-239 rendered; 240/520 frames on disk in /workspace/horror-kit-src/mist_v2_segments.
+- 00:56 Paramaribo: 240/520 frames rendered. Hand glimpse reads around frames 90-110. Low eyes are a small pale pair with the body lost in fog (frames 196, 210).
+- 00:58 Paramaribo: mist v2 segment frames 240-299 rendered; 300/520 frames on disk in /workspace/horror-kit-src/mist_v2_segments.
+- 01:01 Paramaribo: mist v2 segment frames 300-359 rendered; 360/520 frames on disk in /workspace/horror-kit-src/mist_v2_segments.
+- 01:08 Paramaribo: mist v2 segment frames 360-419 rendered; 420/520 frames on disk in /workspace/horror-kit-src/mist_v2_segments.
