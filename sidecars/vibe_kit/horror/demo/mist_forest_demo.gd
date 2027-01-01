@@ -27,6 +27,13 @@ var _shot_wait: int = 0
 
 var _clip_mode: bool = false
 var _clip_t: float = 0.0
+var _seg_dir: String = ""
+var _seg_start_frame: int = 0
+var _seg_end_frame: int = 480
+var _seg_frame: int = 0
+var _seg_saved: int = 0
+var _seg_warm: bool = false
+const CLIP_FPS := 20.0
 var _base_cam_pos: Vector3 = Vector3(0.0, 1.65, 0.0)
 var _base_fl_energy: float = 9.5
 
@@ -51,6 +58,13 @@ func _ready() -> void:
 		_shot_wait = 7
 	elif _clip_mode:
 		_setup_clip_start()
+		if not _seg_dir.is_empty():
+			DirAccess.make_dir_recursive_absolute(_seg_dir)
+			var dt := 1.0 / CLIP_FPS
+			while _seg_frame < _seg_start_frame:
+				_step_clip(dt)
+				_seg_frame += 1
+			print("MISTSEG start frame ", _seg_frame, " t=", _clip_t, " pz=", player.global_position.z)
 
 
 func _parse_args() -> void:
@@ -63,6 +77,13 @@ func _parse_args() -> void:
 				_shot_out_dir = all_args[i + 1]
 		elif all_args[i] == "--mist-clip":
 			_clip_mode = true
+		elif all_args[i] == "--mist-seg" and i + 3 < all_args.size():
+			# --mist-seg START_FRAME END_FRAME OUT_DIR : render clip frames [START, END) as PNGs.
+			# Frames before START are simulated without drawing so a segment matches the full clip.
+			_clip_mode = true
+			_seg_start_frame = int(all_args[i + 1])
+			_seg_end_frame = int(all_args[i + 2])
+			_seg_dir = all_args[i + 3]
 	if _shot_mode and _shot_out_dir.is_empty():
 		_shot_out_dir = "/workspace/horror-kit-src/mist_shots"
 
@@ -645,7 +666,10 @@ func _step_clip(delta: float) -> void:
 	_clip_t += delta
 	var t := _clip_t
 
-	var walk_speed := 0.52 if t < 11.5 else (0.26 if t < 17.5 else (0.08 if t < 21.8 else 0.0))
+	# Slow creep so the stalking beats stay in the staged clearing (around z = -9..-10)
+	# where the backlit mist makes the silhouette and eyes read, instead of drifting
+	# deep toward the gate where the creature faded into the fog.
+	var walk_speed := 0.16 if t < 11.5 else (0.10 if t < 17.5 else (0.05 if t < 21.8 else 0.0))
 	player.global_position.z -= walk_speed * delta
 	var pz := player.global_position.z
 	var bob_y := sin(t * 4.4) * 0.032 * clampf(walk_speed * 2.0, 0.0, 1.0)
@@ -674,14 +698,14 @@ func _step_clip(delta: float) -> void:
 	elif t < 13.0:
 		# Eyes in the fog! Creature crouched/partially concealed at edge of visibility (~10.8m)
 		creature.visible = true
-		var cx := -1.45
-		var cz := pz - 8.8
-		creature.global_position = Vector3(cx, _ground_y(cx, cz) - 0.32, cz)
+		var cx := -1.35
+		var cz := minf(pz - 8.6, -9.2)
+		creature.global_position = Vector3(cx, _ground_y(cx, cz) - 0.42, cz)
 		creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_LURK)
 		creature.face_toward(camera.global_position, 100.0, delta)
 		var u := (t - 8.0) / 5.0
-		creature.force_eye_glint = lerpf(2.0, 13.5, smoothstep(0.10, 0.45, u))
-		look_target = Vector3(lerpf(1.6, -0.55, smoothstep(0.0, 0.45, u)), 1.68, cz)
+		creature.force_eye_glint = lerpf(3.0, 13.5, smoothstep(0.05, 0.35, u))
+		look_target = Vector3(lerpf(1.2, -0.45, smoothstep(0.0, 0.40, u)), 1.55, cz)
 		fl_e = 9.0
 		dread = lerpf(0.45, 0.68, u)
 
@@ -689,8 +713,8 @@ func _step_clip(delta: float) -> void:
 		# Silhouette crossing between trees in the mist (left -> right at ~10.0m)
 		creature.visible = true
 		var u := (t - 13.0) / 3.8
-		var cx := lerpf(-2.2, 1.8, smoothstep(0.25, 0.95, u))
-		var cz := pz - 8.6
+		var cx := lerpf(-2.0, 1.4, smoothstep(0.25, 0.95, u))
+		var cz := minf(pz - 8.2, -9.6)
 		creature.global_position = Vector3(cx, _ground_y(cx, cz), cz)
 		if u < 0.25:
 			creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_PEEK_TREE)
@@ -698,22 +722,23 @@ func _step_clip(delta: float) -> void:
 		else:
 			creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_CROSSING)
 			creature.face_toward(Vector3(cx + 3.0, 0.0, cz), 8.0, delta)
-		creature.force_eye_glint = 3.2
-		look_target = Vector3(lerpf(-0.6, 1.3, u), 1.68, cz)
-		fl_e = 7.4
+		creature.force_eye_glint = 2.2
+		look_target = Vector3(lerpf(-0.6, 0.9, u), 1.55, cz)
+		# Dimmer beam so the body reads as a backlit silhouette rather than a lit figure
+		fl_e = lerpf(6.0, 4.0, u)
 		dread = lerpf(0.65, 0.78, u)
 
 	elif t < 20.5:
 		# Flashlight catches it -> recoils and melts away into right-side fog!
 		var u := (t - 16.8) / 3.7
 		creature.visible = u < 0.85
-		var cx := lerpf(1.75, 7.6, smoothstep(0.08, 0.88, u))
-		var cz := lerpf(pz - 9.4, pz - 16.0, smoothstep(0.08, 0.88, u))
+		var cx := lerpf(1.25, 5.2, smoothstep(0.08, 0.95, u))
+		var cz := lerpf(-8.6, -13.2, smoothstep(0.08, 0.95, u))
 		creature.global_position = Vector3(cx, _ground_y(cx, cz), cz)
 		creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_RETREAT)
 		creature.rotation_degrees = Vector3(0.0, 62.0, 0.0)
-		creature.force_eye_glint = lerpf(4.8, 0.3, u)
-		look_target = Vector3(lerpf(1.5, 3.0, smoothstep(0.0, 0.5, u)), 1.68, pz - 9.5)
+		creature.force_eye_glint = lerpf(4.5, 0.3, u)
+		look_target = Vector3(lerpf(1.15, 2.6, smoothstep(0.0, 0.5, u)), 1.60, -8.8)
 		fl_e = 10.2 * (0.45 if (u > 0.55 and sin(t * 36.0) > 0.65) else 1.0)
 		dread = 0.76
 
@@ -771,10 +796,33 @@ func _process(delta: float) -> void:
 		return
 
 	if _clip_mode:
+		if not _seg_dir.is_empty():
+			_segment_frame()
+			return
 		_step_clip(delta)
 		return
 
 	_handle_interactive_fps(delta)
+
+
+func _segment_frame() -> void:
+	# One drawn frame per call. Pre-roll already applied _seg_start_frame steps, and
+	# every saved frame applies one more step first, same as a continuous run.
+	if not _seg_warm:
+		# The first drawn callback happens before the viewport has rendered; skip it.
+		_seg_warm = true
+		return
+	if _seg_frame >= _seg_end_frame:
+		print("MISTSEG done ", _seg_saved, " frames")
+		get_tree().quit()
+		return
+	_step_clip(1.0 / CLIP_FPS)
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(_seg_dir.path_join("f_%04d.png" % _seg_frame))
+	_seg_saved += 1
+	_seg_frame += 1
+	if _seg_saved % 10 == 0:
+		print("MISTSEG saved ", _seg_saved, " last frame ", _seg_frame - 1)
 
 
 func _handle_interactive_fps(delta: float) -> void:

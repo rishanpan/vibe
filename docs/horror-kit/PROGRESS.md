@@ -92,3 +92,12 @@
 - Old clip render (pre-fix look) was stopped; clip will be re-rendered after stills are approved.
 - Note: origin/horror-kit is still at 6ba80c2; e0bcd46 is local only, will push.
 - 20:35 v5 stills captured and copied to docs/horror-kit/mist: shot 02 now shows a tall dark silhouette against backlit blue fog; eyes measure cold blue (was green/yellow). Scanline row-difference energy roughly halved vs v3. Shot 04 shows the retreating shape on the right, still dim.
+
+## Checkpoint 21:40 (Paramaribo) — clip creature missing in middle beats
+- Backlit-fog silhouette, pale eyes and reduced grain fixes are committed and pushed as 1124b6e (origin/horror-kit = 1124b6e).
+- Debug run: during 8-16 s the creature was visible in the tree and on screen, but the clip had walked the player ~4 m forward, dragging the creature (placed relative to the player) deep toward the gate where it faded into the fog. Fix: slower creep, and the eyes/crossing/retreat beats use the still staging positions (creature around z = -9.2..-9.6).
+- Added --mist-seg START END DIR: pre-rolls the timeline without drawing, then saves PNG frames, so the clip renders in segments that survive interruptions.
+- Segment spot checks: eyes + pale eyes at frame 210, crossing silhouette at 300, retreat at 356, retreat gone by 378, empty trail at 62, reveal at 456. First captured frame of each segment was black; fixed by skipping the first drawn callback.
+- 21:40 Paramaribo: clip segment frames 0-59 rendered; 60/480 frames on disk in /workspace/horror-kit-src/mist_segments.
+- 21:45 Paramaribo: clip segment frames 60-119 rendered; 120/480 frames on disk in /workspace/horror-kit-src/mist_segments.
+- 21:49 Paramaribo: clip segment frames 120-179 rendered; 180/480 frames on disk in /workspace/horror-kit-src/mist_segments.
