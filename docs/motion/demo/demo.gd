@@ -420,8 +420,8 @@ func _physics_process(dt: float) -> void:
 	if t >= 10.98 and not hit_done:
 		hit_done = true
 		var rock_dir := Vector3(-3.2, 0.0, -0.4).normalized()
-		ragdoll.call("die", rock_dir * 110.0 + Vector3.UP * 8.0, "Chest")
-		ragdoll.call("hit", rock_dir * 45.0 + Vector3.UP * 3.0, "Head")
+		ragdoll.call("die", rock_dir * 42.0 + Vector3.UP * 4.0, "Chest")
+		ragdoll.call("hit", rock_dir * 14.0 + Vector3.UP * 1.0, "Head")
 		events.append("ragdoll hit at %.2f" % t)
 	# Kick the yaw during the handbrake so the rear steps out into a visible drift.
 	if t >= 14.4 and t < 15.25:
@@ -459,7 +459,7 @@ func _visual_body(dt: float) -> void:
 	car_prev_vel = vel
 	var local := car.global_basis.inverse() * accel
 	# Positive local x is the car's right. Lean the body out of the turn.
-	var roll_goal := clampf(-local.x * 0.07, -0.38, 0.38)
+	var roll_goal := clampf(-local.x * 0.11, -0.46, 0.46)
 	var pitch_goal := clampf(local.z * 0.045, -0.22, 0.22)
 	body_roll = lerpf(body_roll, roll_goal, 1.0 - exp(-6.0 * dt))
 	body_pitch = lerpf(body_pitch, pitch_goal, 1.0 - exp(-5.0 * dt))
@@ -479,7 +479,7 @@ func _process(dt: float) -> void:
 	var target := car.global_position if on_car else character.global_position
 	# Side / three-quarter on the character so planted feet stay readable.
 	# Low rear three-quarter on the car so drift angle and body roll read.
-	var offset := (car.global_basis * Vector3(2.4, 1.7, 6.2)) if on_car else Vector3(3.1, 1.05, 0.35)
+	var offset := (car.global_basis * Vector3(4.6, 1.5, 4.2)) if on_car else Vector3(3.1, 1.05, 0.35)
 	var desired := target + offset
 	# Snap to the offset. A slow lerp trails behind the walk and turns the
 	# side view into a rear view, which hides the planted feet.
