@@ -33,6 +33,11 @@ var _seg_end_frame: int = 480
 var _seg_frame: int = 0
 var _seg_saved: int = 0
 var _seg_warm: bool = false
+var _seg_warm_left: int = SEG_WARMUP_FRAMES
+var _blackout: ColorRect = null
+var _clip_fg_trees: Array[Node3D] = []
+const SEG_WARMUP_FRAMES := 18
+const CLIP_SECONDS := 26.0
 const CLIP_FPS := 20.0
 var _base_cam_pos: Vector3 = Vector3(0.0, 1.65, 0.0)
 var _base_fl_energy: float = 9.5
@@ -50,6 +55,19 @@ func _ready() -> void:
 	_build_player_rig()
 	_build_creature_and_director()
 
+	if _clip_mode:
+		_build_clip_foreground_trees()
+		_blackout = ColorRect.new()
+		_blackout.name = "ClipBlackout"
+		_blackout.color = Color(0, 0, 0, 1)
+		_blackout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_blackout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_blackout.visible = false
+		var bl := CanvasLayer.new()
+		bl.layer = 90
+		bl.add_child(_blackout)
+		add_child(bl)
+
 	if _shot_mode:
 		if director and director.presence_fx:
 			director.presence_fx.dread_level = 0.25
@@ -63,7 +81,9 @@ func _ready() -> void:
 			var dt := 1.0 / CLIP_FPS
 			# Render the last few frames before the segment without saving them, so
 			# volumetric fog and camera effects have settled when saving begins.
-			while _seg_frame < maxi(0, _seg_start_frame - 6):
+			# Simulate up to the segment start without drawing; the first drawn frames then
+			# hold that moment on screen so the fog can settle before saving.
+			while _seg_frame < _seg_start_frame:
 				_step_clip(dt)
 				_seg_frame += 1
 			print("MISTSEG start frame ", _seg_frame, " t=", _clip_t, " pz=", player.global_position.z)
@@ -648,16 +668,82 @@ func _setup_shot(idx: int) -> void:
 
 
 # =============================================================================
-# 24-SECOND CONTINUOUS FIRST-PERSON CLIP (SYNCED TO 3D AUDIO TIMELINE)
+# 26-SECOND MIST CLIP v2: varied first-person beats through the foggy forest
 # =============================================================================
+# Timeline (seconds):
+#   0.0-3.4   walk the trail, glancing left and right; trunks slide past close to the lens
+#   3.4-6.2   twig snap on the left -> turn: a long hand curls around a near trunk, lit by the beam
+#   6.2-8.6   hand withdraws; walk on; heavy footsteps match the player's steps, then stop
+#   8.6-11.2  look down the trail: pale eyes low to the ground in the fog ahead-right
+#   11.2-13.2 something crosses fast between trunks, left to right
+#  13.2-17.4  look back over the shoulder: tall still shape right behind; look forward; look back: gone
+#  17.4-20.2  walk on in near darkness, only the flashlight cone; distant glow off to the left
+#  20.2-22.4  dead silence, flashlight flickers, beam sweeps the empty fog
+#  22.4-24.9  hunched figure with craned neck and tilted head, arms hanging too long, one lurch closer
+#  24.9-26.0  hard cut to black on the stinger
+const CLIP_CUT_T := 24.9
+
+# Player steps (seconds) used for the synced-footstep beat.
+const CLIP_PLAYER_STEPS := [0.45, 1.05, 1.65, 2.25, 2.85, 6.55, 7.15, 7.75, 8.35, 17.75, 18.4, 19.05, 19.7]
+
+
+func _build_clip_foreground_trees() -> void:
+	var env_root := get_node_or_null("ForestEnvironment")
+	if env_root == null:
+		return
+	var bark := _make_bark_material()
+	# Close trunks beside the trail so walking and turning makes them sweep past the lens.
+	var spots := [
+		[Vector3(-2.05, 0.0, 0.4), 0.30],
+		[Vector3(2.15, 0.0, -1.3), 0.27],
+		[Vector3(-1.62, 0.0, -2.55), 0.33],   # hand trunk
+		[Vector3(2.35, 0.0, -4.3), 0.28],
+		[Vector3(-2.45, 0.0, -5.6), 0.26],
+		[Vector3(1.95, 0.0, 2.6), 0.30],      # behind the player, seen when looking back
+		[Vector3(-2.3, 0.0, 3.1), 0.28],
+	]
+	for sp in spots:
+		var pos: Vector3 = sp[0]
+		var before := env_root.get_child_count()
+		_spawn_tall_trunk(env_root, Vector3(pos.x, _ground_y(pos.x, pos.z), pos.z), 15.0, float(sp[1]), bark)
+		if env_root.get_child_count() > before:
+			_clip_fg_trees.append(env_root.get_child(before) as Node3D)
+
+
+func _clip_walk_z(t: float) -> float:
+	# Integrates the walking speed schedule (piecewise constant) from z = 1.6.
+	var keys := [
+		[0.0, 3.4, 0.95],
+		[3.4, 6.2, 0.18],
+		[6.2, 8.6, 0.85],
+		[8.6, 11.2, 0.30],
+		[11.2, 13.2, 0.20],
+		[13.2, 17.4, 0.0],
+		[17.4, 20.2, 0.80],
+		[20.2, 26.0, 0.0],
+	]
+	var z := 1.6
+	for k in keys:
+		var a: float = k[0]
+		var b: float = k[1]
+		if t <= a:
+			break
+		z -= float(k[2]) * (minf(t, b) - a)
+	return z
+
+
+func _clip_walk_speed(t: float) -> float:
+	return (_clip_walk_z(t - 0.05) - _clip_walk_z(t + 0.05)) / 0.1
+
+
 func _setup_clip_start() -> void:
 	director.set_process(false)
 	creature.set_physics_process(true)
 	creature.clear_move_goal()
-	player.global_position = Vector3(0.0, 0.0, 1.0)
+	player.global_position = Vector3(0.0, 0.0, 1.6)
 	camera.position = _base_cam_pos
-	camera.fov = 60.0
-	director.presence_fx.base_fov = 60.0
+	camera.fov = 62.0
+	director.presence_fx.base_fov = 62.0
 	flashlight.light_energy = 9.5
 	director.presence_fx.base_flashlight_energy = 9.5
 	creature.visible = false
@@ -668,116 +754,188 @@ func _step_clip(delta: float) -> void:
 	_clip_t += delta
 	var t := _clip_t
 
-	# Slow creep so the stalking beats stay in the staged clearing (around z = -9..-10)
-	# where the backlit mist makes the silhouette and eyes read, instead of drifting
-	# deep toward the gate where the creature faded into the fog.
-	var walk_speed := 0.16 if t < 11.5 else (0.10 if t < 17.5 else (0.05 if t < 21.8 else 0.0))
-	player.global_position.z -= walk_speed * delta
-	var pz := player.global_position.z
-	var bob_y := sin(t * 4.4) * 0.032 * clampf(walk_speed * 2.0, 0.0, 1.0)
-	var sway_x := cos(t * 2.2) * 0.025
+	var pz := _clip_walk_z(t)
+	player.global_position.z = pz
+	var spd := _clip_walk_speed(t)
+	var gait := clampf(spd / 0.8, 0.0, 1.0)
+	var bob_y := sin(t * 8.6) * 0.030 * gait
+	var sway_x := cos(t * 4.3) * 0.022 * gait
 	camera.position = _base_cam_pos + Vector3(sway_x, bob_y, 0.0)
 	director.presence_fx._base_cam_pos = camera.position
 
-	var look_target := Vector3(0.0, 1.55, pz - 11.0)
+	var yaw := 0.0      # degrees, + = left
+	var pitch := -4.0   # degrees, - = down
 	var fl_e := 9.5
+	var spill := 1.3
 	var dread := 0.25
+	creature.visible = false
+	creature.mist_lurch = 0.0
 
-	if t < 5.5:
-		creature.visible = false
-		var pan := sin(t * 0.85) * 2.6
-		look_target = Vector3(pan, 1.48 + sin(t * 1.1) * 0.14, pz - 11.0)
-		dread = lerpf(0.18, 0.36, t / 5.5)
+	if t < 3.4:
+		# Walking in: slow glances left and right, beam sweeping across near trunks
+		var u := t / 3.4
+		yaw = sin(t * 1.25) * 24.0
+		pitch = -7.0 + sin(t * 0.9) * 2.5
+		fl_e = 10.5
+		dread = lerpf(0.15, 0.34, u)
 
-	elif t < 8.0:
-		# Twig snap behind-right at t=5.5s -> quick nervous sweep right into dark pines, then back
-		creature.visible = false
-		var u := (t - 5.5) / 2.5
-		var snap_pan := sin(u * PI) * 7.6
-		look_target = Vector3(snap_pan, 1.55, pz - 8.5 + sin(u * PI) * 4.5)
-		dread = 0.48
-
-	elif t < 13.0:
-		# Eyes in the fog! Creature crouched/partially concealed at edge of visibility (~10.8m)
-		creature.visible = true
-		var cx := -1.35
-		var cz := minf(pz - 8.6, -9.2)
-		creature.global_position = Vector3(cx, _ground_y(cx, cz) - 0.42, cz)
+	elif t < 6.2:
+		# Twig snap left at 3.4 -> turn to the near left trunk: a long-fingered hand curls around it
+		var u := (t - 3.4) / 2.8
+		var turn := smoothstep(0.0, 0.28, u)
+		var back := smoothstep(0.86, 1.0, u)
+		yaw = lerpf(lerpf(sin(3.4 * 1.25) * 24.0, 50.0, turn), 8.0, back)
+		pitch = lerpf(-6.0, -1.0, turn)
+		var trunk := Vector3(-1.62, 0.0, -2.55)
+		# Hand creeps out from behind the trunk, curls, then pulls back before the player turns away
+		var out := smoothstep(0.22, 0.55, u) * (1.0 - smoothstep(0.74, 0.92, u))
+		creature.visible = out > 0.01
+		# Body and head stay hidden straight behind the trunk (as seen from the camera);
+		# only one long arm reaches around the trunk's right edge toward the lens.
+		var cam_xz := Vector3(camera.global_position.x, 0.0, camera.global_position.z)
+		var away := (trunk - cam_xz).normalized()
+		var side := Vector3(-away.z, 0.0, away.x)   # camera's right, perpendicular to the view line
+		var cpos := trunk + away * 0.62
+		creature.global_position = Vector3(cpos.x, _ground_y(cpos.x, cpos.z) - 0.28, cpos.z)
 		creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_LURK)
 		creature.face_toward(camera.global_position, 100.0, delta)
-		var u := (t - 8.0) / 5.0
-		creature.force_eye_glint = lerpf(3.0, 13.5, smoothstep(0.05, 0.35, u))
-		look_target = Vector3(lerpf(1.2, -0.45, smoothstep(0.0, 0.40, u)), 1.55, cz)
-		fl_e = 9.0
-		dread = lerpf(0.45, 0.68, u)
+		creature.force_eye_glint = 0.0
+		if creature.skeleton:
+			var curl := 0.05 * sin(t * 5.0)
+			# Put the wrist on the camera-facing side of the trunk, just past its right edge.
+			var reach := trunk + side * lerpf(0.10, 0.46, out) - away * lerpf(0.05, 0.40, out)
+			reach.y = 1.30 + curl
+			var inv := creature.skeleton.global_transform.affine_inverse()
+			var pole := trunk + side * 0.9 - away * 0.3 + Vector3(0.0, 0.6, 0.0)
+			creature._solve_two_bone("UpperArm_R", "Forearm_R", "Hand_R", inv * reach, inv * pole)
+			creature._set_bone_euler("Hand_R", Vector3(lerpf(-10.0, 55.0, out), 0.0, 0.0))
+			# other arm tucked behind the trunk
+			creature._set_bone_euler("UpperArm_L", Vector3(4.0, 0.0, -4.0))
+			creature._set_bone_euler("Forearm_L", Vector3(10.0, 0.0, 0.0))
+		fl_e = 11.0
+		dread = lerpf(0.36, 0.58, u)
 
-	elif t < 16.8:
-		# Silhouette crossing between trees in the mist (left -> right at ~10.0m)
+	elif t < 8.6:
+		# Walking on, beam low on the trail; unseen footsteps match the player's, then stop
+		var u := (t - 6.2) / 2.4
+		yaw = lerpf(8.0, -6.0, smoothstep(0.0, 0.6, u)) + sin(t * 1.3) * 5.0
+		pitch = -11.0
+		fl_e = 8.5
+		dread = lerpf(0.55, 0.62, u)
+
+	elif t < 11.2:
+		# Eyes low to the ground, ahead-right, body flat in the mist
+		var u := (t - 8.6) / 2.6
+		var cx := 1.25
+		var cz := pz - 5.6
 		creature.visible = true
-		var u := (t - 13.0) / 3.8
-		var cx := lerpf(-2.0, 1.4, smoothstep(0.25, 0.95, u))
-		var cz := minf(pz - 8.2, -9.6)
-		creature.global_position = Vector3(cx, _ground_y(cx, cz), cz)
-		if u < 0.25:
-			creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_PEEK_TREE)
-			creature.face_toward(camera.global_position, 8.0, delta)
-		else:
-			creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_CROSSING)
-			creature.face_toward(Vector3(cx + 3.0, 0.0, cz), 8.0, delta)
-		creature.force_eye_glint = 2.2
-		look_target = Vector3(lerpf(-0.6, 0.9, u), 1.55, cz)
-		# Dimmer beam so the body reads as a backlit silhouette rather than a lit figure
-		fl_e = lerpf(6.0, 4.0, u)
-		dread = lerpf(0.65, 0.78, u)
+		creature.global_position = Vector3(cx, _ground_y(cx, cz) + 0.02, cz)
+		creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_LOW_CRAWL)
+		creature.face_toward(camera.global_position, 100.0, delta)
+		creature.force_eye_glint = lerpf(3.0, 16.0, smoothstep(0.1, 0.45, u))
+		yaw = lerpf(-6.0, -12.0, smoothstep(0.0, 0.5, u))
+		pitch = lerpf(-11.0, -9.0, smoothstep(0.0, 0.5, u))
+		fl_e = 9.5
+		dread = lerpf(0.6, 0.72, u)
 
-	elif t < 20.5:
-		# Flashlight catches it -> recoils and melts away into right-side fog!
-		var u := (t - 16.8) / 3.7
-		creature.visible = u < 0.85
-		var cx := lerpf(1.25, 5.2, smoothstep(0.08, 0.95, u))
-		var cz := lerpf(-8.6, -13.2, smoothstep(0.08, 0.95, u))
+	elif t < 13.2:
+		# Something crosses fast between the trunks, left to right
+		var u := (t - 11.2) / 2.0
+		var run := smoothstep(0.18, 0.62, u)
+		creature.visible = u > 0.14 and u < 0.68
+		var cx := lerpf(-4.6, 4.4, run)
+		var cz := pz - 6.6
 		creature.global_position = Vector3(cx, _ground_y(cx, cz), cz)
-		creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_RETREAT)
-		creature.rotation_degrees = Vector3(0.0, 62.0, 0.0)
-		creature.force_eye_glint = lerpf(4.5, 0.3, u)
-		look_target = Vector3(lerpf(1.15, 2.6, smoothstep(0.0, 0.5, u)), 1.60, -8.8)
-		fl_e = 10.2 * (0.45 if (u > 0.55 and sin(t * 36.0) > 0.65) else 1.0)
-		dread = 0.76
+		creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_CROSSING)
+		creature.rotation.y = -PI * 0.5
+		creature.force_eye_glint = 1.2
+		yaw = lerpf(-12.0, 2.0, smoothstep(0.1, 0.7, u))
+		pitch = lerpf(-9.0, -2.0, smoothstep(0.0, 0.4, u))
+		fl_e = 5.0
+		dread = lerpf(0.72, 0.80, u)
 
-	elif t < 22.3:
-		# Pre-lunge dead silence: eerie empty fog, flashlight flickers nervously back to center
-		creature.visible = false
-		var u := (t - 20.5) / 1.8
-		look_target = Vector3(lerpf(2.8, -0.2, smoothstep(0.0, 0.75, u)), 1.62, pz - 10.0)
+	elif t < 17.4:
+		# Look back over the shoulder: a tall shape stands perfectly still right behind the player.
+		# Look forward, then back again: it is gone.
+		var u := (t - 13.2) / 4.2
+		var to_back := smoothstep(0.04, 0.26, u)
+		var to_front := smoothstep(0.52, 0.68, u)
+		var back_again := smoothstep(0.76, 0.94, u)
+		var back_amt := clampf(to_back - to_front + back_again, 0.0, 1.0)
+		yaw = lerpf(4.0, 168.0, back_amt)
+		pitch = lerpf(-4.0, 1.0, back_amt)
+		var present := u < 0.60
+		creature.visible = present
+		var bx := -0.9
+		var bz := pz + 5.6
+		creature.global_position = Vector3(bx, _ground_y(bx, bz), bz)
+		creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_LURK)
+		creature.face_toward(camera.global_position, 100.0, delta)
+		creature.force_eye_glint = 7.0
+		fl_e = 2.2
+		spill = 0.3
+		dread = lerpf(0.78, 0.88, u)
+
+	elif t < 20.2:
+		# Walk on in near darkness: only the flashlight cone, a faint glow far off to the left
+		var u := (t - 17.4) / 2.8
+		yaw = lerpf(168.0, 360.0, smoothstep(0.0, 0.22, u))
+		if yaw > 180.0:
+			yaw -= 360.0
+		yaw += lerpf(0.0, 18.0, smoothstep(0.3, 0.9, u))
+		pitch = -9.0
+		fl_e = 7.0
+		spill = 0.45
+		dread = 0.84
+
+	elif t < 22.4:
+		# Dead silence before the glimpse: flicker, beam sweeps the empty fog
+		var u := (t - 20.2) / 2.2
+		yaw = lerpf(18.0, -4.0, smoothstep(0.0, 0.8, u))
+		pitch = lerpf(-9.0, -2.0, u)
 		var flick := 0.30 if (sin(t * 29.0) > 0.55) else 1.0
-		fl_e = 6.2 * flick
-		dread = lerpf(0.75, 0.92, u)
+		fl_e = 6.0 * flick
+		spill = 0.5
+		dread = lerpf(0.84, 0.94, u)
 
 	else:
-		# 22.3..24.0s: Split-second shadowed reveal! Upper body surges out of thick mist at 3.8m -> 2.85m,
-		# mostly in shadow with glowing eyes & reaching claw, then flashlight dies at 23.35s!
-		var u := clampf((t - 22.3) / 1.7, 0.0, 1.0)
-		creature.visible = u < 0.65
-		var cz := lerpf(pz - 4.0, pz - 2.85, smoothstep(0.0, 0.38, u))
-		creature.global_position = Vector3(-0.32, _ground_y(-0.32, cz) - 0.15, cz)
-		creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_SPLIT_REVEAL)
+		# Final glimpse: tall hunched figure, elongated neck, head tilted wrong, arms hanging too long,
+		# one lurch toward the camera, then a hard cut to black.
+		var u := clampf((t - 22.4) / (CLIP_CUT_T - 22.4), 0.0, 1.0)
+		var lurch := smoothstep(0.42, 0.86, u)
+		creature.visible = t < CLIP_CUT_T
+		var cz := pz - lerpf(4.6, 3.3, lurch)
+		var cx := 0.15
+		creature.global_position = Vector3(cx, _ground_y(cx, cz), cz)
+		creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_HUNCH_LUNGE)
+		creature.mist_lurch = lurch
 		creature.face_toward(camera.global_position, 100.0, delta)
-		creature.force_eye_glint = 11.0
-		look_target = Vector3(-0.20 + sin(t * 44.0) * 0.12 * (1.0 - u), 1.96 + cos(t * 38.0) * 0.06, cz)
-		if u < 0.60:
-			fl_e = 3.2 if (sin(t * 48.0) > -0.2) else 0.7
-			flashlight_spill.light_energy = 0.32
-			director.presence_fx.jumpscare_punch = 0.35 * (1.0 - u)
-		else:
-			fl_e = 0.04
-			flashlight_spill.light_energy = 0.0
-			director.presence_fx.jumpscare_punch = 0.0
-		dread = 0.94
+		creature.force_eye_glint = 7.0
+		yaw = -1.0 + sin(t * 41.0) * 0.8 * lurch
+		pitch = 3.0
+		fl_e = 4.6 if (sin(t * 48.0) > -0.3) else 1.6
+		spill = 0.35
+		director.presence_fx.jumpscare_punch = 0.22 * lurch
+		dread = 0.96
 
-	camera.look_at(look_target, Vector3.UP)
+	camera.rotation = Vector3(deg_to_rad(pitch + bob_y * 20.0), deg_to_rad(yaw), 0.0)
+	if OS.get_cmdline_user_args().has("--mist-debug"):
+		var hp := Vector3.ZERO
+		if creature.skeleton and creature.skeleton.find_bone("Head") >= 0:
+			hp = creature.skeleton.global_transform * creature.skeleton.get_bone_global_pose(creature.skeleton.find_bone("Head")).origin
+		var sp := camera.unproject_position(hp) if not camera.is_position_behind(hp) else Vector2(-1, -1)
+		for bn in ["Hand_R", "Hand_L", "Forearm_R"]:
+			var bi := creature.skeleton.find_bone(bn)
+			var wp: Vector3 = creature.skeleton.global_transform * creature.skeleton.get_bone_global_pose(bi).origin
+			sp = camera.unproject_position(wp) if not camera.is_position_behind(wp) else Vector2(-1, -1)
+			print("DBG   ", bn, " ", wp, " screen=", sp)
+		print("DBG t=%.2f vis=%s cpos=%s head=%s screen=%s cam=%s yaw=%.1f" % [t, creature.visible, creature.global_position, hp, sp, camera.global_position, yaw])
 	flashlight.light_energy = fl_e
+	flashlight_spill.light_energy = spill
 	director.presence_fx.base_flashlight_energy = fl_e
 	director.presence_fx.dread_level = dread
+	if _blackout:
+		_blackout.visible = t >= CLIP_CUT_T
 
 
 func _process(delta: float) -> void:
@@ -808,7 +966,7 @@ func _process(delta: float) -> void:
 
 
 func _segment_frame() -> void:
-	# One drawn frame per call. Pre-roll already applied _seg_start_frame steps, and
+	# One drawn frame per call. Pre-roll already applied the steps before the segment, and
 	# every saved frame applies one more step first, same as a continuous run.
 	if not _seg_warm:
 		# The first drawn callback happens before the viewport has rendered; skip it.
@@ -818,13 +976,20 @@ func _segment_frame() -> void:
 		print("MISTSEG done ", _seg_saved, " frames")
 		get_tree().quit()
 		return
-	_step_clip(1.0 / CLIP_FPS)
-	if _seg_frame >= _seg_start_frame:
-		var img := get_viewport().get_texture().get_image()
-		img.save_png(_seg_dir.path_join("f_%04d.png" % _seg_frame))
-		_seg_saved += 1
+	if _seg_warm_left > 0:
+		# Hold the first frame of the segment on screen for several drawn frames without
+		# advancing time, so the volumetric fog has fully settled before anything is saved.
+		if _seg_warm_left == SEG_WARMUP_FRAMES:
+			_step_clip(1.0 / CLIP_FPS)
+		_seg_warm_left -= 1
+		return
+	if _seg_frame > _seg_start_frame or _seg_saved > 0:
+		_step_clip(1.0 / CLIP_FPS)
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(_seg_dir.path_join("f_%04d.png" % _seg_frame))
+	_seg_saved += 1
 	_seg_frame += 1
-	if _seg_frame > _seg_start_frame and (_seg_frame - _seg_start_frame) % 10 == 0:
+	if _seg_saved % 10 == 0:
 		print("MISTSEG saved ", _seg_saved, " last frame ", _seg_frame - 1)
 
 

@@ -112,3 +112,9 @@
 - Clip: docs/horror-kit/mist/mist_clip.mp4, 24 s, 1152x648, 20 fps, H.264 + AAC stereo mix.
 - The first one or two frames of each segment were captured before the volumetric fog settled. In this encode those frames were replaced with blends of their neighbours; frame 0 repeats frame 1. Future segment runs now render six frames before the requested start without saving them.
 - Frame review: opening empty trail, pale eyes in fog, dark silhouette crossing between trees, retreat into fog, silent empty pause, and a brief dark reveal. The creature's facial detail is hidden throughout. Tests: failures=0.
+
+## Checkpoint 23:15 (Paramaribo) — mist clip v2 in progress
+- Goal: varied mist clip (docs/horror-kit/mist/mist_clip_v2.mp4) answering the review of mist_clip.mp4.
+- Done so far (uncommitted): new 26 s timeline in demo/mist_forest_demo.gd (walk with glances and near trunks, hand curling round a trunk, synced footsteps, low eyes, fast crossing, look back with a still shape behind that is gone on the second look, dark walk, silence, hunched reveal, hard cut to black). New creature poses FOG_LOW_CRAWL and FOG_HUNCH_LUNGE. Segment mode now holds the first frame for 18 drawn frames before saving. Volumetric fog filter on, froxel volume 192x128, to reduce vertical fog streaks. Clip-only near trunks added.
+- Probe frames in /workspace/horror-kit-src/v2work/probe1 and probe2. Low eyes read well. Hand was hidden behind the trunk (reach target was on the far side); moved the target to the camera side. Look-back figure was fully lit and too clear, and that view is blown out bright; moved it further back and dimmed the beam.
+- Backups of the pre-v2 scripts: /workspace/horror-kit-src/v2work/backup.

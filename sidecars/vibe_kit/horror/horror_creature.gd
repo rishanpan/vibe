@@ -25,6 +25,8 @@ enum AnimState {
 	FOG_CROSSING,
 	FOG_RETREAT,
 	FOG_SPLIT_REVEAL,
+	FOG_LOW_CRAWL,
+	FOG_HUNCH_LUNGE,
 }
 
 @export var model_path: String = ""
@@ -684,6 +686,8 @@ var hand_roll: float = 0.0
 var jaw_scale: float = 1.0
 ## 0 = arms in the pose, 1 = arms fully reached to the camera. Lets the claws sweep in.
 var reach_blend: float = 1.0
+## 0..1 lurch progress for FOG_HUNCH_LUNGE (set by staged mist scenes).
+var mist_lurch: float = 0.0
 
 func _update_skeleton_pose(delta: float) -> void:
 	if not skeleton:
@@ -952,6 +956,47 @@ func _update_skeleton_pose(delta: float) -> void:
 			_set_bone_euler("Shin_L", Vector3(maxf(0.0, -sw * 52.0) + 18.0, 0.0, 0.0))
 			_set_bone_euler("Thigh_R", Vector3(-sw * 38.0 - 16.0, 0.0, -3.0))
 			_set_bone_euler("Shin_R", Vector3(maxf(0.0, sw * 52.0) + 18.0, 0.0, 0.0))
+
+		AnimState.FOG_LOW_CRAWL:
+			# Down on all fours, belly near the ground, head lifted just enough for the eyes to catch the beam
+			_set_bone_offset("Hips", Vector3(0.0, -0.62, 0.0))
+			_set_bone_euler("Hips", Vector3(72.0, 0.0, 0.0))
+			_set_bone_euler("Spine", Vector3(-14.0, 0.0, 0.0))
+			_set_bone_euler("Chest", Vector3(-16.0, 0.0, 0.0))
+			_set_bone_euler("Neck", Vector3(-34.0, 0.0, 6.0))
+			_set_bone_euler("Head", Vector3(-30.0, 0.0, 10.0 + sin(_time * 1.3) * 2.0))
+			_set_bone_euler("Jaw", Vector3(12.0, 0.0, 0.0) * jaw_scale)
+			_set_bone_euler("UpperArm_L", Vector3(-62.0, 0.0, -22.0))
+			_set_bone_euler("Forearm_L", Vector3(-18.0, 0.0, 6.0))
+			_set_bone_euler("UpperArm_R", Vector3(-62.0, 0.0, 22.0))
+			_set_bone_euler("Forearm_R", Vector3(-18.0, 0.0, -6.0))
+			_set_bone_euler("Thigh_L", Vector3(-78.0, 0.0, 14.0))
+			_set_bone_euler("Shin_L", Vector3(96.0, 0.0, 0.0))
+			_set_bone_euler("Thigh_R", Vector3(-78.0, 0.0, -14.0))
+			_set_bone_euler("Shin_R", Vector3(96.0, 0.0, 0.0))
+
+		AnimState.FOG_HUNCH_LUNGE:
+			# Final glimpse: tall hunched figure, neck craned forward, head rolled to a wrong angle,
+			# both arms hanging far too long. mist_lurch (0..1) drives one heavy step toward the camera.
+			var L := clampf(mist_lurch, 0.0, 1.0)
+			var sway := sin(_time * 1.7) * 1.5
+			_set_bone_offset("Hips", Vector3(0.0, -0.10 - 0.06 * L, 0.0))
+			_set_bone_euler("Hips", Vector3(10.0 + 8.0 * L, 4.0, 0.0))
+			_set_bone_euler("Spine", Vector3(20.0 + 10.0 * L, -6.0, 5.0))
+			_set_bone_euler("Chest", Vector3(18.0 + 8.0 * L, -4.0, 4.0))
+			_set_bone_euler("Neck", Vector3(-26.0 - 8.0 * L, 10.0, 14.0))
+			_set_bone_euler("Head", Vector3(-18.0, 16.0, 46.0 + sway))
+			_set_bone_euler("Jaw", Vector3(26.0 + 10.0 * L, 0.0, 0.0) * jaw_scale)
+			_set_bone_euler("UpperArm_L", Vector3(6.0 + 22.0 * L, 0.0, -9.0))
+			_set_bone_euler("Forearm_L", Vector3(8.0, 0.0, 3.0))
+			_set_bone_euler("Hand_L", Vector3(10.0 + sin(_time * 5.0) * 4.0, 0.0, 0.0))
+			_set_bone_euler("UpperArm_R", Vector3(4.0 + 26.0 * L, 0.0, 9.0))
+			_set_bone_euler("Forearm_R", Vector3(10.0, 0.0, -3.0))
+			_set_bone_euler("Hand_R", Vector3(12.0 + cos(_time * 4.3) * 4.0, 0.0, 0.0))
+			_set_bone_euler("Thigh_L", Vector3(-10.0 + 34.0 * L, 0.0, 3.0))
+			_set_bone_euler("Shin_L", Vector3(16.0 + 10.0 * L, 0.0, 0.0))
+			_set_bone_euler("Thigh_R", Vector3(-8.0 - 12.0 * L, 0.0, -3.0))
+			_set_bone_euler("Shin_R", Vector3(14.0 + 18.0 * L, 0.0, 0.0))
 
 		AnimState.FOG_SPLIT_REVEAL:
 			# Split-second partial lunge out of shadow: hunched forward, one long claw slashing out of the mist
