@@ -1101,6 +1101,9 @@ func _step_clip(delta: float) -> void:
 		if _clip_prints:
 			_clip_prints.visible = u < 0.22
 		var flick := 0.18 if (sin(t * 31.0) > 0.35 or sin(t * 17.0) > 0.82) else 1.0
+		# Hold the beam almost out around 22 s so that second is a dropout, not the same lit trunk as 21 s.
+		if t >= 21.82 and t < 22.28:
+			flick = 0.04
 		fl_e = 8.0 * flick
 		spill = 0.45 * flick
 		dread = lerpf(0.88, 0.94, u)
@@ -1121,6 +1124,14 @@ func _step_clip(delta: float) -> void:
 		creature.force_eye_glint = 9.0
 		yaw = -4.0 + sin(t * 41.0) * 0.8 * lurch
 		pitch = 6.0
+		# Before the figure appears, look up into the branches so 23 s is not the same fog view as 22 s.
+		var look_up := 1.0 - smoothstep(23.45, 23.72, t)
+		if t < 23.72:
+			yaw = lerpf(yaw, -28.0, look_up)
+			pitch = lerpf(pitch, 46.0, look_up)
+			if _clip_branches:
+				_clip_branches.visible = true
+				_clip_branches.global_position = Vector3(player.global_position.x, 0.0, pz)
 		fl_e = 6.2 if (sin(t * 48.0) > -0.3) else 2.2
 		creature.scale = Vector3(0.52, 1.28, 0.62)
 		spill = 0.2
@@ -1130,7 +1141,7 @@ func _step_clip(delta: float) -> void:
 	if t < 7.7 or t >= 11.2:
 		if _clip_log:
 			_clip_log.visible = false
-	if t < 17.4 or t >= 19.4:
+	if (t < 17.4 or t >= 19.4) and not (t >= 22.4 and t < 23.72):
 		if _clip_branches:
 			_clip_branches.visible = false
 	if t < 19.1 or t >= 20.9:

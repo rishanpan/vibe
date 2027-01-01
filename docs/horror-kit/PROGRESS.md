@@ -168,3 +168,8 @@
 - 04:26 Paramaribo: mist v3 segment frames 240-299 rendered; 300/520 frames on disk in /workspace/horror-kit-src/mist_v3_segments.
 - 04:26 (Paramaribo) — mist clip v3: segments through 240-300 complete (300 frames).
 - 04:28 Paramaribo: mist v3 segment frames 300-359 rendered; 360/520 frames on disk in /workspace/horror-kit-src/mist_v3_segments.
+- 04:32 Paramaribo: mist v3 segment frames 360-419 rendered; 420/520 frames on disk in /workspace/horror-kit-src/mist_v3_segments.
+- 04:37 Paramaribo: mist v3 segment frames 420-479 rendered; 480/520 frames on disk in /workspace/horror-kit-src/mist_v3_segments.
+- 04:41 Paramaribo: mist v3 segment frames 480-519 rendered; 495/520 frames on disk in /workspace/horror-kit-src/mist_v3_segments.
+
+- 04:52 Paramaribo: mist v3 first encode reviewed. 21-23 s still shared one side-beam view. Held a flashlight dropout around 22 s and looked up into the branches from 22.4 s until just before the reveal. Probe6/probe7 checked. Re-rendering frames 420-519.
