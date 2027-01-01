@@ -95,6 +95,7 @@ var _crouch_blend := false
 var _generated_tree := false
 var _ignore: Array[RID] = []
 var _held := {}
+var _released_to_ragdoll := false
 const FALLBACK_KEYS := {
 	"left": KEY_A,
 	"right": KEY_D,
@@ -160,6 +161,35 @@ func _ready() -> void:
 		skeleton.move_child(_pose, 0)
 		_pose.setup(skeleton, bone_map)
 	_camera_tick(0.0)
+
+
+func release_to_ragdoll() -> void:
+	_released_to_ragdoll = true
+	if tree:
+		tree.active = false
+	if player:
+		player.pause()
+	for modifier in skeleton.get_children() if skeleton else []:
+		if modifier is SkeletonModifier3D and not modifier is PhysicalBoneSimulator3D:
+			(modifier as SkeletonModifier3D).influence = 0.0
+			(modifier as SkeletonModifier3D).active = false
+	if _pose:
+		_pose.hold_feet = false
+		for leg in _pose.legs:
+			leg.locked = false
+			leg.w = 0.0
+		_pose.active = false
+		_pose.influence = 0.0
+
+
+func resume_from_ragdoll() -> void:
+	_released_to_ragdoll = false
+	if tree:
+		tree.active = true
+	if _pose:
+		_pose.hold_feet = not crouched
+		_pose.influence = 1.0
+		_pose.active = true
 
 
 func _first(kind: String) -> Node:
@@ -267,7 +297,7 @@ func _authored_speed() -> float:
 	return 2.39
 
 func _physics_process(dt: float) -> void:
-	if dt <= 0.0:
+	if dt <= 0.0 or _released_to_ragdoll:
 		return
 	if local_input:
 		_poll()

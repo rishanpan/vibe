@@ -17,6 +17,8 @@ var car_model: Node3D
 var car_prev_vel := Vector3.ZERO
 var body_roll := 0.0
 var body_pitch := 0.0
+var car_axle_pivot := Vector3.ZERO
+var car_model_yaw := PI
 var t := 0.0
 var hit_done := false
 var rock: RigidBody3D
@@ -306,6 +308,11 @@ func _build_car() -> void:
 	vehicle.set("spring_rate", 15000.0)
 	vehicle.set("damper", 1600.0)
 	vehicle.set("center_of_mass", Vector3(0, 0.22, 0))
+	var axle_height := 0.0
+	for w in visuals:
+		axle_height += w.position.y
+	car_axle_pivot = Vector3(0.0, axle_height / visuals.size(), 0.0)
+	car_model_yaw = model.rotation.y
 	car_model = model
 	vehicle.set("wheel_visuals", visuals)
 	car.add_child(vehicle)
@@ -420,8 +427,7 @@ func _physics_process(dt: float) -> void:
 	if t >= 10.98 and not hit_done:
 		hit_done = true
 		var rock_dir := Vector3(-3.2, 0.0, -0.4).normalized()
-		ragdoll.call("topple", rock_dir, 4.6, 3.4)
-		ragdoll.call("hit", rock_dir * 18.0 + Vector3.UP * 1.0, "Head")
+		ragdoll.call("die", rock_dir * 120.0 + Vector3.UP * 10.0, &"Chest")
 		events.append("ragdoll hit at %.2f" % t)
 	# Kick the yaw during the handbrake so the rear steps out into a visible drift.
 	if t >= 14.4 and t < 15.25:
@@ -459,17 +465,19 @@ func _visual_body(dt: float) -> void:
 	car_prev_vel = vel
 	var local := car.global_basis.inverse() * accel
 	# Positive local x is the car's right. Lean the body out of the turn.
-	var roll_goal := clampf(-local.x * 0.11, -0.46, 0.46)
-	var pitch_goal := clampf(local.z * 0.045, -0.22, 0.22)
-	body_roll = lerpf(body_roll, roll_goal, 1.0 - exp(-6.0 * dt))
-	body_pitch = lerpf(body_pitch, pitch_goal, 1.0 - exp(-5.0 * dt))
-	var yaw := car_model.rotation.y
-	car_model.basis = Basis.from_euler(Vector3(body_pitch, yaw, body_roll))
-	# Roll and pitch turn about the body origin, which sits near the road.
-	# Lift the shell by the drop of the lowest corner so the body leans
-	# without sinking through the asphalt. Wheels stay on their own pivots.
-	var lift := 0.0
-	car_model.position.y = lift
+	var limit := deg_to_rad(4.0)
+	var roll_goal := clampf(-local.x * 0.11, -limit, limit)
+	var pitch_goal := clampf(local.z * 0.045, -limit, limit)
+	body_roll = clampf(lerpf(body_roll, roll_goal, 1.0 - exp(-6.0 * dt)), -limit, limit)
+	body_pitch = clampf(lerpf(body_pitch, pitch_goal, 1.0 - exp(-5.0 * dt)), -limit, limit)
+	var lean := Basis.from_euler(Vector3(body_pitch, 0.0, body_roll))
+	# Pure rotation about the axle centre. No lift and no extra offset;
+	# the origin changes only as required to keep that pivot fixed.
+	var base_origin := Vector3.ZERO
+	car_model.transform = Transform3D(
+		lean * Basis(Vector3.UP, car_model_yaw),
+		car_axle_pivot + lean * (base_origin - car_axle_pivot)
+	)
 
 func _process(dt: float) -> void:
 	_visual_body(dt)

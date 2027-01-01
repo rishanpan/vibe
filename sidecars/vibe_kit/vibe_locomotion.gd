@@ -95,6 +95,7 @@ var _crouch_blend := false
 var _generated_tree := false
 var _ignore: Array[RID] = []
 var _held := {}
+var _released_to_ragdoll := false
 const FALLBACK_KEYS := {
 	"left": KEY_A,
 	"right": KEY_D,
@@ -160,6 +161,35 @@ func _ready() -> void:
 		skeleton.move_child(_pose, 0)
 		_pose.setup(skeleton, bone_map)
 	_camera_tick(0.0)
+
+
+func release_to_ragdoll() -> void:
+	_released_to_ragdoll = true
+	if tree:
+		tree.active = false
+	if player:
+		player.pause()
+	for modifier in skeleton.get_children() if skeleton else []:
+		if modifier is SkeletonModifier3D and not modifier is PhysicalBoneSimulator3D:
+			(modifier as SkeletonModifier3D).influence = 0.0
+			(modifier as SkeletonModifier3D).active = false
+	if _pose:
+		_pose.hold_feet = false
+		for leg in _pose.legs:
+			leg.locked = false
+			leg.w = 0.0
+		_pose.active = false
+		_pose.influence = 0.0
+
+
+func resume_from_ragdoll() -> void:
+	_released_to_ragdoll = false
+	if tree:
+		tree.active = true
+	if _pose:
+		_pose.hold_feet = not crouched
+		_pose.influence = 1.0
+		_pose.active = true
 
 
 func _first(kind: String) -> Node:
@@ -267,7 +297,7 @@ func _authored_speed() -> float:
 	return 2.39
 
 func _physics_process(dt: float) -> void:
-	if dt <= 0.0:
+	if dt <= 0.0 or _released_to_ragdoll:
 		return
 	if local_input:
 		_poll()
@@ -360,6 +390,8 @@ func _physics_process(dt: float) -> void:
 		var yaw_speed := angle_difference(old_yaw, global_rotation.y) / dt
 		_pose.bank = clampf(yaw_speed * planar.length() * 0.022, -1, 1) * deg_to_rad(max_lean_degrees)
 		_pose.impact = _impact
+		# Standing crouch keeps the animated feet.
+		_pose.hold_feet = not crouched
 		var view := Basis.from_euler(Vector3(_pitch, _yaw, 0))
 		var aim := global_position + Vector3.UP * _eye - view.z * 10
 		if is_instance_valid(look_target):
@@ -509,6 +541,7 @@ class PosePass:
 	var spine := -1
 	var head := -1
 	var bank := 0.0
+	var hold_feet := true
 	var impact := 0.0
 	var aim := Vector3.ZERO
 	var gaze := 0.0
@@ -578,7 +611,7 @@ class PosePass:
 				var target: Vector3 = ankle.origin + (_up * dy - shift) * leg.w
 				# Hold a planted foot in world space so it does not slide with the body.
 				var world_ankle := s.to_global(ankle.origin)
-				if leg.w > 0.55:
+				if leg.w > 0.55 and hold_feet:
 					if not leg.locked:
 						leg.locked = true
 						leg.lock = world_ankle

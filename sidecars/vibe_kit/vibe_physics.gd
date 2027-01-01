@@ -334,6 +334,12 @@ func _build_parts() -> void:
 func hit(impulse: Vector3, bone: StringName = &"", seconds := 0.24, fatal := false) -> bool:
 	if role != Role.RAGDOLL or _parts.is_empty() or not simulator:
 		return false
+	if fatal and not dead:
+		if character and character.has_method("release_to_ragdoll"):
+			character.call("release_to_ragdoll")
+		simulator.active = true
+		_weight = 1.0
+		simulator.influence = 1.0
 	if not simulator.is_simulating_physics():
 		simulator.physical_bones_start_simulation()
 		if character:
@@ -368,6 +374,8 @@ func recover() -> void:
 		character.collision_mask = _saved_mask
 		character.velocity = Vector3.ZERO
 		character.set_physics_process(_saved_tick)
+	if dead and character and character.has_method("resume_from_ragdoll"):
+		character.call("resume_from_ragdoll")
 	dead = false
 	_hold = 0.0
 
@@ -377,7 +385,10 @@ func _ragdoll_tick(dt: float) -> void:
 		return
 	_hold = maxf(0, _hold - dt)
 	var goal := 1.0 if dead else (hit_weight if _hold > 0 else 0.0)
-	_weight = move_toward(_weight, goal, dt / ((0.22 if dead else 0.1) if goal > _weight else maxf(0.01, recovery_seconds)))
+	if dead:
+		_weight = 1.0
+	else:
+		_weight = move_toward(_weight, goal, dt / (0.1 if goal > _weight else maxf(0.01, recovery_seconds)))
 	simulator.influence = _weight
 	if not dead and muscle_frequency > 0:
 		# Outside a modifier pass the skeleton contains the unmodified
