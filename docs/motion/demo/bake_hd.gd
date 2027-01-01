@@ -38,7 +38,10 @@ func _initialize() -> void:
 	var clips := {"idle": "111_28", "walk": "07_01", "jog": "16_35", "sprint": "09_01", "jump": "16_01", "crouch": "136_09", "crouch_walk": "136_10"}
 	for k in clips:
 		var loop := "always" if k in ["idle", "walk", "jog", "sprint", "crouch", "crouch_walk"] else "never"
-		var res: Dictionary = Motion.import_bvh("res://mocap/%s.bvh" % clips[k], "res://anim_hd/cmu_%s.tres" % k, sk, {"track_path": str(c.get_path_to(sk)), "rest_frame": 0, "overwrite": true, "loop": loop, "target_map": target, "mode": "root_motion"})
+		var options := {"track_path": str(c.get_path_to(sk)), "rest_frame": 0, "overwrite": true, "loop": loop, "target_map": target, "mode": "root_motion"}
+		if k in ["jog", "sprint"]:
+			options["upright_torso"] = 0.35
+		var res: Dictionary = Motion.import_bvh("res://mocap/%s.bvh" % clips[k], "res://anim_hd/cmu_%s.tres" % k, sk, options)
 		var a: Animation = res.get("animation")
 		print(k, " ok=", res.get("ok"), " err=", res.get("error", ""), " len=", a.length if a else 0)
 		if a:

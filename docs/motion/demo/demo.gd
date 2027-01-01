@@ -200,7 +200,10 @@ func _build_character() -> void:
 	character.local_input = false
 	character.procedural_pose = true
 	character.root_track = NodePath("Bip01/Skeleton3D:Root")
-	character.root_weight = 1.0
+	# Consume root tracks without letting them override the requested speed.
+	# Animation cadence follows the measured stance-foot speed.
+	character.root_weight = 0.0
+	character.stride_match = true
 	character.walk_speed = 1.25
 	character.jog_speed = 2.35
 	character.sprint_speed = 3.1
@@ -439,11 +442,18 @@ func _physics_process(dt: float) -> void:
 		vehicle.call("drive", 1.0, 0.0)
 	elif t < 15.35:
 		vehicle.call("drive", 1.0, 1.0, 0.0, true)
-	elif t < 17.8:
-		# Countersteer into the slide while the rear steps out.
-		vehicle.call("drive", 0.85, -0.85, 0.0, false)
 	else:
-		vehicle.call("drive", 0.0, 0.0, 1.0)
+		# Catch the drift, then steer back toward the centre of the road.
+		var road_error := car.global_position.x - 16.0
+		var desired_yaw := clampf(0.22 * road_error + 0.12 * car.linear_velocity.x, -0.55, 0.55)
+		var direction := -car.global_basis.z
+		var heading := atan2(-direction.x, -direction.z)
+		var error := wrapf(heading - desired_yaw, -PI, PI)
+		var steer := clampf(2.8 * error + 0.35 * car.angular_velocity.y, -1.0, 1.0)
+		if t < 17.8:
+			vehicle.call("drive", 0.65, steer, 0.0, false)
+		else:
+			vehicle.call("drive", 0.0, steer if car.linear_velocity.length() > 0.5 else 0.0, 1.0, false)
 	log_accum += dt
 	if log_accum >= 0.25:
 		log_accum = 0.0

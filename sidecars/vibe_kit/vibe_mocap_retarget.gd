@@ -248,6 +248,10 @@ static func convert_bvh(text: String, rig: Skeleton3D = null, options: Dictionar
 	if temporary:
 		rig = _reference(profile)
 	var result := _bake(src, rig, profile, options)
+	if result.ok and options.has("upright_torso"):
+		result.animation = straighten_upper_body(
+			result.animation, rig, float(options["upright_torso"]), options.get("target_map", {})
+		)
 	if temporary:
 		rig.free()
 	return result
@@ -476,6 +480,68 @@ static func _lock(points: Dictionary, count: int, dt: float, strength: float) ->
 				start = -1
 	for f in count:
 		result[f] *= clampf(strength, 0, 1) / maxf(1.0, weights[f])
+	return result
+
+
+## Reduce forward bending in a retargeted locomotion clip. Legs and root
+## motion keep their original animation; only the upper body is straightened.
+static func straighten_upper_body(
+	anim: Animation, rig: Skeleton3D, retain := 0.35, names: Dictionary = {}
+) -> Animation:
+	var spine := rig.find_bone(str(names.get("Spine", "Spine")))
+	var neck := rig.find_bone(str(names.get("Neck", "Neck")))
+	var left := rig.find_bone(str(names.get("LeftUpperLeg", "LeftUpperLeg")))
+	var right := rig.find_bone(str(names.get("RightUpperLeg", "RightUpperLeg")))
+	if mini(mini(spine, neck), mini(left, right)) < 0:
+		return anim
+	var lateral := rig.get_bone_global_rest(left).origin - rig.get_bone_global_rest(right).origin
+	lateral.y = 0.0
+	if lateral.length_squared() < 0.000001:
+		return anim
+	var forward := lateral.normalized().cross(Vector3.UP).normalized()
+	var axis := forward.cross(Vector3.UP).normalized()
+	var result := anim.duplicate(true) as Animation
+	var spine_track := -1
+	for ti in result.get_track_count():
+		var path := result.track_get_path(ti)
+		if result.track_get_type(ti) == Animation.TYPE_ROTATION_3D and path.get_subname_count() > 0:
+			if rig.find_bone(path.get_subname(0)) == spine:
+				spine_track = ti
+	if spine_track < 0:
+		return anim
+	var saved: Array[Transform3D] = []
+	for b in rig.get_bone_count():
+		saved.append(Transform3D(Basis(rig.get_bone_pose_rotation(b)), rig.get_bone_pose_position(b)))
+	for k in result.track_get_key_count(spine_track):
+		var time := result.track_get_key_time(spine_track, k)
+		for b in rig.get_bone_count():
+			rig.reset_bone_pose(b)
+		for ti in anim.get_track_count():
+			var path := anim.track_get_path(ti)
+			if path.get_subname_count() == 0:
+				continue
+			var b := rig.find_bone(path.get_subname(0))
+			if b < 0:
+				continue
+			if anim.track_get_type(ti) == Animation.TYPE_ROTATION_3D:
+				rig.set_bone_pose_rotation(b, anim.rotation_track_interpolate(ti, time))
+			elif anim.track_get_type(ti) == Animation.TYPE_POSITION_3D:
+				rig.set_bone_pose_position(b, anim.position_track_interpolate(ti, time))
+		var pose := rig.get_bone_global_pose(spine)
+		var v := rig.get_bone_global_pose(neck).origin - pose.origin
+		var angle := atan2(v.dot(forward), v.y)
+		if angle > 0.0:
+			var desired := minf(angle * clampf(retain, 0.0, 1.0), deg_to_rad(6.0))
+			pose.basis = Basis(axis, angle - desired) * pose.basis
+			rig.set_bone_global_pose(spine, pose)
+			var previous: Quaternion = result.track_get_key_value(spine_track, k)
+			var q := rig.get_bone_pose_rotation(spine).normalized()
+			if previous.dot(q) < 0.0:
+				q = -q
+			result.track_set_key_value(spine_track, k, q)
+	for b in rig.get_bone_count():
+		rig.set_bone_pose_rotation(b, saved[b].basis.get_rotation_quaternion())
+		rig.set_bone_pose_position(b, saved[b].origin)
 	return result
 
 

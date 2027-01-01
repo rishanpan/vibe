@@ -71,7 +71,8 @@ signal state_changed(state: StringName)
 @export_flags_3d_physics var ground_mask := 1
 @export var sole_height := 0.095
 @export_range(0, 1) var head_weight := 0.7
-@export_range(0, 25) var max_lean_degrees := 12.0
+@export_range(0, 25) var max_lean_degrees := 7.0
+@export var stride_match := false
 
 var state: StringName = &"idle"
 var crouched := false
@@ -177,6 +178,9 @@ func release_to_ragdoll() -> void:
 		_pose.hold_feet = false
 		for leg in _pose.legs:
 			leg.locked = false
+			leg.offset = Vector3.ZERO
+			leg.blocked = false
+			leg.has_prev = false
 			leg.w = 0.0
 		_pose.active = false
 		_pose.influence = 0.0
@@ -287,14 +291,22 @@ func _speed() -> float:
 
 
 func _authored_speed() -> float:
-	# Stance-foot speed measured from the retargeted clips, blended by gait.
+	# Stance-foot speed measured from the retargeted clips.
 	if crouched:
 		return crouch_speed
+	if stride_match and skeleton:
+		var speed := _drive.length()
+		if speed <= walk_speed:
+			return 1.30 * clampf(speed / maxf(walk_speed, 0.01), 0.35, 1.0)
+		if speed <= jog_speed:
+			return lerpf(1.30, 2.20, clampf((speed - walk_speed) / maxf(jog_speed - walk_speed, 0.01), 0.0, 1.0))
+		return lerpf(2.20, 2.80, clampf((speed - jog_speed) / maxf(sprint_speed - jog_speed, 0.01), 0.0, 1.0))
 	if _gait == "walk":
 		return 1.36
 	if _gait == "sprint":
 		return 3.20
 	return 2.39
+
 
 func _physics_process(dt: float) -> void:
 	if dt <= 0.0 or _released_to_ragdoll:
@@ -356,9 +368,9 @@ func _physics_process(dt: float) -> void:
 		var planar_speed := Vector2(_drive.x, _drive.z).length()
 		var anim_dt := dt
 		if state in [&"move", &"crouch"] and authored > 0.05 and planar_speed > 0.05:
-			anim_dt = dt * clampf(planar_speed / authored, 0.55, 1.85)
+			anim_dt = dt * clampf(planar_speed / authored, 0.2 if stride_match else 0.55, 1.85)
 		tree.advance(anim_dt)
-		if not tree.root_motion_track.is_empty() and floor_before and not launch:
+		if not stride_match and not tree.root_motion_track.is_empty() and floor_before and not launch:
 			var basis := skeleton.global_basis if skeleton else global_basis
 			var delta := basis.orthonormalized() * tree.get_root_motion_position()
 			delta.y = 0
@@ -383,12 +395,16 @@ func _physics_process(dt: float) -> void:
 	if is_on_floor() and not floor_before and down_speed > 0.7:
 		_impact = smoothstep(1.0, 10.0, down_speed)
 		_landing = lerpf(0.28, 0.55, _impact)
+		if stride_match and _drive.length() > 1.0:
+			# Return to the run cycle quickly instead of sliding in a standing landing pose.
+			_landing = minf(_landing, 0.10)
 		_set_state(&"land")
 		landed.emit(down_speed, _impact)
 	_camera_tick(dt)
 	if _pose:
 		var yaw_speed := angle_difference(old_yaw, global_rotation.y) / dt
-		_pose.bank = clampf(yaw_speed * planar.length() * 0.022, -1, 1) * deg_to_rad(max_lean_degrees)
+		var lean_limit := deg_to_rad(clampf(max_lean_degrees, 0.0, 7.0))
+		_pose.bank = clampf(clampf(yaw_speed * planar.length() * 0.022, -1, 1) * lean_limit, -lean_limit, lean_limit)
 		_pose.impact = _impact
 		# Standing crouch keeps the animated feet. Holding the sprint stride
 		# plants the feet apart and turns the anticipation into a lunge.
@@ -399,6 +415,7 @@ func _physics_process(dt: float) -> void:
 			aim = look_target.global_position
 		_pose.aim = aim
 		_pose.gaze = head_weight
+		_pose.stride = stride_match
 		_pose.probe(self, sole_height, ground_mask, _ignore, dt)
 
 
@@ -551,6 +568,8 @@ class PosePass:
 	var _look := Quaternion.IDENTITY
 	var _forward := Vector3.FORWARD
 	var _up := Vector3.UP
+	var _body_mode := -1
+	var stride := false
 
 	func setup(s: Skeleton3D, names: Dictionary) -> void:
 		pelvis = s.find_bone(names.get("Hips", "Hips"))
@@ -561,10 +580,17 @@ class PosePass:
 			var b := s.find_bone(names.get(side + "LowerLeg", side + "LowerLeg"))
 			var c := s.find_bone(names.get(side + "Foot", side + "Foot"))
 			if mini(a, mini(b, c)) >= 0:
-				legs.append({"a": a, "b": b, "c": c, "dy": 0.0, "normal": Vector3.UP, "w": 0.0, "locked": false, "lock": Vector3.ZERO})
+				legs.append({"a": a, "b": b, "c": c, "dy": 0.0, "normal": Vector3.UP, "w": 0.0, "locked": false, "lock": Vector3.ZERO, "prev": Vector3.ZERO, "has_prev": false, "stance": false, "blocked": false, "offset": Vector3.ZERO})
 
 	func probe(body: CharacterBody3D, sole: float, mask: int, ignore: Array[RID], dt: float) -> void:
 		var s := get_skeleton()
+		var mode := 0 if body.state in [&"idle", &"crouch"] else 1
+		if _body_mode != -1 and mode != _body_mode:
+			# Release the previous stride when stopping or starting again.
+			for leg in legs:
+				leg.locked = false
+				leg.blocked = mode == 0 and (leg.offset as Vector3).length() > 0.02
+		_body_mode = mode
 		var inv := s.global_basis.inverse()
 		_forward = (inv * -body.global_basis.z).normalized()
 		_up = (inv * Vector3.UP).normalized()
@@ -586,6 +612,24 @@ class PosePass:
 				if dy > 0:
 					weight = 1.0
 				n = (inv * Vector3(hit.normal)).normalized()
+			var relative := body.global_transform.affine_inverse() * ankle
+			var forward_speed := 0.0
+			var rise_speed := 0.0
+			if leg.has_prev and dt > 0.0:
+				var movement: Vector3 = relative - (leg.prev as Vector3)
+				forward_speed = -movement.z / dt
+				rise_speed = movement.y / dt
+			leg.prev = relative
+			leg.has_prev = true
+			var moving: bool = body.state not in [&"idle", &"crouch"]
+			var lift_now := ankle.y - body.global_position.y - sole
+			leg.stance = (
+				body.is_on_floor() and not hit.is_empty()
+				and body.state not in [&"jump", &"fall", &"crouch"]
+				and lift_now < (0.16 if leg.locked else 0.12)
+			)
+			if moving:
+				leg.stance = leg.stance and forward_speed < 0.2 and (rise_speed < 0.65 or leg.locked)
 			leg.w = lerpf(leg.w, weight, response)
 			leg.dy = lerpf(leg.dy, dy, response)
 			leg.normal = leg.normal.lerp(n, response).normalized()
@@ -597,7 +641,8 @@ class PosePass:
 		if not s:
 			return
 		var alpha := 1.0 - exp(-12.0 * maxf(0, delta))
-		_lean = lerpf(_lean, bank, alpha)
+		var lean_limit := deg_to_rad(7.0)
+		_lean = clampf(lerpf(_lean, bank, alpha), -lean_limit, lean_limit)
 		var shift := _up * _drop / maxf(0.0001, (s.global_basis * _up).length())
 		if pelvis >= 0:
 			var hips := s.get_bone_global_pose(pelvis)
@@ -606,26 +651,55 @@ class PosePass:
 		else:
 			shift = Vector3.ZERO
 		for leg in legs:
+			if leg.w <= 0.001:
+				leg.locked = false
+				leg.blocked = false
+				leg.offset = Vector3.ZERO
 			if leg.w > 0.001:
 				var ankle := s.get_bone_global_pose(leg.c)
 				var dy: float = leg.dy / maxf(0.0001, (s.global_basis * _up).length())
 				var target: Vector3 = ankle.origin + (_up * dy - shift) * leg.w
-				# Hold a planted foot in world space so it does not slide with the body.
 				var world_ankle := s.to_global(ankle.origin)
-				if leg.w > 0.55 and hold_feet:
-					if not leg.locked:
-						leg.locked = true
-						leg.lock = world_ankle
-					var drift: Vector3 = leg.lock - world_ankle
-					drift.y = 0.0
-					if drift.length() > 1.15:
-						leg.lock = world_ankle
-					else:
-						var local_drift := s.global_basis.inverse() * drift
-						target.x += local_drift.x * leg.w
-						target.z += local_drift.z * leg.w
-				else:
+				# Hold only the stance phase. Old locks must not drag the feet
+				# behind the body, which makes the whole character look tilted.
+				var offset: Vector3 = leg.offset
+				if not hold_feet:
 					leg.locked = false
+					leg.blocked = false
+					offset = Vector3.ZERO
+				else:
+					var stance: bool = leg.stance
+					if leg.locked:
+						var difference: Vector3 = (leg.lock as Vector3) - world_ankle
+						difference.y = 0.0
+						if not stance or difference.length() > 0.15:
+							leg.locked = false
+							leg.blocked = stance
+					if leg.blocked and not stance:
+						leg.blocked = false
+					if leg.blocked and offset.length() < 0.01 and _body_mode == 0:
+						leg.blocked = false
+					if not leg.locked and stance and not leg.blocked and leg.w > 0.55:
+						leg.locked = true
+						leg.lock = world_ankle + offset
+					if leg.locked:
+						offset = (leg.lock as Vector3) - world_ankle
+						offset.y = 0.0
+					else:
+						offset *= exp(-16.0 * maxf(delta, 0.0))
+				leg.offset = offset
+				target += s.global_basis.inverse() * offset
+				if stride:
+					var swinging: bool = _body_mode == 1 and hold_feet and not bool(leg.stance)
+					var swing: float = float(leg.get("swing", 0.0))
+					swing = move_toward(swing, 1.0 if swinging else 0.0, maxf(delta, 0.0) / 0.06)
+					leg["swing"] = swing
+					if swing > 0.0:
+						var scale := maxf(0.0001, (s.global_basis * _up).length())
+						# Keep a swinging foot from scraping along the grass.
+						var clearance := maxf(0.0, 0.10 + float(leg.dy)) / scale
+						var free_target := ankle.origin - shift + _up * clearance + s.global_basis.inverse() * offset
+						target = target.lerp(free_target, swing)
 				var tilt := Quaternion.IDENTITY.slerp(Quaternion(_up, leg.normal), leg.w)
 				_solve(s, leg.a, leg.b, leg.c, target, Basis(tilt) * ankle.basis)
 		if spine >= 0:
