@@ -284,7 +284,7 @@ func _build_parts() -> void:
 		part.collision_layer = ragdoll_layer
 		part.collision_mask = ragdoll_mask
 		part.mass = spec[3]
-		part.friction = 0.68
+		part.friction = 0.35
 		part.angular_damp = 1.6
 		part.linear_damp = 0.6
 		part.body_offset = Transform3D(Basis(Quaternion(Vector3.UP, axis.normalized())), axis * 0.5)
