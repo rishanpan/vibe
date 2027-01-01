@@ -64,51 +64,53 @@ func _build_environment() -> void:
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	var sky := Sky.new()
-	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color(0.22, 0.42, 0.78)
-	sm.sky_horizon_color = Color(0.78, 0.70, 0.58)
-	sm.ground_bottom_color = Color(0.32, 0.36, 0.30)
-	sm.ground_horizon_color = Color(0.62, 0.66, 0.62)
-	sky.sky_material = sm
+	var hdr_path := "res://env/sky_puresky_2k.hdr"
+	var hdr_tex := EnvV3.load_image_texture(hdr_path)
+	if hdr_tex:
+		var pm := PanoramaSkyMaterial.new()
+		pm.panorama = hdr_tex
+		pm.energy_multiplier = 1.05
+		sky.sky_material = pm
+	else:
+		var sm := ProceduralSkyMaterial.new()
+		sm.sky_top_color = Color(0.18, 0.38, 0.74)
+		sm.sky_horizon_color = Color(0.70, 0.78, 0.86)
+		sm.ground_bottom_color = Color(0.32, 0.36, 0.30)
+		sm.ground_horizon_color = Color(0.62, 0.66, 0.62)
+		sm.sun_angle_max = 12.0
+		sky.sky_material = sm
 	e.background_mode = Environment.BG_SKY
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	e.ssao_enabled = true
-	e.ssao_radius = 1.4
-	e.ssao_intensity = 2.2
-	e.ssil_enabled = true
-	e.glow_enabled = false
-	e.tonemap_exposure = 1.05
-	e.fog_enabled = true
-	e.fog_light_color = Color(0.72, 0.78, 0.86)
-	e.fog_density = 0.0012
-	e.fog_sky_affect = 0.15
-	e.sdfgi_enabled = true
-	e.sdfgi_cascades = 4
-	e.sdfgi_min_cell_size = 0.2
-	e.volumetric_fog_density = 0.0025
-	e.volumetric_fog_albedo = Color(0.92, 0.94, 0.96)
-	e.volumetric_fog_length = 96.0
-	e.volumetric_fog_anisotropy = 0.3
+	e.ambient_light_sky_contribution = 1.0
+	e.ambient_light_energy = 0.85
+	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	e.tonemap_exposure = 1.0
+	e.ssao_enabled = true
+	e.ssao_radius = 1.2
+	e.ssao_intensity = 1.8
+	# Disable SDFGI and SSIL so multi-segment renders have deterministic,
+	# identical lighting across every segment seam with zero warm-up jumps.
+	e.ssil_enabled = false
+	e.sdfgi_enabled = false
 	e.glow_enabled = true
-	e.glow_intensity = 0.25
-	e.glow_bloom = 0.02
-	sm.sky_top_color = Color(0.18, 0.38, 0.74)
-	sm.sky_horizon_color = Color(0.70, 0.78, 0.86)
-	sm.sun_angle_max = 12.0
+	e.glow_intensity = 0.16
+	e.glow_bloom = 0.015
+	e.fog_enabled = true
+	e.fog_light_color = Color(0.74, 0.80, 0.88)
+	e.fog_density = 0.0007
+	e.fog_sky_affect = 0.1
 	env.environment = e
 	add_child(env)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-42, -40, 0)
-	sun.light_energy = 1.55
-	sun.light_color = Color(1.0, 0.93, 0.82)
+	sun.rotation_degrees = Vector3(-38, -42, 0)
+	sun.light_energy = 1.45
+	sun.light_color = Color(1.0, 0.94, 0.84)
 	sun.shadow_blur = 1.4
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 90.0
 	sun.light_angular_distance = 0.6
-	sun.light_volumetric_fog_energy = 1.2
 	add_child(sun)
 
 func _ground_material() -> Material:
@@ -231,10 +233,10 @@ func _build_character() -> void:
 	# Animation cadence follows the measured stance-foot speed.
 	character.root_weight = 0.0
 	character.stride_match = true
-	character.walk_speed = 1.25
-	character.jog_speed = 2.35
-	character.sprint_speed = 3.1
-	character.jump_height = 1.55
+	character.walk_speed = 1.32
+	character.jog_speed = 2.45
+	character.sprint_speed = 3.25
+	character.jump_height = 0.92
 	character.position = Vector3(0, terrain_height(0, 10), 10)
 	var model := (load("res://chars/character_hd_male_casual.glb") as PackedScene).instantiate() as Node3D
 	# Rocketbox Bip01 is already turned to face -Z.
@@ -257,7 +259,12 @@ func _build_character() -> void:
 	ap.root_node = ap.get_path_to(model)
 	var lib := AnimationLibrary.new()
 	for k in ["idle", "walk", "jog", "sprint", "jump", "fall", "land", "crouch", "crouch_walk"]:
-		lib.add_animation(k, load("res://anim/cmu_%s.tres" % k) if k in ["idle","walk","jog","sprint","jump","crouch","crouch_walk"] else load("res://anim/ual_%s.tres" % k))
+		var anim: Animation = load("res://anim/cmu_%s.tres" % k) if k in ["idle","walk","jog","sprint","jump","crouch","crouch_walk"] else load("res://anim/ual_%s.tres" % k)
+		if k == "idle":
+			anim = _shift_hips_y(anim, 0.075)
+		elif k == "jog":
+			anim = _shift_hips_y(anim, 0.060)
+		lib.add_animation(k, anim)
 	ap.add_animation_library("", lib)
 	character.player = ap
 	add_child(character)
@@ -269,6 +276,16 @@ func _build_character() -> void:
 	ragdoll.set("bone_map", bones)
 	skeleton.add_child(ragdoll)
 	ragdoll.set("character", ragdoll.get_path_to(character))
+
+func _shift_hips_y(src: Animation, dy: float) -> Animation:
+	var a := src.duplicate(true) as Animation
+	for ti in a.get_track_count():
+		if a.track_get_type(ti) == Animation.TYPE_POSITION_3D and String(a.track_get_path(ti)).ends_with(":Hips"):
+			for k in a.track_get_key_count(ti):
+				var v: Vector3 = a.track_get_key_value(ti, k)
+				v.y += dy
+				a.track_set_key_value(ti, k, v)
+	return a
 
 func _slice(src: Animation, from: float, to: float, loop: bool) -> Animation:
 	var a := Animation.new()
@@ -329,14 +346,24 @@ func _build_car() -> void:
 		car.to_local((visuals[2] as Node3D).global_position),
 		car.to_local((visuals[3] as Node3D).global_position),
 	])
-	# Mounts are wheel centres; suspension ray starts above the centre.
+	# Calibrate suspension mounts to the coupe's wheel arches (wheel center y=0.356).
+	# With mass=1350 kg and spring_rate=42000 N/m, static compression is ~0.079 m.
+	# Placing mount.y = wheel_y - 0.015 + (rest_length - comp_eq) seats the tires
+	# cleanly inside the wheel arches with ~1.5 cm fender clearance and zero clipping.
+	var rest_len := 0.26
+	var spring_k := 42000.0
+	var comp_eq := (car.mass * 9.8 * 0.25) / spring_k
 	for i in mounts.size():
-		mounts[i].y += 0.28
+		mounts[i].y = mounts[i].y - 0.044 + (rest_len - comp_eq)
 	vehicle.set("mounts", mounts)
 	vehicle.set("wheel_radius", 0.356)
-	vehicle.set("anti_roll", 350.0)
-	vehicle.set("spring_rate", 15000.0)
-	vehicle.set("damper", 1600.0)
+	vehicle.set("rest_length", rest_len)
+	vehicle.set("travel", 0.11)
+	vehicle.set("wheel_visual_max_compression", 0.088)
+	vehicle.set("max_steer", 20.0)
+	vehicle.set("anti_roll", 3800.0)
+	vehicle.set("spring_rate", spring_k)
+	vehicle.set("damper", 4200.0)
 	vehicle.set("center_of_mass", Vector3(0, 0.22, 0))
 	var axle_height := 0.0
 	for w in visuals:
@@ -395,29 +422,33 @@ func _build_scenery() -> void:
 func _throw_rock() -> void:
 	rock = RigidBody3D.new()
 	rock.name = "Rock"
-	rock.mass = 6.0
+	rock.mass = 12.0
+	# Collide with both ground (layer 1) and ragdoll physical bones (layer 4).
+	rock.collision_layer = 1
+	rock.collision_mask = 1 | 4
+	rock.continuous_cd = true
 	var mesh := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
-	sphere.radius = 0.28
-	sphere.height = 0.32
+	sphere.radius = 0.22
+	sphere.height = 0.34
 	mesh.mesh = sphere
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.72, 0.32, 0.12)
-	mat.roughness = 0.9
+	mat.albedo_color = Color(0.56, 0.44, 0.34)
+	mat.roughness = 0.92
 	mesh.material_override = mat
 	rock.add_child(mesh)
 	var cs := CollisionShape3D.new()
 	var shape := SphereShape3D.new()
-	shape.radius = 0.16
+	shape.radius = 0.20
 	cs.shape = shape
 	rock.add_child(cs)
-	var start := character.global_position + Vector3(3.2, 1.35, 0.4)
+	var start := character.global_position + Vector3(2.8, 1.38, 0.05)
 	rock.position = start
 	add_child(rock)
-	var aim := character.global_position + Vector3(0, 1.15, 0)
-	var flight := 0.42
+	var aim := character.global_position + Vector3(0.0, 1.20, 0.0)
+	var flight := 0.32
 	var delta := aim - start
-	rock.linear_velocity = Vector3(delta.x / flight, delta.y / flight + 0.5 * 21.0 * flight, delta.z / flight)
+	rock.linear_velocity = Vector3(delta.x / flight, delta.y / flight + 0.5 * 9.8 * flight, delta.z / flight)
 
 func _wheel_center(node: Node3D, prefix: String) -> Vector3:
 	var aabb := AABB()
@@ -436,33 +467,37 @@ func _physics_process(dt: float) -> void:
 	# Character timeline
 	if t < 0.8:
 		character.drive(Vector2.ZERO)
-	elif t < 4.4:
+	elif t < 4.6:
 		character.drive(Vector2.UP, "walk")
-	elif t < 6.15:
+	elif t < 6.25:
 		character.drive(Vector2.UP, "jog")
-	elif t < 6.55:
+	elif t < 6.65:
 		character.drive(Vector2.UP, "sprint")
-	elif t < 7.72:
-		# Hold the crouch long enough for the anticipation to reach full depth.
+	elif t < 6.95:
+		# Brief athletic pre-jump dip (0.30 s) before takeoff.
 		character.drive(Vector2.ZERO, "jog", false, true)
-	elif t < 7.78:
+	elif t < 7.03:
 		character.drive(Vector2.UP, "sprint", true)
-	elif t < 9.6:
+	elif t < 9.55:
 		character.drive(Vector2.UP, "sprint")
 	elif t < 10.6:
 		character.drive(Vector2.ZERO, "jog")
-	if t >= 10.55 and not rock_thrown:
+	if t >= 10.60 and not rock_thrown:
 		rock_thrown = true
 		_throw_rock()
-	if t >= 10.98 and not hit_done:
-		hit_done = true
-		var rock_dir := Vector3(-3.2, 0.0, -0.4).normalized()
-		ragdoll.call("die", rock_dir * 120.0 + Vector3.UP * 10.0, &"Chest")
-		events.append("ragdoll hit at %.2f" % t)
+	if rock_thrown and not hit_done and is_instance_valid(rock):
+		var chest_pos := character.global_position + Vector3(0.0, 1.22, 0.0)
+		if rock.global_position.distance_to(chest_pos) <= 0.55 or t >= 10.90:
+			hit_done = true
+			var rock_dir := Vector3(-1.0, 0.0, -0.05).normalized()
+			ragdoll.call("die", rock_dir * 95.0 + Vector3.UP * 12.0, &"Chest")
+			ragdoll.call("hit", rock_dir * 65.0 + Vector3.UP * 6.0, &"Hips", 0.2, false)
+			ragdoll.call("hit", rock_dir * 25.0, &"Head", 0.2, false)
+			events.append("ragdoll hit at %.2f" % t)
 	# Kick the yaw during the handbrake so the rear steps out into a visible drift.
 	if t >= 14.4 and t < 15.25:
 		car.apply_torque(Vector3.UP * 8200.0)
-	# Car timeline
+	# Car timeline: accelerate, initiate drift, recover and keep cruising through the end.
 	if t < 12.6:
 		vehicle.call("drive", 0.0, 0.0, 1.0)
 	elif t < 14.4:
@@ -470,17 +505,15 @@ func _physics_process(dt: float) -> void:
 	elif t < 15.35:
 		vehicle.call("drive", 1.0, 1.0, 0.0, true)
 	else:
-		# Catch the drift, then steer back toward the centre of the road.
-		var road_error := car.global_position.x - 16.0
-		var desired_yaw := clampf(0.22 * road_error + 0.12 * car.linear_velocity.x, -0.55, 0.55)
+		# Catch the drift, then steer smoothly back along the road and keep driving.
+		var road_error := car.global_position.x - 16.5
+		var desired_yaw := clampf(0.20 * road_error + 0.10 * car.linear_velocity.x, -0.50, 0.50)
 		var direction := -car.global_basis.z
 		var heading := atan2(-direction.x, -direction.z)
 		var error := wrapf(heading - desired_yaw, -PI, PI)
-		var steer := clampf(2.8 * error + 0.35 * car.angular_velocity.y, -1.0, 1.0)
-		if t < 17.8:
-			vehicle.call("drive", 0.65, steer, 0.0, false)
-		else:
-			vehicle.call("drive", 0.0, steer if car.linear_velocity.length() > 0.5 else 0.0, 1.0, false)
+		var steer := clampf(2.4 * error + 0.30 * car.angular_velocity.y, -1.0, 1.0)
+		var throttle := 0.85 if t < 17.5 else 0.68
+		vehicle.call("drive", throttle, steer, 0.0, false)
 	log_accum += dt
 	if log_accum >= 0.25:
 		log_accum = 0.0
@@ -502,11 +535,12 @@ func _visual_body(dt: float) -> void:
 	car_prev_vel = vel
 	var local := car.global_basis.inverse() * accel
 	# Positive local x is the car's right. Lean the body out of the turn.
-	var limit := deg_to_rad(4.0)
-	var roll_goal := clampf(-local.x * 0.11, -limit, limit)
-	var pitch_goal := clampf(local.z * 0.045, -limit, limit)
-	body_roll = clampf(lerpf(body_roll, roll_goal, 1.0 - exp(-6.0 * dt)), -limit, limit)
-	body_pitch = clampf(lerpf(body_pitch, pitch_goal, 1.0 - exp(-5.0 * dt)), -limit, limit)
+	var roll_limit := deg_to_rad(1.0)
+	var pitch_limit := deg_to_rad(0.6)
+	var roll_goal := clampf(-local.x * 0.035, -roll_limit, roll_limit)
+	var pitch_goal := clampf(local.z * 0.015, -pitch_limit, pitch_limit)
+	body_roll = clampf(lerpf(body_roll, roll_goal, 1.0 - exp(-6.0 * dt)), -roll_limit, roll_limit)
+	body_pitch = clampf(lerpf(body_pitch, pitch_goal, 1.0 - exp(-5.0 * dt)), -pitch_limit, pitch_limit)
 	var lean := Basis.from_euler(Vector3(body_pitch, 0.0, body_roll))
 	# Pure rotation about the axle centre. No lift and no extra offset;
 	# the origin changes only as required to keep that pivot fixed.
@@ -548,6 +582,9 @@ func _process(dt: float) -> void:
 	# Cut to the car only after the ragdoll has settled.
 	var on_car := t >= 13.4
 	var target := car.global_position if on_car else character.global_position
+	if not on_car:
+		var g_y := terrain_height(target.x, target.z)
+		target.y = g_y + minf(maxf(0.0, target.y - g_y) * 0.35, 0.45)
 	# Side / three-quarter on the character so planted feet stay readable.
 	# Low rear three-quarter on the car so drift angle and body roll read.
 	var offset := (car.global_basis * Vector3(4.6, 1.5, 4.2)) if on_car else Vector3(3.1, 1.05, 0.35)

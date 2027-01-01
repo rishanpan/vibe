@@ -34,6 +34,7 @@ enum Role { PROP, RAGDOLL, VEHICLE }
 @export var wheel_radius := 0.33
 @export var rest_length := 0.36
 @export var travel := 0.22
+@export var wheel_visual_max_compression := 999.0
 @export var spring_rate := 34000.0
 @export var damper := 4100.0
 @export var anti_roll := 8500.0
@@ -284,7 +285,7 @@ func _build_parts() -> void:
 		part.collision_layer = ragdoll_layer
 		part.collision_mask = ragdoll_mask
 		part.mass = spec[3]
-		part.friction = 0.35
+		part.friction = 0.16 if ("Foot" in spec[0] or "LowerLeg" in spec[0]) else 0.32
 		part.angular_damp = 1.6
 		part.linear_damp = 0.6
 		part.body_offset = Transform3D(Basis(Quaternion(Vector3.UP, axis.normalized())), axis * 0.5)
@@ -301,13 +302,11 @@ func _build_parts() -> void:
 			var swing := 38.0
 			var twist := 16.0
 			if "LowerLeg" in spec[0]:
-				# Keep the knees from folding under the body into a kneel.
-				swing = 10.0
-				twist = 8.0
+				swing = 36.0
+				twist = 10.0
 			elif "UpperLeg" in spec[0]:
-				# Hips stay extended so the body tips over the feet instead of folding into a sit.
-				swing = 28.0
-				twist = 14.0
+				swing = 46.0
+				twist = 16.0
 			elif "LowerArm" in spec[0]:
 				swing = 48.0
 				twist = 12.0
@@ -583,7 +582,8 @@ func _vehicle_tick(dt: float) -> void:
 		if wheel_visuals.size() > i and is_instance_valid(wheel_visuals[i]):
 			var wheel := wheel_visuals[i]
 			var basis := _body.global_basis * Basis(Vector3.UP, steer_angle) * Basis(Vector3.RIGHT, _spin[i])
+			var vis_comp := minf(compression[i], wheel_visual_max_compression)
 			wheel.global_transform = Transform3D(
-				basis, _body.to_global(mounts[i]) - up * (rest_length - compression[i])
+				basis, _body.to_global(mounts[i]) - up * (rest_length - vis_comp)
 			)
 	_body.apply_central_force(-velocity * (0.41 * velocity.length() + grounded_wheels * 1.8))

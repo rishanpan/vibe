@@ -255,50 +255,38 @@ static func _collect_meshes(node: Node, out: Array, prefix_skip_lod := true) -> 
 
 static func _scatter_grass(root: Node3D, height: Callable, rng: RandomNumberGenerator) -> void:
 	var sources: Array = []
-	var mega := MEGA + "meadow_grass_3d/vlkhcbxia_tier_2.gltf"
-	var flowers := MEGA + "wildflowers/vmcobd0ja_tier_2.gltf"
-	if FileAccess.file_exists(mega):
-		var g := load_gltf(mega)
-		if g:
-			_collect_meshes(g, sources)
-	if sources.is_empty():
-		var g := load_gltf("res://env/grass_medium_01/grass_medium_01_2k.gltf")
-		if g:
-			for mi in g.find_children("*", "MeshInstance3D", true, false):
-				if "large" in String(mi.name) or "tall" in String(mi.name):
-					sources.append(mi)
-	var flower_sources: Array = []
-	if FileAccess.file_exists(flowers):
-		var f := load_gltf(flowers)
-		if f:
-			_collect_meshes(f, flower_sources)
+	var g := load_gltf("res://env/grass_medium_01/grass_medium_01_2k.gltf")
+	if g:
+		for mi in g.find_children("*", "MeshInstance3D", true, false):
+			var nm := String(mi.name)
+			if "large" in nm or "mid" in nm:
+				sources.append(mi)
+	# Skip flat wildflower cards that read as dark cutouts; use lush 3D grass clumps instead.
 	if sources.is_empty():
 		return
-	var count := 5200
 	var buckets := []
 	for i in sources.size():
 		buckets.append([])
-	var fbuckets := []
-	for i in flower_sources.size():
-		fbuckets.append([])
-	for i in count:
-		var x := rng.randf_range(-16.0, 36.0)
+	# Dense foreground meadow around the character's walk/run/ragdoll lane.
+	for i in 11000:
+		var x := rng.randf_range(-12.0, 8.8)
+		var z := rng.randf_range(-32.0, 18.0)
+		var y: float = height.call(x, z)
+		var s := rng.randf_range(1.15, 1.85)
+		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s)
+		buckets[rng.randi() % buckets.size()].append(Transform3D(basis, Vector3(x, y - 0.01, z)))
+	# Wider meadow and far side of the road.
+	for i in 8000:
+		var x := rng.randf_range(-20.0, 36.0)
 		var z := rng.randf_range(-42.0, 30.0)
-		# Keep the road and its shoulders clear.
 		if x > 8.8 and x < 25.2:
 			continue
 		var y: float = height.call(x, z)
-		var s := rng.randf_range(0.85, 1.35)
+		var s := rng.randf_range(1.25, 2.05)
 		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s)
-		var xf := Transform3D(basis, Vector3(x, y - 0.01, z))
-		if not fbuckets.is_empty() and rng.randf() < 0.08:
-			fbuckets[rng.randi() % fbuckets.size()].append(xf)
-		else:
-			buckets[rng.randi() % buckets.size()].append(xf)
+		buckets[rng.randi() % buckets.size()].append(Transform3D(basis, Vector3(x, y - 0.01, z)))
 	for i in sources.size():
 		_make_multimesh(root, sources[i], buckets[i])
-	for i in flower_sources.size():
-		_make_multimesh(root, flower_sources[i], fbuckets[i])
 
 static func _make_multimesh(root: Node3D, src: MeshInstance3D, xforms: Array) -> void:
 	if xforms.is_empty():

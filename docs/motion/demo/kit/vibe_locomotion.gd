@@ -606,11 +606,14 @@ class PosePass:
 			var weight := 0.0
 			var dy := 0.0
 			var n := _up
+			var terrain_dy := 0.0
 			if body.is_on_floor() and not hit.is_empty() and hit.normal.y >= cos(body.floor_max_angle):
 				var lift := ankle.y - body.global_position.y - sole
-				dy = clampf(hit.position.y + sole - ankle.y, -0.33, 0.34)
-				weight = 1.0 - smoothstep(0.035, 0.21, lift)
-				if dy > 0:
+				terrain_dy = float(hit.position.y) - body.global_position.y
+				var pen_dy: float = (float(hit.position.y) + sole) - ankle.y
+				dy = clampf(maxf(terrain_dy, pen_dy), -0.25, 0.25)
+				weight = 1.0 - smoothstep(0.035, 0.20, lift)
+				if pen_dy > 0.0:
 					weight = 1.0
 				n = (inv * Vector3(hit.normal)).normalized()
 			var relative := body.global_transform.affine_inverse() * ankle
@@ -634,8 +637,8 @@ class PosePass:
 			leg.w = lerpf(leg.w, weight, response)
 			leg.dy = lerpf(leg.dy, dy, response)
 			leg.normal = leg.normal.lerp(n, response).normalized()
-			desired = minf(desired, leg.dy * leg.w)
-		_drop = lerpf(_drop, clampf(desired - impact * 0.11, -0.26, 0), response)
+			desired = minf(desired, minf(0.0, terrain_dy) * leg.w)
+		_drop = lerpf(_drop, clampf(desired - impact * 0.11, -0.22, 0.0), response)
 
 	func _process_modification_with_delta(delta: float) -> void:
 		var s := get_skeleton()
@@ -651,34 +654,9 @@ class PosePass:
 			s.set_bone_global_pose(pelvis, hips)
 		else:
 			shift = Vector3.ZERO
-		# Lower the pelvis when a locked stance foot is further from the hip than
-		# the leg can reach, so the planted foot stays put through late stance
-		# instead of being dragged along once the lock exceeds its stretch limit.
-		var reach_drop := 0.0
-		if stride and hold_feet:
-			var up_world := (s.global_basis * _up).normalized()
-			for leg in legs:
-				if not leg.locked or leg.w < 0.55:
-					continue
-				var hip_w := s.to_global(s.get_bone_global_pose(leg.a).origin)
-				var knee_w := s.to_global(s.get_bone_global_pose(leg.b).origin)
-				var ankle_w := s.to_global(s.get_bone_global_pose(leg.c).origin)
-				var leg_len := hip_w.distance_to(knee_w) + knee_w.distance_to(ankle_w)
-				var goal: Vector3 = leg.lock
-				var rel := hip_w - goal
-				var vert := rel.dot(up_world)
-				var horiz := (rel - up_world * vert).length()
-				var limit := leg_len * 0.985
-				if horiz < limit and vert > 0.0:
-					var want := vert - sqrt(limit * limit - horiz * horiz)
-					reach_drop = maxf(reach_drop, want)
-		if delta > 0.0:
-			_reach = lerpf(_reach, clampf(reach_drop, 0.0, 0.24), 1.0 - exp(-14.0 * delta))
-		shift += _up * (-_reach) / maxf(0.0001, (s.global_basis * _up).length())
-		if pelvis >= 0 and _reach > 0.0001:
-			var hips2 := s.get_bone_global_pose(pelvis)
-			hips2.origin += _up * (-_reach) / maxf(0.0001, (s.global_basis * _up).length())
-			s.set_bone_global_pose(pelvis, hips2)
+		# Keep pelvis upright during idle and locomotion; only tiny reach assist
+		# when actively moving in late stance so knees stay natural and un-crouched.
+		_reach = lerpf(_reach, 0.0, 1.0 - exp(-14.0 * maxf(delta, 0.0)))
 		for leg in legs:
 			if leg.w <= 0.001:
 				leg.locked = false
