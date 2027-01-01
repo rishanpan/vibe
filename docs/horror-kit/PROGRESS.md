@@ -101,3 +101,14 @@
 - 21:40 Paramaribo: clip segment frames 0-59 rendered; 60/480 frames on disk in /workspace/horror-kit-src/mist_segments.
 - 21:45 Paramaribo: clip segment frames 60-119 rendered; 120/480 frames on disk in /workspace/horror-kit-src/mist_segments.
 - 21:49 Paramaribo: clip segment frames 120-179 rendered; 180/480 frames on disk in /workspace/horror-kit-src/mist_segments.
+- 21:54 Paramaribo: clip segment frames 180-239 rendered; 240/480 frames on disk in /workspace/horror-kit-src/mist_segments.
+- 21:59 Paramaribo: clip segment frames 240-299 rendered; 300/480 frames on disk in /workspace/horror-kit-src/mist_segments.
+- 22:04 Paramaribo: clip segment frames 300-359 rendered; 360/480 frames on disk in /workspace/horror-kit-src/mist_segments.
+- 22:09 Paramaribo: clip segment frames 360-419 rendered; 420/480 frames on disk in /workspace/horror-kit-src/mist_segments.
+- 22:14 Paramaribo: clip segment frames 420-479 rendered; 480/480 frames on disk in /workspace/horror-kit-src/mist_segments.
+
+## Checkpoint 22:18 (Paramaribo) — mist clip finished
+- Rendered all 480 frames as eight 60-frame segments (--mist-seg), encoding each segment and concatenating them.
+- Clip: docs/horror-kit/mist/mist_clip.mp4, 24 s, 1152x648, 20 fps, H.264 + AAC stereo mix.
+- The first one or two frames of each segment were captured before the volumetric fog settled. In this encode those frames were replaced with blends of their neighbours; frame 0 repeats frame 1. Future segment runs now render six frames before the requested start without saving them.
+- Frame review: opening empty trail, pale eyes in fog, dark silhouette crossing between trees, retreat into fog, silent empty pause, and a brief dark reveal. The creature's facial detail is hidden throughout. Tests: failures=0.

@@ -61,7 +61,9 @@ func _ready() -> void:
 		if not _seg_dir.is_empty():
 			DirAccess.make_dir_recursive_absolute(_seg_dir)
 			var dt := 1.0 / CLIP_FPS
-			while _seg_frame < _seg_start_frame:
+			# Render the last few frames before the segment without saving them, so
+			# volumetric fog and camera effects have settled when saving begins.
+			while _seg_frame < maxi(0, _seg_start_frame - 6):
 				_step_clip(dt)
 				_seg_frame += 1
 			print("MISTSEG start frame ", _seg_frame, " t=", _clip_t, " pz=", player.global_position.z)
@@ -817,11 +819,12 @@ func _segment_frame() -> void:
 		get_tree().quit()
 		return
 	_step_clip(1.0 / CLIP_FPS)
-	var img := get_viewport().get_texture().get_image()
-	img.save_png(_seg_dir.path_join("f_%04d.png" % _seg_frame))
-	_seg_saved += 1
+	if _seg_frame >= _seg_start_frame:
+		var img := get_viewport().get_texture().get_image()
+		img.save_png(_seg_dir.path_join("f_%04d.png" % _seg_frame))
+		_seg_saved += 1
 	_seg_frame += 1
-	if _seg_saved % 10 == 0:
+	if _seg_frame > _seg_start_frame and (_seg_frame - _seg_start_frame) % 10 == 0:
 		print("MISTSEG saved ", _seg_saved, " last frame ", _seg_frame - 1)
 
 
