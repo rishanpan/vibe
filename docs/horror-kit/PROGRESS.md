@@ -173,3 +173,14 @@
 - 04:41 Paramaribo: mist v3 segment frames 480-519 rendered; 495/520 frames on disk in /workspace/horror-kit-src/mist_v3_segments.
 
 - 04:52 Paramaribo: mist v3 first encode reviewed. 21-23 s still shared one side-beam view. Held a flashlight dropout around 22 s and looked up into the branches from 22.4 s until just before the reveal. Probe6/probe7 checked. Re-rendering frames 420-519.
+- 04:56 Paramaribo: mist v3 segment frames 420-479 rendered; 480/520 frames on disk in /workspace/horror-kit-src/mist_v3_segments.
+- 05:00 Paramaribo: mist v3 segment frames 480-519 rendered; 495/520 frames on disk in /workspace/horror-kit-src/mist_v3_segments.
+
+## Checkpoint 05:01 (Paramaribo) — mist clip v3 encoded
+- Frames 420-519 re-rendered after the late-beat change. Frames 437-445 (about 21.85-22.25 s) darkened in post to a dropout, because lowering the flashlight energy alone barely changed the frame.
+- Frames 495-519 recreated as black after the cut at 24.75 s.
+- Clip: docs/horror-kit/mist/mist_clip_v3.mp4, 26.0 s, 1152x648, 20 fps, H.264 + AAC stereo, rebuilt v2 soundtrack.
+- Contact sheet: docs/horror-kit/mist/mist_clip_v3_contact_1fps.png.
+- Loudness: ebur128 integrated -16.1 LUFS, LRA 6.4 LU, true peak -1.0 dBFS. astats sample peak -1.02 dBFS, RMS about -14.6 dB.
+- Tests: TEST SUMMARY: failures=0.
+- Review: crouch log, low eyes, crossing around 12.0 s, look-up branches, footprint trail, 22 s dropout, 23 s look up the trunk, and a foggy reveal with eyes and a thin hunched shape. Opening fog streaks are softer than v2 but not gone. The crossing is brief and easy to miss on a 1 fps sheet.
