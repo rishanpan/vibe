@@ -570,6 +570,7 @@ class PosePass:
 	var _up := Vector3.UP
 	var _body_mode := -1
 	var stride := false
+	var _reach := 0.0
 
 	func setup(s: Skeleton3D, names: Dictionary) -> void:
 		pelvis = s.find_bone(names.get("Hips", "Hips"))
@@ -650,6 +651,34 @@ class PosePass:
 			s.set_bone_global_pose(pelvis, hips)
 		else:
 			shift = Vector3.ZERO
+		# Lower the pelvis when a locked stance foot is further from the hip than
+		# the leg can reach, so the planted foot stays put through late stance
+		# instead of being dragged along once the lock exceeds its stretch limit.
+		var reach_drop := 0.0
+		if stride and hold_feet:
+			var up_world := (s.global_basis * _up).normalized()
+			for leg in legs:
+				if not leg.locked or leg.w < 0.55:
+					continue
+				var hip_w := s.to_global(s.get_bone_global_pose(leg.a).origin)
+				var knee_w := s.to_global(s.get_bone_global_pose(leg.b).origin)
+				var ankle_w := s.to_global(s.get_bone_global_pose(leg.c).origin)
+				var leg_len := hip_w.distance_to(knee_w) + knee_w.distance_to(ankle_w)
+				var goal: Vector3 = leg.lock
+				var rel := hip_w - goal
+				var vert := rel.dot(up_world)
+				var horiz := (rel - up_world * vert).length()
+				var limit := leg_len * 0.985
+				if horiz < limit and vert > 0.0:
+					var want := vert - sqrt(limit * limit - horiz * horiz)
+					reach_drop = maxf(reach_drop, want)
+		if delta > 0.0:
+			_reach = lerpf(_reach, clampf(reach_drop, 0.0, 0.24), 1.0 - exp(-14.0 * delta))
+		shift += _up * (-_reach) / maxf(0.0001, (s.global_basis * _up).length())
+		if pelvis >= 0 and _reach > 0.0001:
+			var hips2 := s.get_bone_global_pose(pelvis)
+			hips2.origin += _up * (-_reach) / maxf(0.0001, (s.global_basis * _up).length())
+			s.set_bone_global_pose(pelvis, hips2)
 		for leg in legs:
 			if leg.w <= 0.001:
 				leg.locked = false

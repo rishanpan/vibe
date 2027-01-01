@@ -5,6 +5,7 @@ extends Node3D
 
 const Locomotion = preload("res://kit/vibe_locomotion.gd")
 const PhysicsKit = preload("res://kit/vibe_physics.gd")
+const EnvV3 = preload("res://env_v3.gd")
 
 var character: CharacterBody3D
 var skeleton: Skeleton3D
@@ -20,6 +21,7 @@ var body_pitch := 0.0
 var car_axle_pivot := Vector3.ZERO
 var car_model_yaw := PI
 var t := 0.0
+var dog: Node3D
 var hit_done := false
 var rock: RigidBody3D
 var rock_thrown := false
@@ -44,13 +46,19 @@ func _ready() -> void:
 		DirAccess.make_dir_recursive_absolute(capture_dir)
 	_build_environment()
 	_build_terrain()
-	_build_scenery()
+	EnvV3.build_scenery(self, terrain_height)
 	_build_character()
 	_build_car()
+	dog = EnvV3.add_dog(self, terrain_height)
 	cam = Camera3D.new()
 	cam.fov = 50
 	add_child(cam)
 	cam.current = true
+	# Segmented capture: MOTION_SKIP=N runs the first N movie frames without
+	# drawing, so a later stretch of the timeline can be rendered on its own.
+	_skip_frames = int(OS.get_environment("MOTION_SKIP"))
+	if _skip_frames > 0:
+		RenderingServer.render_loop_enabled = false
 
 func _build_environment() -> void:
 	var env := WorldEnvironment.new()
@@ -74,8 +82,22 @@ func _build_environment() -> void:
 	e.tonemap_exposure = 1.05
 	e.fog_enabled = true
 	e.fog_light_color = Color(0.72, 0.78, 0.86)
-	e.fog_density = 0.0018
+	e.fog_density = 0.0012
 	e.fog_sky_affect = 0.15
+	e.sdfgi_enabled = true
+	e.sdfgi_cascades = 4
+	e.sdfgi_min_cell_size = 0.2
+	e.volumetric_fog_density = 0.0025
+	e.volumetric_fog_albedo = Color(0.92, 0.94, 0.96)
+	e.volumetric_fog_length = 96.0
+	e.volumetric_fog_anisotropy = 0.3
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	e.glow_enabled = true
+	e.glow_intensity = 0.25
+	e.glow_bloom = 0.02
+	sm.sky_top_color = Color(0.18, 0.38, 0.74)
+	sm.sky_horizon_color = Color(0.70, 0.78, 0.86)
+	sm.sun_angle_max = 12.0
 	env.environment = e
 	add_child(env)
 	var sun := DirectionalLight3D.new()
@@ -84,6 +106,9 @@ func _build_environment() -> void:
 	sun.light_color = Color(1.0, 0.93, 0.82)
 	sun.shadow_blur = 1.4
 	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 90.0
+	sun.light_angular_distance = 0.6
+	sun.light_volumetric_fog_energy = 1.2
 	add_child(sun)
 
 func _ground_material() -> Material:
@@ -152,7 +177,8 @@ func _build_terrain() -> void:
 	var gm := _ground_material() as StandardMaterial3D
 	var mesh := st.commit()
 	mi.mesh = mesh
-	mi.material_override = _ground_material()
+	var aerial := load("res://ground/aerial_grass_rock_diff.jpg") as Texture2D
+	mi.material_override = EnvV3.ground_material(aerial if aerial else (_ground_material() as StandardMaterial3D).albedo_texture, load("res://ground/aerial_grass_rock_nor_gl.jpg") as Texture2D, load("res://ground/asphalt_diff.jpg") as Texture2D)
 	add_child(mi)
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
@@ -192,6 +218,7 @@ func _build_terrain() -> void:
 		rm.albedo_color = Color(0.16, 0.16, 0.17)
 	rm.roughness = 0.85
 	road.material_override = rm
+	road.visible = false
 	add_child(road)
 
 func _build_character() -> void:
@@ -489,7 +516,28 @@ func _visual_body(dt: float) -> void:
 		car_axle_pivot + lean * (base_origin - car_axle_pivot)
 	)
 
+var _skip_frames := 0
+var _frames_seen := 0
+
+func _update_dog() -> void:
+	if dog == null:
+		return
+	# Trots from the far meadow toward the road, passing behind the runner
+	# between the walk and the jog, then carries on out of frame.
+	var u := clampf((t - 1.2) / 5.2, 0.0, 1.0)
+	var x := lerpf(-9.0, -4.5, u)
+	var z := lerpf(13.5, 1.0, u)
+	dog.visible = t > 0.9 and t < 6.8
+	dog.position = Vector3(x, terrain_height(x, z), z)
+	# Model faces -Z by default; turn it along the path.
+	dog.rotation.y = atan2(-4.5, 12.5)
+
+
 func _process(dt: float) -> void:
+	_update_dog()
+	_frames_seen += 1
+	if _skip_frames > 0 and _frames_seen >= _skip_frames and not RenderingServer.render_loop_enabled:
+		RenderingServer.render_loop_enabled = true
 	_visual_body(dt)
 	if capture_dir != "" and next_shot < shot_times.size() and t >= shot_times[next_shot]:
 		get_viewport().get_texture().get_image().save_png("%s/shot_%04.1f.png" % [capture_dir, shot_times[next_shot]])
@@ -509,9 +557,13 @@ func _process(dt: float) -> void:
 	if cam.global_position == Vector3.ZERO or on_car != cam_on_car or cam.global_position.distance_to(desired) > 12.0:
 		cam.global_position = desired
 	elif on_car:
-		cam.global_position = cam.global_position.lerp(desired, 0.12)
+		cam.global_position = cam.global_position.lerp(desired, 1.0 - exp(-3.2 * dt))
 	else:
-		cam.global_position = desired
+		# Ease sideways and vertically, but stay exactly beside the runner along
+		# the direction of travel so the shot stays side-on and the feet read.
+		var eased := cam.global_position.lerp(desired, 1.0 - exp(-5.0 * dt))
+		eased.z = desired.z
+		cam.global_position = eased
 	cam_on_car = on_car
 	var floor_y := terrain_height(cam.global_position.x, cam.global_position.z) + 1.1
 	if cam.global_position.y < floor_y:
