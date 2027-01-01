@@ -141,3 +141,11 @@
 - 01:14 Paramaribo: mist v2 segment frames 420-479 rendered; 480/520 frames on disk in /workspace/horror-kit-src/mist_v2_segments.
 - 01:18 Paramaribo: mist v2 segment frames 480-519 rendered; 495/520 frames on disk in /workspace/horror-kit-src/mist_v2_segments.
 - 01:20 Paramaribo: resumed after interruption. HEAD 7247ddc committed, not pushed. All 520 frames accounted for: frames 0-494 rendered, and frames 495-519 were the intended black after the cut at 24.75 s; the segment script deleted them because a black PNG is under 10 KB. They will be recreated as black frames for the encode.
+
+## Checkpoint 01:22 (Paramaribo) — mist clip v2 encoded
+- Frames 495-519 recreated as black (hard cut at 24.75 s). Encoded 520 frames at 20 fps with the mastered soundtrack.
+- Clip: docs/horror-kit/mist/mist_clip_v2.mp4, 26.0 s, 1152x648, 20 fps, H.264 + AAC stereo.
+- Contact sheet: docs/horror-kit/mist/mist_clip_v2_contact_1fps.png (one frame per second).
+- Encoded audio: ebur128 integrated -16.1 LUFS, LRA 6.4 LU, true peak -1.0 dBTP. astats sample peak -1.02 dBFS, RMS about -14.6 dB, no clipping. Envelope autocorrelation at 1-8 s lags stays near zero.
+- Segment boundaries show no fog-settle jump. Tests: failures=0.
+- Review notes: creature stays to glimpses (hand on the trunk, small low eyes, a thin arm edge on the look back, eyes at the reveal). Long stretches from about 6-13 s and 18-23 s still share the same dark centred flashlight glow. The crossing is faint, and the reveal reads mostly as two eyes rather than a hunched lurch.
