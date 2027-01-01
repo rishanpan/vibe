@@ -149,3 +149,12 @@
 - Encoded audio: ebur128 integrated -16.1 LUFS, LRA 6.4 LU, true peak -1.0 dBTP. astats sample peak -1.02 dBFS, RMS about -14.6 dB, no clipping. Envelope autocorrelation at 1-8 s lags stays near zero.
 - Segment boundaries show no fog-settle jump. Tests: failures=0.
 - Review notes: creature stays to glimpses (hand on the trunk, small low eyes, a thin arm edge on the look back, eyes at the reveal). Long stretches from about 6-13 s and 18-23 s still share the same dark centred flashlight glow. The crossing is faint, and the reveal reads mostly as two eyes rather than a hunched lurch.
+
+## Checkpoint 03:58 (Paramaribo) — mist clip v3 in progress
+- Resumed after interruption. HEAD bc9278a (mist v2). Scene changes for v3 are in sidecars/vibe_kit/horror/demo/mist_forest_demo.gd, not committed yet.
+- Varied beats added for 6-13 s and 18-23 s: walking sweep across trunks, crouch behind a fallen log, low eyes, side glance crossing, look up into branches, footprints, flashlight flicker.
+- Low eyes were missing because the crawl pose drops the head bone under the ground after about 10 s. The glints are now anchored to the crawler body, larger (radius 0.115) and brighter, and the log is hidden early in that beat. Probes at 9.5 s and 10.2 s show two pale eyes low in the fog.
+- Crossing at 12.0 s shows a dark shape with long limbs moving through the beam.
+- Look-up branches and the crouch log read. Footprints at 19.8 s read as one giant paw with a branch across them, so the print meshes were rebuilt as a trail of smaller long narrow prints. Probe pending.
+- Reveal at 24.2-24.5 s shows pale eyes and a faint thin vertical shape under them, still mostly fog.
+- Opening fog: streak_soften_px is 3.2 (v2 was 1.6). Brightened opening still shows distant trunks and faint vertical fog texture.

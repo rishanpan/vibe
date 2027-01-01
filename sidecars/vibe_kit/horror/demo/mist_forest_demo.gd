@@ -36,6 +36,11 @@ var _seg_warm: bool = false
 var _seg_warm_left: int = SEG_WARMUP_FRAMES
 var _blackout: ColorRect = null
 var _clip_fg_trees: Array[Node3D] = []
+var _clip_log: Node3D = null
+var _clip_prints: Node3D = null
+var _clip_branches: Node3D = null
+var _clip_eye_l: MeshInstance3D = null
+var _clip_eye_r: MeshInstance3D = null
 const SEG_WARMUP_FRAMES := 18
 const CLIP_SECONDS := 26.0
 const CLIP_FPS := 20.0
@@ -58,7 +63,7 @@ func _ready() -> void:
 	if _clip_mode and director and director.presence_fx:
 		var pm := director.presence_fx.get_node_or_null("HorrorPresenceOverlay") as ColorRect
 		if pm and pm.material is ShaderMaterial:
-			(pm.material as ShaderMaterial).set_shader_parameter("streak_soften_px", 1.6)
+			(pm.material as ShaderMaterial).set_shader_parameter("streak_soften_px", 3.2)
 	if _clip_mode:
 		_build_clip_foreground_trees()
 		_blackout = ColorRect.new()
@@ -715,6 +720,154 @@ func _build_clip_foreground_trees() -> void:
 		if env_root.get_child_count() > before:
 			_clip_fg_trees.append(env_root.get_child(before) as Node3D)
 
+	# Two trunks that frame the side-glance crossing, so a shape slips through the gap.
+	for gap in [[Vector3(-1.55, 0.0, -9.4), 0.28], [Vector3(1.35, 0.0, -9.6), 0.30]]:
+		var gp: Vector3 = gap[0]
+		_spawn_tall_trunk(env_root, Vector3(gp.x, _ground_y(gp.x, gp.z), gp.z), 14.0, float(gap[1]), bark)
+
+	_build_clip_v3_props(env_root, bark)
+
+
+
+func _build_clip_v3_props(env_root: Node3D, bark: Material) -> void:
+	# Fallen log the player crouches behind.
+	_clip_log = Node3D.new()
+	_clip_log.name = "ClipLog"
+	var log_mesh := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.36
+	cyl.bottom_radius = 0.42
+	cyl.height = 3.8
+	cyl.radial_segments = 14
+	log_mesh.mesh = cyl
+	log_mesh.material_override = bark
+	log_mesh.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	_clip_log.add_child(log_mesh)
+	var lx := 0.15
+	var lz := -5.55
+	_clip_log.position = Vector3(lx, _ground_y(lx, lz) + 0.38, lz)
+	_clip_log.rotation_degrees.y = 8.0
+	_clip_log.visible = false
+	env_root.add_child(_clip_log)
+
+	# Footprints in the mud that are not the player's: a short trail of long, narrow barefoot prints with claw nicks.
+	_clip_prints = Node3D.new()
+	_clip_prints.name = "ClipPrints"
+	var mud := StandardMaterial3D.new()
+	mud.albedo_color = Color(0.010, 0.008, 0.006)
+	mud.roughness = 0.55
+	var rim := StandardMaterial3D.new()
+	rim.albedo_color = Color(0.46, 0.36, 0.24)
+	rim.roughness = 0.85
+	for i in range(6):
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var fx := side * 0.16 - 0.22
+		var fz := 1.15 - float(i) * 0.34
+		var rim_mesh := MeshInstance3D.new()
+		var rs := SphereMesh.new()
+		rs.radius = 0.11
+		rs.height = 0.03
+		rim_mesh.mesh = rs
+		rim_mesh.material_override = rim
+		rim_mesh.scale = Vector3(0.85, 0.10, 2.15)
+		rim_mesh.position = Vector3(fx, 0.004, fz)
+		rim_mesh.rotation_degrees.y = side * 10.0
+		_clip_prints.add_child(rim_mesh)
+		var print_mesh := MeshInstance3D.new()
+		var sph := SphereMesh.new()
+		sph.radius = 0.085
+		sph.height = 0.03
+		print_mesh.mesh = sph
+		print_mesh.material_override = mud
+		print_mesh.scale = Vector3(0.78, 0.16, 2.05)
+		print_mesh.position = Vector3(fx, 0.012, fz)
+		print_mesh.rotation_degrees.y = side * 10.0
+		_clip_prints.add_child(print_mesh)
+		# heel, slightly narrower and set back
+		var heel := MeshInstance3D.new()
+		var hs := SphereMesh.new()
+		hs.radius = 0.042
+		hs.height = 0.024
+		heel.mesh = hs
+		heel.material_override = mud
+		heel.scale = Vector3(0.8, 0.16, 1.15)
+		heel.position = Vector3(fx - side * 0.01, 0.013, fz + 0.13)
+		_clip_prints.add_child(heel)
+		for c in range(3):
+			var claw := MeshInstance3D.new()
+			var cs := SphereMesh.new()
+			cs.radius = 0.016
+			cs.height = 0.012
+			claw.mesh = cs
+			claw.material_override = mud
+			claw.scale = Vector3(0.6, 0.2, 1.8)
+			claw.position = Vector3(fx + (float(c) - 1.0) * 0.032, 0.013, fz - 0.16)
+			_clip_prints.add_child(claw)
+	_clip_prints.visible = false
+	env_root.add_child(_clip_prints)
+
+	# Low branches overhead for the look-up shot.
+	_clip_branches = Node3D.new()
+	_clip_branches.name = "ClipBranches"
+	for bi in range(5):
+		var br := MeshInstance3D.new()
+		var bc := CylinderMesh.new()
+		bc.top_radius = 0.035
+		bc.bottom_radius = 0.07
+		bc.height = 3.4 + float(bi % 2) * 0.6
+		bc.radial_segments = 7
+		br.mesh = bc
+		br.material_override = bark
+		br.rotation_degrees = Vector3(0.0, 0.0, 78.0 + float(bi) * 6.0)
+		br.position = Vector3(-0.3 + float(bi % 2) * 0.4, 3.15 + float(bi) * 0.28, -1.1 - float(bi) * 0.35)
+		_clip_branches.add_child(br)
+	_clip_branches.visible = false
+	env_root.add_child(_clip_branches)
+
+	# Slightly larger eye glints that catch the flashlight during the low-eyes beat.
+	var eye_mat := StandardMaterial3D.new()
+	eye_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	eye_mat.albedo_color = Color(0.86, 0.92, 1.0)
+	eye_mat.emission_enabled = true
+	eye_mat.emission = Color(0.75, 0.86, 1.0)
+	eye_mat.emission_energy_multiplier = 11.0
+	for which in range(2):
+		var em := MeshInstance3D.new()
+		var es := SphereMesh.new()
+		es.radius = 0.115
+		es.height = 0.230
+		em.mesh = es
+		em.material_override = eye_mat
+		em.visible = false
+		add_child(em)
+		if which == 0:
+			_clip_eye_l = em
+		else:
+			_clip_eye_r = em
+
+
+func _clip_place_eyes(on: bool) -> void:
+	if _clip_eye_l == null:
+		return
+	_clip_eye_l.visible = on
+	_clip_eye_r.visible = on
+	if not on or creature == null:
+		return
+	var head := creature.get_head_world_position()
+	var fwd := creature.global_transform.basis.z
+	fwd.y = 0.0
+	if fwd.length() < 0.01:
+		fwd = Vector3(0, 0, 1)
+	fwd = fwd.normalized()
+	var right := Vector3(-fwd.z, 0.0, fwd.x)
+	# Anchor to the crawler's body, not the head bone: the crawl pose drops the head
+	# under the ground after ~10 s, which buried the glints.
+	var body := creature.global_position
+	var ez := body.z + 2.6
+	var ex := body.x + 0.12
+	var base := Vector3(ex, _ground_y(ex, ez) + 0.46, ez)
+	_clip_eye_l.global_position = base - Vector3(0.17, 0.0, 0.0)
+	_clip_eye_r.global_position = base + Vector3(0.17, 0.0, 0.0)
 
 func _clip_walk_z(t: float) -> float:
 	# Integrates the walking speed schedule (piecewise constant) from z = 1.6.
@@ -768,6 +921,7 @@ func _step_clip(delta: float) -> void:
 	var sway_x := cos(t * 4.3) * 0.022 * gait
 	camera.position = _base_cam_pos + Vector3(sway_x, bob_y, 0.0)
 	director.presence_fx._base_cam_pos = camera.position
+	var cam_drop := 0.0
 
 	var yaw := 0.0      # degrees, + = left
 	var pitch := -4.0   # degrees, - = down
@@ -821,13 +975,25 @@ func _step_clip(delta: float) -> void:
 		fl_e = 11.0
 		dread = lerpf(0.36, 0.58, u)
 
+	elif t < 7.7:
+		# Walking POV: flashlight sweeps across the trunks beside the trail
+		var u := (t - 6.2) / 1.5
+		yaw = lerpf(8.0, 0.0, smoothstep(0.0, 0.25, u)) + sin((t - 6.2) * 2.4) * 38.0
+		pitch = -3.0 + sin((t - 6.2) * 1.6) * 3.0
+		fl_e = 10.0
+		dread = lerpf(0.55, 0.60, u)
+
 	elif t < 8.6:
-		# Walking on, beam low on the trail; unseen footsteps match the player's, then stop
-		var u := (t - 6.2) / 2.4
-		yaw = lerpf(8.0, -6.0, smoothstep(0.0, 0.6, u)) + sin(t * 1.3) * 5.0
-		pitch = -11.0
-		fl_e = 8.5
-		dread = lerpf(0.55, 0.62, u)
+		# Crouch behind a fallen log, beam just clearing its top
+		var u := (t - 7.7) / 0.9
+		var drop := smoothstep(0.0, 0.45, u)
+		yaw = lerpf(sin((7.7 - 6.2) * 2.4) * 38.0, 4.0, drop)
+		pitch = lerpf(-6.0, -22.0, drop)
+		cam_drop = 0.78 * drop
+		if _clip_log:
+			_clip_log.visible = true
+		fl_e = 8.0
+		dread = lerpf(0.60, 0.64, u)
 
 	elif t < 11.2:
 		# Eyes low to the ground, ahead-right, body flat in the mist
@@ -835,13 +1001,19 @@ func _step_clip(delta: float) -> void:
 		var cx := -0.35   # left of the reveal trunk, which otherwise hides the low eyes
 		var cz := pz - 8.4   # deeper in the fog so only the eyes read
 		creature.visible = true
-		creature.global_position = Vector3(cx, _ground_y(cx, cz) + 0.02, cz)
+		creature.global_position = Vector3(cx, _ground_y(cx, cz) - 1.85, cz)
 		creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_LOW_CRAWL)
 		creature.face_toward(camera.global_position, 100.0, delta)
 		creature.force_eye_glint = lerpf(3.0, 16.0, smoothstep(0.1, 0.45, u))
-		yaw = lerpf(-6.0, -12.0, smoothstep(0.0, 0.5, u))
-		pitch = lerpf(-11.0, -6.0, smoothstep(0.0, 0.5, u))
-		fl_e = 5.5
+		# Stay low, as if still crouched, so this reads differently from the walking shots.
+		var rise := smoothstep(0.0, 0.35, u)
+		cam_drop = lerpf(0.72, 0.42, rise)
+		if _clip_log:
+			_clip_log.visible = u < 0.18
+		yaw = lerpf(4.0, -8.0, smoothstep(0.0, 0.5, u))
+		pitch = lerpf(-8.0, -14.0, smoothstep(0.0, 0.45, u))
+		fl_e = 7.2
+		creature.force_eye_glint = lerpf(6.0, 22.0, smoothstep(0.1, 0.45, u))
 		dread = lerpf(0.6, 0.72, u)
 
 	elif t < 13.2:
@@ -849,15 +1021,20 @@ func _step_clip(delta: float) -> void:
 		var u := (t - 11.2) / 2.0
 		var run := smoothstep(0.18, 0.62, u)
 		creature.visible = u > 0.14 and u < 0.68
-		var cx := lerpf(-4.6, 4.4, run)
-		var cz := pz - 6.6
+		var cx := lerpf(-3.4, 3.2, run)
+		var cz := pz - 4.3
 		creature.global_position = Vector3(cx, _ground_y(cx, cz), cz)
 		creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_CROSSING)
 		creature.rotation.y = -PI * 0.5
 		creature.force_eye_glint = 1.2
-		yaw = lerpf(-12.0, 2.0, smoothstep(0.1, 0.7, u))
-		pitch = lerpf(-9.0, -2.0, smoothstep(0.0, 0.4, u))
-		fl_e = 5.0
+		# Side glance: the beam is aimed at the gap between two trunks.
+		yaw = lerpf(-8.0, 22.0, smoothstep(0.0, 0.28, u)) + lerpf(0.0, -16.0, smoothstep(0.40, 0.85, u))
+		pitch = lerpf(-12.0, 2.0, smoothstep(0.0, 0.35, u))
+		cam_drop = 0.18
+		if _clip_log:
+			_clip_log.visible = false
+		fl_e = 9.5
+		creature.force_eye_glint = 0.4
 		dread = lerpf(0.72, 0.80, u)
 
 	elif t < 17.4:
@@ -883,27 +1060,50 @@ func _step_clip(delta: float) -> void:
 		spill = 0.2
 		dread = lerpf(0.78, 0.88, u)
 
-	elif t < 20.2:
-		# Walk on in near darkness: only the flashlight cone, a faint glow far off to the left
-		var u := (t - 17.4) / 2.8
-		yaw = lerpf(168.0, 360.0, smoothstep(0.0, 0.22, u))
+	elif t < 19.1:
+		# Turn back to the front, then look up into the branches
+		var u := (t - 17.4) / 1.7
+		yaw = lerpf(168.0, 360.0, smoothstep(0.0, 0.28, u))
 		if yaw > 180.0:
 			yaw -= 360.0
-		yaw += lerpf(0.0, 18.0, smoothstep(0.3, 0.9, u))
-		pitch = -9.0
-		fl_e = 7.0
-		spill = 0.45
+		yaw += lerpf(0.0, -10.0, smoothstep(0.3, 1.0, u))
+		pitch = lerpf(-6.0, 48.0, smoothstep(0.22, 0.85, u))
+		if _clip_branches:
+			_clip_branches.visible = true
+			_clip_branches.global_position = Vector3(player.global_position.x, 0.0, pz)
+		fl_e = 8.5
+		spill = 0.7
 		dread = 0.84
 
+	elif t < 20.6:
+		# Close shot of footprints in the mud that are not the player's
+		var u := (t - 19.1) / 1.5
+		var down := smoothstep(0.0, 0.38, u)
+		yaw = lerpf(-10.0, 6.0, down)
+		pitch = lerpf(48.0, -62.0, down)
+		cam_drop = 0.35 * down
+		if _clip_branches:
+			_clip_branches.visible = u < 0.25
+		if _clip_prints:
+			_clip_prints.visible = true
+			_clip_prints.global_position = Vector3(player.global_position.x, _ground_y(player.global_position.x, pz - 0.6), pz - 0.55)
+		fl_e = 9.0
+		spill = 0.8
+		dread = 0.88
+
 	elif t < 22.4:
-		# Dead silence before the glimpse: flicker, beam sweeps the empty fog
-		var u := (t - 20.2) / 2.2
-		yaw = lerpf(18.0, -4.0, smoothstep(0.0, 0.8, u))
-		pitch = lerpf(-9.0, -2.0, u)
-		var flick := 0.30 if (sin(t * 29.0) > 0.55) else 1.0
-		fl_e = 6.0 * flick
-		spill = 0.5
-		dread = lerpf(0.84, 0.94, u)
+		# Dead silence: flashlight flicker, beam held on a trunk to the side
+		var u := (t - 20.6) / 1.8
+		var up := smoothstep(0.0, 0.35, u)
+		yaw = lerpf(6.0, 42.0, up)
+		pitch = lerpf(-62.0, -2.0, up)
+		cam_drop = 0.35 * (1.0 - up)
+		if _clip_prints:
+			_clip_prints.visible = u < 0.22
+		var flick := 0.18 if (sin(t * 31.0) > 0.35 or sin(t * 17.0) > 0.82) else 1.0
+		fl_e = 8.0 * flick
+		spill = 0.45 * flick
+		dread = lerpf(0.88, 0.94, u)
 
 	else:
 		# Final glimpse: tall hunched figure, elongated neck, head tilted wrong, arms hanging too long,
@@ -912,20 +1112,36 @@ func _step_clip(delta: float) -> void:
 		var lurch := smoothstep(0.42, 0.86, u)
 		# Split-second glimpse only: it appears late and the hard cut follows almost immediately.
 		creature.visible = t >= 23.75 and t < CLIP_CUT_T
-		var cz := pz - lerpf(6.4, 5.5, lurch)
-		var cx := 0.30   # partly behind the reveal trunk on the right
+		var cz := pz - lerpf(5.6, 4.9, lurch)
+		var cx := -0.05   # mostly beside the reveal trunk, still partly cut by it
 		creature.global_position = Vector3(cx, _ground_y(cx, cz), cz)
 		creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_HUNCH_LUNGE)
 		creature.mist_lurch = lurch
 		creature.face_toward(camera.global_position, 100.0, delta)
-		creature.force_eye_glint = 7.0
-		yaw = -1.0 + sin(t * 41.0) * 0.8 * lurch
-		pitch = 3.0
-		fl_e = 2.6 if (sin(t * 48.0) > -0.3) else 0.9
+		creature.force_eye_glint = 9.0
+		yaw = -4.0 + sin(t * 41.0) * 0.8 * lurch
+		pitch = 6.0
+		fl_e = 6.2 if (sin(t * 48.0) > -0.3) else 2.2
+		creature.scale = Vector3(0.52, 1.28, 0.62)
 		spill = 0.2
 		director.presence_fx.jumpscare_punch = 0.22 * lurch
 		dread = 0.96
 
+	if t < 7.7 or t >= 11.2:
+		if _clip_log:
+			_clip_log.visible = false
+	if t < 17.4 or t >= 19.4:
+		if _clip_branches:
+			_clip_branches.visible = false
+	if t < 19.1 or t >= 20.9:
+		if _clip_prints:
+			_clip_prints.visible = false
+	if t < 22.4:
+		creature.scale = Vector3.ONE
+	_clip_place_eyes(t >= 8.6 and t < 11.2 and creature.visible)
+
+	camera.position.y -= cam_drop
+	director.presence_fx._base_cam_pos = camera.position
 	camera.rotation = Vector3(deg_to_rad(pitch + bob_y * 20.0), deg_to_rad(yaw), 0.0)
 	if OS.get_cmdline_user_args().has("--mist-debug"):
 		var hp := Vector3.ZERO
