@@ -360,6 +360,9 @@ func _physics_process(dt: float) -> void:
 		var yaw_speed := angle_difference(old_yaw, global_rotation.y) / dt
 		_pose.bank = clampf(yaw_speed * planar.length() * 0.022, -1, 1) * deg_to_rad(max_lean_degrees)
 		_pose.impact = _impact
+		# Standing crouch keeps the animated feet. Holding the sprint stride
+		# plants the feet apart and turns the anticipation into a lunge.
+		_pose.hold_feet = not crouched
 		var view := Basis.from_euler(Vector3(_pitch, _yaw, 0))
 		var aim := global_position + Vector3.UP * _eye - view.z * 10
 		if is_instance_valid(look_target):
@@ -509,6 +512,7 @@ class PosePass:
 	var spine := -1
 	var head := -1
 	var bank := 0.0
+	var hold_feet := true
 	var impact := 0.0
 	var aim := Vector3.ZERO
 	var gaze := 0.0
@@ -578,7 +582,7 @@ class PosePass:
 				var target: Vector3 = ankle.origin + (_up * dy - shift) * leg.w
 				# Hold a planted foot in world space so it does not slide with the body.
 				var world_ankle := s.to_global(ankle.origin)
-				if leg.w > 0.55:
+				if leg.w > 0.55 and hold_feet:
 					if not leg.locked:
 						leg.locked = true
 						leg.lock = world_ankle

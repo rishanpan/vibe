@@ -285,7 +285,7 @@ func _build_parts() -> void:
 		part.collision_mask = ragdoll_mask
 		part.mass = spec[3]
 		part.friction = 0.68
-		part.angular_damp = 4.5
+		part.angular_damp = 1.6
 		part.linear_damp = 0.6
 		part.body_offset = Transform3D(Basis(Quaternion(Vector3.UP, axis.normalized())), axis * 0.5)
 		var shape := CapsuleShape3D.new()
@@ -302,10 +302,11 @@ func _build_parts() -> void:
 			var twist := 16.0
 			if "LowerLeg" in spec[0]:
 				# Keep the knees from folding under the body into a kneel.
-				swing = 18.0
+				swing = 10.0
 				twist = 8.0
 			elif "UpperLeg" in spec[0]:
-				swing = 70.0
+				# Hips stay extended so the body tips over the feet instead of folding into a sit.
+				swing = 28.0
 				twist = 14.0
 			elif "LowerArm" in spec[0]:
 				swing = 48.0
@@ -356,6 +357,19 @@ func hit(impulse: Vector3, bone: StringName = &"", seconds := 0.24, fatal := fal
 	target.apply_central_impulse(impulse)
 	_hold = maxf(_hold, maxf(0.1, seconds))
 	return true
+
+
+## Knock the whole body along dir so it tips over as a unit instead of
+## folding at the waist. Each part gets the same horizontal velocity, and
+## an angular velocity about the axis perpendicular to dir so the head
+## leads and the feet trail.
+func topple(dir: Vector3, speed: float, spin: float) -> void:
+	die(Vector3.ZERO, &"Chest")
+	var flat := Vector3(dir.x, 0.0, dir.z).normalized()
+	var axis := Vector3.UP.cross(flat).normalized()
+	for part in _parts:
+		part.linear_velocity += flat * speed + Vector3.UP * 0.6
+		part.angular_velocity += axis * spin
 
 
 func die(impulse := Vector3.ZERO, bone: StringName = &"") -> void:

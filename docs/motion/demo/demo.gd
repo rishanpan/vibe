@@ -420,8 +420,8 @@ func _physics_process(dt: float) -> void:
 	if t >= 10.98 and not hit_done:
 		hit_done = true
 		var rock_dir := Vector3(-3.2, 0.0, -0.4).normalized()
-		ragdoll.call("die", rock_dir * 42.0 + Vector3.UP * 4.0, "Chest")
-		ragdoll.call("hit", rock_dir * 14.0 + Vector3.UP * 1.0, "Head")
+		ragdoll.call("topple", rock_dir, 3.4, 2.6)
+		ragdoll.call("hit", rock_dir * 18.0 + Vector3.UP * 1.0, "Head")
 		events.append("ragdoll hit at %.2f" % t)
 	# Kick the yaw during the handbrake so the rear steps out into a visible drift.
 	if t >= 14.4 and t < 15.25:
@@ -465,6 +465,11 @@ func _visual_body(dt: float) -> void:
 	body_pitch = lerpf(body_pitch, pitch_goal, 1.0 - exp(-5.0 * dt))
 	var yaw := car_model.rotation.y
 	car_model.basis = Basis.from_euler(Vector3(body_pitch, yaw, body_roll))
+	# Roll and pitch turn about the body origin, which sits near the road.
+	# Lift the shell by the drop of the lowest corner so the body leans
+	# without sinking through the asphalt. Wheels stay on their own pivots.
+	var lift := minf(0.14, absf(sin(body_roll)) * 0.28 + absf(sin(body_pitch)) * 0.35)
+	car_model.position.y = lift
 
 func _process(dt: float) -> void:
 	_visual_body(dt)
