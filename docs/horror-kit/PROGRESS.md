@@ -158,3 +158,13 @@
 - Look-up branches and the crouch log read. Footprints at 19.8 s read as one giant paw with a branch across them, so the print meshes were rebuilt as a trail of smaller long narrow prints. Probe pending.
 - Reveal at 24.2-24.5 s shows pale eyes and a faint thin vertical shape under them, still mostly fog.
 - Opening fog: streak_soften_px is 3.2 (v2 was 1.6). Brightened opening still shows distant trunks and faint vertical fog texture.
+- 04:05 Paramaribo: mist v3 segment frames 0-59 rendered; 60/520 frames on disk in /workspace/horror-kit-src/mist_v3_segments.
+
+- 04:05 (Paramaribo) — mist clip v3: scene committed and pushed as 1c384f1. Full render running via /workspace/horror-kit-src/render_segments_v3.sh into /workspace/horror-kit-src/mist_v3_segments. Segment 0-60 complete (60 frames).
+- 04:10 Paramaribo: mist v3 segment frames 60-119 rendered; 120/520 frames on disk in /workspace/horror-kit-src/mist_v3_segments.
+- 04:15 Paramaribo: mist v3 segment frames 120-179 rendered; 180/520 frames on disk in /workspace/horror-kit-src/mist_v3_segments.
+- 04:15 (Paramaribo) — mist clip v3: segments through 120-180 complete (180 frames).
+- 04:22 Paramaribo: mist v3 segment frames 180-239 rendered; 240/520 frames on disk in /workspace/horror-kit-src/mist_v3_segments.
+- 04:26 Paramaribo: mist v3 segment frames 240-299 rendered; 300/520 frames on disk in /workspace/horror-kit-src/mist_v3_segments.
+- 04:26 (Paramaribo) — mist clip v3: segments through 240-300 complete (300 frames).
+- 04:28 Paramaribo: mist v3 segment frames 300-359 rendered; 360/520 frames on disk in /workspace/horror-kit-src/mist_v3_segments.
