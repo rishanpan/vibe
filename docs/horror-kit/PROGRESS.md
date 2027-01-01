@@ -118,3 +118,12 @@
 - Done so far (uncommitted): new 26 s timeline in demo/mist_forest_demo.gd (walk with glances and near trunks, hand curling round a trunk, synced footsteps, low eyes, fast crossing, look back with a still shape behind that is gone on the second look, dark walk, silence, hunched reveal, hard cut to black). New creature poses FOG_LOW_CRAWL and FOG_HUNCH_LUNGE. Segment mode now holds the first frame for 18 drawn frames before saving. Volumetric fog filter on, froxel volume 192x128, to reduce vertical fog streaks. Clip-only near trunks added.
 - Probe frames in /workspace/horror-kit-src/v2work/probe1 and probe2. Low eyes read well. Hand was hidden behind the trunk (reach target was on the far side); moved the target to the camera side. Look-back figure was fully lit and too clear, and that view is blown out bright; moved it further back and dimmed the beam.
 - Backups of the pre-v2 scripts: /workspace/horror-kit-src/v2work/backup.
+
+## Checkpoint 00:40 (Paramaribo) — mist v2 visibility pass and audio rebuild
+- Owner feedback on v1: audio sucks, creature a bit too visible. v2 now keeps the creature to glimpses.
+- Look-back: a new trunk hides the body; only an arm/hand edge shows beside it.
+- Reveal: split-second from 23.75 to the cut at 24.75, farther away, dimmer, partly behind a new trunk on the right. Probes show pale eyes and a dark partial shape, not the full body or face.
+- The reveal trunk hid the low-eyes beat, and moving the crawler left of it showed the whole crouched body. The crawler now stands deeper in the fog (8.4 m ahead) with a dimmer beam, so only the two eyes read.
+- Hand on the trunk and the crossing shape still read as partial glimpses.
+- Old partial v2 frames moved to /workspace/horror-kit-src/mist_v2_segments_old. Full 520-frame render restarted with render_segments_v2.sh.
+- Audio rebuild started in /workspace/horror-kit-src/mix_mist_audio_v3.py (all synthesized).

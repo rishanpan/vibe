@@ -685,7 +685,7 @@ func _setup_shot(idx: int) -> void:
 #  20.2-22.4  dead silence, flashlight flickers, beam sweeps the empty fog
 #  22.4-24.9  hunched figure with craned neck and tilted head, arms hanging too long, one lurch closer
 #  24.9-26.0  hard cut to black on the stinger
-const CLIP_CUT_T := 24.9
+const CLIP_CUT_T := 24.75
 
 # Player steps (seconds) used for the synced-footstep beat.
 const CLIP_PLAYER_STEPS := [0.45, 1.05, 1.65, 2.25, 2.85, 6.55, 7.15, 7.75, 8.35, 17.75, 18.4, 19.05, 19.7]
@@ -705,6 +705,8 @@ func _build_clip_foreground_trees() -> void:
 		[Vector3(-2.45, 0.0, -5.6), 0.26],
 		[Vector3(1.95, 0.0, 2.6), 0.30],      # behind the player, seen when looking back
 		[Vector3(-2.3, 0.0, 3.1), 0.28],
+		[Vector3(-0.95, 0.0, 1.3), 0.36],     # look-back trunk: hides most of the shape behind the player
+		[Vector3(0.95, 0.0, -8.9), 0.34],     # reveal trunk: cuts off part of the final glimpse
 	]
 	for sp in spots:
 		var pos: Vector3 = sp[0]
@@ -830,16 +832,16 @@ func _step_clip(delta: float) -> void:
 	elif t < 11.2:
 		# Eyes low to the ground, ahead-right, body flat in the mist
 		var u := (t - 8.6) / 2.6
-		var cx := 1.25
-		var cz := pz - 5.6
+		var cx := -0.35   # left of the reveal trunk, which otherwise hides the low eyes
+		var cz := pz - 8.4   # deeper in the fog so only the eyes read
 		creature.visible = true
 		creature.global_position = Vector3(cx, _ground_y(cx, cz) + 0.02, cz)
 		creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_LOW_CRAWL)
 		creature.face_toward(camera.global_position, 100.0, delta)
 		creature.force_eye_glint = lerpf(3.0, 16.0, smoothstep(0.1, 0.45, u))
 		yaw = lerpf(-6.0, -12.0, smoothstep(0.0, 0.5, u))
-		pitch = lerpf(-11.0, -9.0, smoothstep(0.0, 0.5, u))
-		fl_e = 9.5
+		pitch = lerpf(-11.0, -6.0, smoothstep(0.0, 0.5, u))
+		fl_e = 5.5
 		dread = lerpf(0.6, 0.72, u)
 
 	elif t < 13.2:
@@ -870,13 +872,14 @@ func _step_clip(delta: float) -> void:
 		pitch = lerpf(-4.0, 1.0, back_amt)
 		var present := u < 0.60
 		creature.visible = present
-		var bx := -1.0
-		var bz := pz + 7.2
+		# Stand just behind the look-back trunk so only a shoulder edge, part of the head and the eyes show.
+		var bx := -1.12
+		var bz := pz + 7.6
 		creature.global_position = Vector3(bx, _ground_y(bx, bz), bz)
 		creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_LURK)
 		creature.face_toward(camera.global_position, 100.0, delta)
-		creature.force_eye_glint = 8.0
-		fl_e = 1.4
+		creature.force_eye_glint = 9.0
+		fl_e = 1.1
 		spill = 0.2
 		dread = lerpf(0.78, 0.88, u)
 
@@ -907,9 +910,10 @@ func _step_clip(delta: float) -> void:
 		# one lurch toward the camera, then a hard cut to black.
 		var u := clampf((t - 22.4) / (CLIP_CUT_T - 22.4), 0.0, 1.0)
 		var lurch := smoothstep(0.42, 0.86, u)
-		creature.visible = t < CLIP_CUT_T
-		var cz := pz - lerpf(4.6, 3.3, lurch)
-		var cx := 0.15
+		# Split-second glimpse only: it appears late and the hard cut follows almost immediately.
+		creature.visible = t >= 23.75 and t < CLIP_CUT_T
+		var cz := pz - lerpf(6.4, 5.5, lurch)
+		var cx := 0.30   # partly behind the reveal trunk on the right
 		creature.global_position = Vector3(cx, _ground_y(cx, cz), cz)
 		creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_HUNCH_LUNGE)
 		creature.mist_lurch = lurch
@@ -917,8 +921,8 @@ func _step_clip(delta: float) -> void:
 		creature.force_eye_glint = 7.0
 		yaw = -1.0 + sin(t * 41.0) * 0.8 * lurch
 		pitch = 3.0
-		fl_e = 4.6 if (sin(t * 48.0) > -0.3) else 1.6
-		spill = 0.35
+		fl_e = 2.6 if (sin(t * 48.0) > -0.3) else 0.9
+		spill = 0.2
 		director.presence_fx.jumpscare_punch = 0.22 * lurch
 		dread = 0.96
 

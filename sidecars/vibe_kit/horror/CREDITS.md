@@ -11,3 +11,7 @@ All bundled and referenced assets in the Vibe Horror Kit are CC0 (Public Domain)
 
 3. **Audio**
    - All 3D horror audio (sub-bass dread drone, nocturnal forest wind, heavy irregular leaf/gravel footsteps, twig snaps, ragged creature breathing, heartbeat, whispers, creaks, and reveal stingers) is synthesized procedurally in `horror_audio.gd` (CC0 / MIT).
+
+4. **Mist clip v2 soundtrack** (`docs/horror-kit/mist/mist_clip_v2.mp4`)
+   - Every layer is synthesized by `tools/mix_mist_clip_v2_audio.py`: low drone, wind, distant creaks and rustles, a far call, leaf-and-twig footsteps, breathing and growl, heartbeat, and the reveal sting. No sampled recordings are used, and the soundtrack is released as CC0 1.0 Universal with the kit.
+   - Mastering: +8.4 dB gain and a lookahead limiter, integrated loudness about -16 LUFS, true peak about -1.3 dBTP.
