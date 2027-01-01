@@ -5,6 +5,8 @@ uniform float dread_intensity : hint_range(0.0, 1.0) = 0.0;
 uniform float jumpscare_punch : hint_range(0.0, 1.0) = 0.0;
 uniform float hiding_vignette : hint_range(0.0, 1.0) = 0.0;
 uniform float time_sec = 0.0;
+// Horizontal softening (in pixels) that breaks up faint vertical fog streaks without blurring vertically.
+uniform float streak_soften_px : hint_range(0.0, 4.0) = 0.0;
 
 float hash12(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -25,6 +27,15 @@ void fragment() {
 	col.r = texture(screen_texture, clamp(uv + dir * ca, vec2(0.001), vec2(0.999))).r;
 	col.g = texture(screen_texture, uv).g;
 	col.b = texture(screen_texture, clamp(uv - dir * ca, vec2(0.001), vec2(0.999))).b;
+	if (streak_soften_px > 0.01) {
+		float px = streak_soften_px / float(textureSize(screen_texture, 0).x);
+		vec3 soft = col * 0.375
+			+ texture(screen_texture, clamp(uv + vec2(px, 0.0), vec2(0.001), vec2(0.999))).rgb * 0.25
+			+ texture(screen_texture, clamp(uv - vec2(px, 0.0), vec2(0.001), vec2(0.999))).rgb * 0.25
+			+ texture(screen_texture, clamp(uv + vec2(2.0 * px, 0.0), vec2(0.001), vec2(0.999))).rgb * 0.0625
+			+ texture(screen_texture, clamp(uv - vec2(2.0 * px, 0.0), vec2(0.001), vec2(0.999))).rgb * 0.0625;
+		col = soft;
+	}
 
 	// Radial motion blur on jumpscare
 	if (jumpscare_punch > 0.01) {

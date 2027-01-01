@@ -121,7 +121,7 @@ func _build_environment() -> void:
 	env.volumetric_fog_detail_spread = 1.65
 	env.volumetric_fog_ambient_inject = 0.24
 	env.volumetric_fog_sky_affect = 0.82
-	env.volumetric_fog_temporal_reprojection_enabled = true
+	env.volumetric_fog_temporal_reprojection_enabled = false
 
 	world_env.environment = env
 	add_child(world_env)

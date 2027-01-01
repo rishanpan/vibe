@@ -55,6 +55,10 @@ func _ready() -> void:
 	_build_player_rig()
 	_build_creature_and_director()
 
+	if _clip_mode and director and director.presence_fx:
+		var pm := director.presence_fx.get_node_or_null("HorrorPresenceOverlay") as ColorRect
+		if pm and pm.material is ShaderMaterial:
+			(pm.material as ShaderMaterial).set_shader_parameter("streak_soften_px", 1.6)
 	if _clip_mode:
 		_build_clip_foreground_trees()
 		_blackout = ColorRect.new()
@@ -866,14 +870,14 @@ func _step_clip(delta: float) -> void:
 		pitch = lerpf(-4.0, 1.0, back_amt)
 		var present := u < 0.60
 		creature.visible = present
-		var bx := -0.9
-		var bz := pz + 5.6
+		var bx := -1.0
+		var bz := pz + 7.2
 		creature.global_position = Vector3(bx, _ground_y(bx, bz), bz)
 		creature.set_anim_state(VibeHorrorCreature.AnimState.FOG_LURK)
 		creature.face_toward(camera.global_position, 100.0, delta)
-		creature.force_eye_glint = 7.0
-		fl_e = 2.2
-		spill = 0.3
+		creature.force_eye_glint = 8.0
+		fl_e = 1.4
+		spill = 0.2
 		dread = lerpf(0.78, 0.88, u)
 
 	elif t < 20.2:
